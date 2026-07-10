@@ -1,0 +1,6 @@
+@Aris.Moe.Anime.Grid_HostAddress = http://localhost:5030
+
+GET {{Aris.Moe.Anime.Grid_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

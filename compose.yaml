@@ -1,0 +1,7 @@
+﻿services:
+  aris.moe.anime.grid:
+    image: aris.moe.anime.grid
+    build:
+      context: .
+      dockerfile: Aris.Moe.Anime.Grid/Dockerfile
+
