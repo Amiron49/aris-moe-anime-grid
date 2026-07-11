@@ -2,5 +2,7 @@
   <Folder Name="/Solution Items/">
     <File Path="compose.yaml" />
   </Folder>
+  <Project Path="Aris.Moe.Anime.Grid.Core.Tests/Aris.Moe.Anime.Grid.Core.Tests.csproj" />
+  <Project Path="Aris.Moe.Anime.Grid.Core/Aris.Moe.Anime.Grid.Core.csproj" />
   <Project Path="Aris.Moe.Anime.Grid/Aris.Moe.Anime.Grid.csproj" />
 </Solution>
