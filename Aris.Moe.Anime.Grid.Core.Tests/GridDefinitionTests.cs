@@ -30,7 +30,7 @@ public class GridDefinitionTests
         }
 
         await Assert.That(pair).IsNotNull();
-        await Assert.That(pair!.Value.Row.Name).IsEqualTo(expectedRow.ToString());
+        await Assert.That(pair!.Value.Row.Definition.Name).IsEqualTo(expectedRow.ToString());
     }
 
     [Test]
@@ -51,12 +51,13 @@ public class GridDefinitionTests
         }
 
         await Assert.That(pair).IsNotNull();
-        await Assert.That(pair!.Value.Column.Name).IsEqualTo(expectedColumn.ToString());
+        await Assert.That(pair!.Value.Column.Definition.Name).IsEqualTo(expectedColumn.ToString());
     }
     
 
-    private class TestRestriction(int position) : IAnimeRestriction
+    private class TestRestriction(int position) : IAnimeRestriction, IAnimeRestrictionDefinition
     {
+        public IAnimeRestrictionDefinition Definition => this;
         public string Name => position.ToString();
 
         public bool Matches(AnimeInfo animeInfo)
