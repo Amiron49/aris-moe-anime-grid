@@ -2,6 +2,25 @@
 
 public class AnimeInfo
 {
+    public static readonly AnimeInfo UnresolveAbleAnime = new()
+    {
+        Id = -1,
+        TitleRomanji = "Unresolveable Anime",
+        TitleEnglish = "Unresolveable Anime",
+        TitleUserPreferred = "Unresolveable Anime",
+        TitleSynonyms = [],
+        Year = 0,
+        Format = Format.Other,
+        Source = Source.Other,
+        ImageUrl = string.Empty,
+        Genres = [],
+        Tags = [],
+        Score = 0,
+        Popularity = 0,
+        MainStudio = "Unknown",
+        Relations = []
+    };
+
     public required int Id { get; set; }
     public required string TitleRomanji { get; set; }
     public required string TitleEnglish { get; set; }

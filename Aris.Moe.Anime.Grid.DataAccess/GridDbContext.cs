@@ -17,6 +17,8 @@ public abstract class GridDbContext : DbContext
     public DbSet<DbStudio> Studios { get; set; } = null!;
     public DbSet<DbGridDefinition> GridDefinitions { get; set; } = null!;
     public DbSet<DbDailyChallenge> DailyChallenges { get; set; } = null!;
+    public DbSet<DbAnimeGrid> AnimeGrids { get; set; } = null!;
+    public DbSet<DbAnimeGridEntry> AnimeGridEntries { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,6 +48,18 @@ public abstract class GridDbContext : DbContext
             .HasOne(a => a.MainStudio)
             .WithMany(s => s.Animes)
             .HasForeignKey(a => a.MainStudioId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DbAnimeGridEntry>()
+            .HasOne(e => e.AnimeGrid)
+            .WithMany(g => g.Entries)
+            .HasForeignKey(e => e.AnimeGridId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<DbAnimeGridEntry>()
+            .HasOne(e => e.AnimeInfo)
+            .WithMany()
+            .HasForeignKey(e => e.AnimeInfoId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
