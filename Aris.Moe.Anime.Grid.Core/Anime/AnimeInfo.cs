@@ -15,6 +15,6 @@ public class AnimeInfo
     public required string[] Tags { get; set; }
     public required int Score { get; set; }
     public required int Popularity { get; set; }
-    public required int MainStudio { get; set; }
+    public required string MainStudio { get; set; }
     public required Relation[] Relations { get; set; }
 }

@@ -2,15 +2,15 @@ using Aris.Moe.Anime.Grid.Core.Anime;
 
 namespace Aris.Moe.Anime.Grid.Core.Grid.Restriction;
 
-public class Studio(int studioId) : IAnimeRestriction<int, Studio.Definition, Studio>
+public class Studio(string studio) : IAnimeRestriction<string, Studio.Definition, Studio>
 {
-    public int Config { get; } = studioId;
+    public string Config { get; } = studio;
 
     public bool Matches(AnimeInfo animeInfo) => animeInfo.MainStudio == Config;
 
-    public string Explain() => $"Studio ID: {Config}";
+    public string Explain() => $"Studio: {Config}";
 
-    public static Studio Create(int value) => new(value);
+    public static Studio Create(string value) => new(value);
 
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {
