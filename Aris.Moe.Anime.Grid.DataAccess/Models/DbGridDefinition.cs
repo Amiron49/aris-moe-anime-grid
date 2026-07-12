@@ -9,8 +9,7 @@ public class DbGridDefinition
     [Key]
     public int Id { get; set; }
 
-    [Required]
-    public DateOnly CreatedAt { get; set; }
+    public DateOnly? CreatedAt { get; set; }
 
     [Required]
     public string ColumnsJson { get; set; } = null!;

@@ -16,6 +16,7 @@ public abstract class GridDbContext : DbContext
     public DbSet<DbTag> Tags { get; set; } = null!;
     public DbSet<DbStudio> Studios { get; set; } = null!;
     public DbSet<DbGridDefinition> GridDefinitions { get; set; } = null!;
+    public DbSet<DbDailyChallenge> DailyChallenges { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -8,12 +8,11 @@ namespace Aris.Moe.Anime.Grid.DataAccess;
 
 public class GridRepository(GridDbContext db, AnimeRestrictionSerializer serializer) : IGridRepository
 {
-    public async Task Save(GridDefinition grid, DateOnly date)
+    public async Task Save(GridDefinition grid)
     {
         var dbGrid = new DbGridDefinition
         {
             Id = grid.Id,
-            CreatedAt = date,
             ColumnsJson = JsonSerializer.Serialize(grid.Columns.Select(serializer.Serialize)),
             RowsJson = JsonSerializer.Serialize(grid.Rows.Select(serializer.Serialize))
         };
@@ -29,12 +28,6 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
         }
 
         await db.SaveChangesAsync();
-    }
-
-    public async Task<GridDefinition?> Get(DateOnly date)
-    {
-        var dbGrid = await db.GridDefinitions.FirstOrDefaultAsync(g => g.CreatedAt == date);
-        return dbGrid == null ? null : Map(dbGrid);
     }
 
     public async Task<GridDefinition?> Get(int id)
