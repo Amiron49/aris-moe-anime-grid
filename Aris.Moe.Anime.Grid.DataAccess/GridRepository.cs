@@ -18,14 +18,14 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
             RowsJson = JsonSerializer.Serialize(grid.Rows.Select(serializer.Serialize))
         };
 
-        var existing = await db.Grids.FindAsync(grid.Id);
+        var existing = await db.GridDefinitions.FindAsync(grid.Id);
         if (existing != null)
         {
             db.Entry(existing).CurrentValues.SetValues(dbGrid);
         }
         else
         {
-            db.Grids.Add(dbGrid);
+            db.GridDefinitions.Add(dbGrid);
         }
 
         await db.SaveChangesAsync();
@@ -33,13 +33,13 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
 
     public async Task<GridDefinition?> Get(DateOnly date)
     {
-        var dbGrid = await db.Grids.FirstOrDefaultAsync(g => g.CreatedAt == date);
+        var dbGrid = await db.GridDefinitions.FirstOrDefaultAsync(g => g.CreatedAt == date);
         return dbGrid == null ? null : Map(dbGrid);
     }
 
     public async Task<GridDefinition?> Get(int id)
     {
-        var dbGrid = await db.Grids.FindAsync(id);
+        var dbGrid = await db.GridDefinitions.FindAsync(id);
         return dbGrid == null ? null : Map(dbGrid);
     }
 

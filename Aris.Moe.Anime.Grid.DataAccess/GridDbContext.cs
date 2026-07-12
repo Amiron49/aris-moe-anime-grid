@@ -15,7 +15,7 @@ public abstract class GridDbContext : DbContext
     public DbSet<DbGenre> Genres { get; set; } = null!;
     public DbSet<DbTag> Tags { get; set; } = null!;
     public DbSet<DbStudio> Studios { get; set; } = null!;
-    public DbSet<DbGridDefinition> Grids { get; set; } = null!;
+    public DbSet<DbGridDefinition> GridDefinitions { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

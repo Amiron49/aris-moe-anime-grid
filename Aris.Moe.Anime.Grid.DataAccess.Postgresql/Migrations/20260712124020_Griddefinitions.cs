@@ -13,7 +13,7 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Grids",
+                name: "GridDefinitions",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
@@ -24,7 +24,7 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Grids", x => x.Id);
+                    table.PrimaryKey("PK_GridDefinitions", x => x.Id);
                 });
         }
 
@@ -32,7 +32,7 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Grids");
+                name: "GridDefinitions");
         }
     }
 }
