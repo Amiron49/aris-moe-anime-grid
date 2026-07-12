@@ -11,6 +11,10 @@ public static class ServiceCollectionExtensions
             .Configure(o => configure?.Invoke(o));
 
         services.AddSingleton<IAnimeRepository, OfflineAnimeRepository>();
+        services.AddHttpClient<IOfflineAnimeDatabaseDownloader, OfflineAnimeDatabaseDownloader>();
+        services.AddSingleton<IOfflineAnimeDatabaseUpdater, OfflineAnimeDatabaseUpdater>();
+        services.AddHostedService<OfflineAnimeDatabaseUpdateService>();
+        
         return services;
     }
 }
