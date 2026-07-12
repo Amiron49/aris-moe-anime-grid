@@ -21,7 +21,5 @@ public class Genre(string genre) : IAnimeRestriction<string, Genre.Definition, G
     {
         public string Name => "Genre";
     }
-
-    public class Serializer : SpecificAnimeRestrictionSerializer<Genre, string, Definition>;
 }
 

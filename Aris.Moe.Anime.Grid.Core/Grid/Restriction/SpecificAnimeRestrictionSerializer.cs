@@ -2,7 +2,7 @@
 
 namespace Aris.Moe.Anime.Grid.Core.Grid.Restriction;
 
-public abstract class SpecificAnimeRestrictionSerializer<TAnimeRestriction, TValue, TDefinition> : SpecificAnimeRestrictionSerializer<TAnimeRestriction, TValue>
+public class SpecificAnimeRestrictionSerializer<TAnimeRestriction, TValue, TDefinition> : SpecificAnimeRestrictionSerializer<TAnimeRestriction, TValue>
     where TAnimeRestriction : IAnimeRestriction<TValue, TDefinition, TAnimeRestriction> 
     where TDefinition : IAnimeRestrictionDefinition 
 {
