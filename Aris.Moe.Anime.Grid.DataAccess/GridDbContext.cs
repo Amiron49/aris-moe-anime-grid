@@ -6,6 +6,10 @@ namespace Aris.Moe.Anime.Grid.DataAccess;
 
 public abstract class GridDbContext : DbContext
 {
+    protected GridDbContext(DbContextOptions options) : base(options)
+    {
+    }
+
     public DbSet<DbAnimeInfo> Animes { get; set; } = null!;
     public DbSet<DbRelation> Relations { get; set; } = null!;
     public DbSet<DbGenre> Genres { get; set; } = null!;
