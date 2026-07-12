@@ -8,6 +8,8 @@ public class Studio(int studioId) : IAnimeRestriction<int, Studio.Definition, St
 
     public bool Matches(AnimeInfo animeInfo) => animeInfo.MainStudio == Config;
 
+    public string Explain() => $"Studio ID: {Config}";
+
     public static Studio Create(int value) => new(value);
 
     public class Definition : IAnimeRestrictionDefinition<Definition>

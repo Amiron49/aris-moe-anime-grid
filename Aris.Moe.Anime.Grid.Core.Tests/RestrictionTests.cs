@@ -117,4 +117,17 @@ public class RestrictionTests
         var vnAnime = new AnimeInfo { Id = 6, TitleRomanji = "", TitleEnglish = "", TitleUserPreferred = "", TitleSynonyms = [], Year = 2024, Format = Anime.Format.TV, Source = Source.VisualNovel, ImageUrl = "", Genres = [], Tags = [], Score = 0, Popularity = 0, MainStudio = 0, Relations = [] };
         await Assert.That(vnRestriction.Matches(vnAnime)).IsTrue();
     }
+
+    [Test]
+    public async Task Explain_ReturnsCorrectExplanations()
+    {
+        await Assert.That(new Format(Anime.Format.TV).Explain()).IsEqualTo("TV");
+        await Assert.That(new Tag("Magic").Explain()).IsEqualTo("Magic");
+        await Assert.That(new Genre("Action").Explain()).IsEqualTo("Action");
+        await Assert.That(new Studio(10).Explain()).IsEqualTo("Studio ID: 10");
+        await Assert.That(new Score(85).Explain()).IsEqualTo("Score >= 85");
+        await Assert.That(new Popularity(10000).Explain()).IsEqualTo("Top 10000 Anilist");
+        await Assert.That(new ReleaseDecade(2020).Explain()).IsEqualTo("2020s");
+        await Assert.That(new DirectRelationType(Source.Original).Explain()).IsEqualTo("Original");
+    }
 }

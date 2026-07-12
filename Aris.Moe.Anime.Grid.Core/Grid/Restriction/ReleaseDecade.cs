@@ -8,6 +8,8 @@ public class ReleaseDecade(int decade) : IAnimeRestriction<int, ReleaseDecade.De
 
     public bool Matches(AnimeInfo animeInfo) => animeInfo.Year >= Config && animeInfo.Year < Config + 10;
 
+    public string Explain() => $"{Config}s";
+
     public static ReleaseDecade Create(int value) => new(value);
 
     public class Definition : IAnimeRestrictionDefinition<Definition>

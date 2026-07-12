@@ -66,6 +66,8 @@ public class GridDefinitionTests
             throw new NotImplementedException();
         }
 
+        public string Explain() => "Test";
+
         private class TestRestrictionDefinition : IAnimeRestrictionDefinition
         {
             // ReSharper disable once MemberHidesStaticFromOuterClass

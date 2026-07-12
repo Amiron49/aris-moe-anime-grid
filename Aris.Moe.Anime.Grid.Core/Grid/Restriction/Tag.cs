@@ -8,6 +8,8 @@ public class Tag(string tag) : IAnimeRestriction<string, Tag.Definition, Tag>
 
     public bool Matches(AnimeInfo animeInfo) => animeInfo.Tags.Contains(Config, StringComparer.OrdinalIgnoreCase);
 
+    public string Explain() => $"{Config}";
+
     public static Tag Create(string value) => new(value);
 
     public class Definition : IAnimeRestrictionDefinition<Definition>

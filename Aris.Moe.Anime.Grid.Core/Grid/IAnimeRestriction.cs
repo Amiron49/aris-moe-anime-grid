@@ -10,6 +10,7 @@ public interface IAnimeRestriction
 {
     public IAnimeRestrictionDefinition RestrictionDefinition { get; }
     public bool Matches(AnimeInfo animeInfo);
+    public string Explain();
 }
 
 public interface IAnimeRestrictionDefinition
