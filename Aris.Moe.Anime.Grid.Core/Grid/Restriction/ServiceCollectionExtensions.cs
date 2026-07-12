@@ -41,6 +41,8 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(typeof(IAnimeRestrictionSerializer), serializerType);
         }
 
+        services.AddSingleton<AnimeRestrictionSerializer>();
+
         return services;
     }
 }

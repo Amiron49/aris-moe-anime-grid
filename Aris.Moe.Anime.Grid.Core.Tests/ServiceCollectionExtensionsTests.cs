@@ -23,5 +23,8 @@ public class ServiceCollectionExtensionsTests
         {
             await Assert.That(serializers.Any(s => s.For.Name == name)).IsTrue();
         }
+
+        var aggregator = serviceProvider.GetService<AnimeRestrictionSerializer>();
+        await Assert.That(aggregator).IsNotNull();
     }
 }

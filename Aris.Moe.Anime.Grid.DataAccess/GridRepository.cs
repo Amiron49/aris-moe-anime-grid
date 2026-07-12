@@ -1,0 +1,60 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Aris.Moe.Anime.Grid.Core.Grid;
+using Aris.Moe.Anime.Grid.DataAccess.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Aris.Moe.Anime.Grid.DataAccess;
+
+public class GridRepository(GridDbContext db, AnimeRestrictionSerializer serializer) : IGridRepository
+{
+    public async Task Save(GridDefinition grid, DateOnly date)
+    {
+        var dbGrid = new DbGridDefinition
+        {
+            Id = grid.Id,
+            CreatedAt = date,
+            ColumnsJson = JsonSerializer.Serialize(grid.Columns.Select(serializer.Serialize)),
+            RowsJson = JsonSerializer.Serialize(grid.Rows.Select(serializer.Serialize))
+        };
+
+        var existing = await db.Grids.FindAsync(grid.Id);
+        if (existing != null)
+        {
+            db.Entry(existing).CurrentValues.SetValues(dbGrid);
+        }
+        else
+        {
+            db.Grids.Add(dbGrid);
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<GridDefinition?> Get(DateOnly date)
+    {
+        var dbGrid = await db.Grids.FirstOrDefaultAsync(g => g.CreatedAt == date);
+        return dbGrid == null ? null : Map(dbGrid);
+    }
+
+    public async Task<GridDefinition?> Get(int id)
+    {
+        var dbGrid = await db.Grids.FindAsync(id);
+        return dbGrid == null ? null : Map(dbGrid);
+    }
+
+    private GridDefinition Map(DbGridDefinition dbGrid)
+    {
+        var columns = DeserializeRestrictions(dbGrid.ColumnsJson);
+        var rows = DeserializeRestrictions(dbGrid.RowsJson);
+
+        var pairs = columns.Zip(rows, (c, r) => (c, r)).ToArray();
+        return new GridDefinition(dbGrid.Id, pairs);
+    }
+
+    private IAnimeRestriction[] DeserializeRestrictions(string json)
+    {
+        var nodes = JsonSerializer.Deserialize<JsonArray>(json)!;
+        return nodes.Select(node => serializer.Deserialize(node!.AsObject())).ToArray();
+    }
+}
