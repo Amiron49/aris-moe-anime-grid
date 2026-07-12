@@ -9,9 +9,12 @@ public class Format(Anime.Format format) : IAnimeRestriction<Anime.Format, Forma
     public bool Matches(AnimeInfo animeInfo) => animeInfo.Format == Config;
 
     public string Explain() => Config switch {
-        Anime.Format.Other => throw new NotSupportedException(),
+        Anime.Format.Unknown => throw new NotSupportedException(),
         Anime.Format.TV => "TV",
         Anime.Format.Movie => "Movie",
+        Anime.Format.Ova => "OVA",
+        Anime.Format.Ona => "ONA",
+        Anime.Format.Special => "Special",
         _ => throw new ArgumentOutOfRangeException()
     };
 

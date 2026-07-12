@@ -1,9 +1,8 @@
 namespace Aris.Moe.Anime.Grid.Core.Anime;
 
-public enum Source
+public enum SourceMaterial
 {
-    Other,
     Original,
     Manga,
-    VisualNovel
+    LightNovel
 }

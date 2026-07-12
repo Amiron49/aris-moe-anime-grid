@@ -6,7 +6,7 @@ public class Studio(string studio) : IAnimeRestriction<string, Studio.Definition
 {
     public string Config { get; } = studio;
 
-    public bool Matches(AnimeInfo animeInfo) => animeInfo.MainStudio == Config;
+    public bool Matches(AnimeInfo animeInfo) => animeInfo.Studios.Contains(Config, StringComparer.OrdinalIgnoreCase);
 
     public string Explain() => $"Studio: {Config}";
 

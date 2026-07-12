@@ -17,7 +17,7 @@ public class ServiceCollectionExtensionsTests
         
         await Assert.That(serializers).IsNotEmpty();
         
-        string[] expectedRestrictions = ["Genre", "Format", "Tag", "Studio", "Score", "Popularity", "ReleaseDecade", "DirectRelationType"];
+        string[] expectedRestrictions = ["Format", "Tag", "Studio", "ReleaseDecade", "Score", "Top", "BasedOn"];
         
         foreach (var name in expectedRestrictions)
         {

@@ -1,16 +1,17 @@
+using System.Globalization;
 using Aris.Moe.Anime.Grid.Core.Anime;
 
 namespace Aris.Moe.Anime.Grid.Core.Grid.Restriction;
 
-public class Score(int minScore) : IAnimeRestriction<int, Score.Definition, Score>
+public class Score(double min) : IAnimeRestriction<double, Score.Definition, Score>
 {
-    public int Config { get; } = minScore;
+    public double Config { get; } = min;
 
     public bool Matches(AnimeInfo animeInfo) => animeInfo.Score >= Config;
 
-    public string Explain() => $"Score >= {Config}";
+    public string Explain() => $"Score >= {Config.ToString("0.0", CultureInfo.InvariantCulture)}";
 
-    public static Score Create(int value) => new(value);
+    public static Score Create(double value) => new(value);
 
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {

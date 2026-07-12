@@ -5,35 +5,27 @@ public class AnimeInfo
     public static readonly AnimeInfo UnresolveAbleAnime = new()
     {
         Id = -1,
-        TitleRomanji = "Unresolveable Anime",
-        TitleEnglish = "Unresolveable Anime",
-        TitleUserPreferred = "Unresolveable Anime",
-        TitleSynonyms = [],
+        Title = "Unresolveable Anime",
+        Synonyms = [],
         Year = 0,
-        Format = Format.Other,
-        Source = Source.Other,
+        Format = Format.Unknown,
         ImageUrl = string.Empty,
-        Genres = [],
+        Score = null,
+        Top = null,
         Tags = [],
-        Score = 0,
-        Popularity = 0,
-        MainStudio = "Unknown",
+        Studios = [],
         Relations = []
     };
 
     public required int Id { get; set; }
-    public required string TitleRomanji { get; set; }
-    public required string TitleEnglish { get; set; }
-    public required string TitleUserPreferred { get; set; }
-    public required string[] TitleSynonyms { get; set; }
+    public required string Title { get; set; }
+    public required string[] Synonyms { get; set; }
     public required int Year { get; set; }
     public required Format Format { get; set; }
-    public required Source Source { get; set; }
     public required string ImageUrl { get; set; }
-    public required string[] Genres { get; set; }
+    public double? Score { get; set; }
+    public int? Top { get; set; }
     public required string[] Tags { get; set; }
-    public required int Score { get; set; }
-    public required int Popularity { get; set; }
-    public required string MainStudio { get; set; }
+    public required string[] Studios { get; set; }
     public required Relation[] Relations { get; set; }
 }

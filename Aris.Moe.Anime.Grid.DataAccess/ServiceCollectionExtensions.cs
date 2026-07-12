@@ -8,7 +8,6 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddGridDataAccess(this IServiceCollection services)
     {
-        services.AddScoped<IAnimeRepository, AnimeRepository>();
         services.AddScoped<IGridRepository, GridRepository>();
         services.AddScoped<IAnimeGridRepository, AnimeGridRepository>();
 

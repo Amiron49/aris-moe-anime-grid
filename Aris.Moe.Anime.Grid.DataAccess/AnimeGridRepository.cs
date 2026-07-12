@@ -18,7 +18,7 @@ public class AnimeGridRepository(GridDbContext db, IGridRepository gridRepositor
 
         db.AnimeGrids.Add(dbGrid);
 
-        AddEntries(grid);
+        await AddEntries(grid);
 
         await db.SaveChangesAsync();
     }
@@ -43,12 +43,12 @@ public class AnimeGridRepository(GridDbContext db, IGridRepository gridRepositor
         db.Entry(existing).CurrentValues.SetValues(dbGrid);
         db.AnimeGridEntries.RemoveRange(existing.Entries);
 
-        AddEntries(grid);
+        await AddEntries(grid);
 
         await db.SaveChangesAsync();
     }
 
-    private void AddEntries(AnimeGrid grid)
+    private async Task AddEntries(AnimeGrid grid)
     {
         for (var i = 0; i < grid.Entries.Length; i++)
         {
@@ -56,6 +56,12 @@ public class AnimeGridRepository(GridDbContext db, IGridRepository gridRepositor
             if (entry == null)
             {
                 continue;
+            }
+
+            // Ensure the anime exists in the DB (only the ID)
+            if (await db.Animes.FindAsync(entry.Id) == null)
+            {
+                db.Animes.Add(new DbAnimeInfo { Id = entry.Id });
             }
 
             db.AnimeGridEntries.Add(new DbAnimeGridEntry
