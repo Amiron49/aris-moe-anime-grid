@@ -4,5 +4,6 @@ public enum Source
 {
     Other,
     Original,
-    Manga
+    Manga,
+    VisualNovel
 }

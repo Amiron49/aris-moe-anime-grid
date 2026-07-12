@@ -7,7 +7,7 @@ namespace Aris.Moe.Anime.Grid.Core.Tests;
 public class ServiceCollectionExtensionsTests
 {
     [Test]
-    public async Task AddAnimeRestrictionSerializers_RegistersGenreSerializer()
+    public async Task AddAnimeRestrictionSerializers_RegistersAllSerializers()
     {
         var services = new ServiceCollection();
         services.AddAnimeRestrictionSerializers();
@@ -16,6 +16,12 @@ public class ServiceCollectionExtensionsTests
         var serializers = serviceProvider.GetServices<IAnimeRestrictionSerializer>().ToList();
         
         await Assert.That(serializers).IsNotEmpty();
-        await Assert.That(serializers.Any(s => s.For.Name == "Genre")).IsTrue();
+        
+        string[] expectedRestrictions = ["Genre", "Format", "Tag", "Studio", "Score", "Popularity", "ReleaseDecade", "DirectRelationType"];
+        
+        foreach (var name in expectedRestrictions)
+        {
+            await Assert.That(serializers.Any(s => s.For.Name == name)).IsTrue();
+        }
     }
 }

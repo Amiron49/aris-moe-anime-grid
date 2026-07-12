@@ -12,7 +12,8 @@ public static class ServiceCollectionExtensions
     /// <param name="assemblies">Defaults to the core assembly if omitted</param>
     public static IServiceCollection AddAnimeRestrictionSerializers(this IServiceCollection services, params Assembly[]? assemblies)
     {
-        assemblies ??= [typeof(ServiceCollectionExtensions).Assembly];
+        if (assemblies == null || assemblies.Length == 0)
+            assemblies = [typeof(ServiceCollectionExtensions).Assembly];
 
         var restrictionInterface = typeof(IAnimeRestriction<,,>);
 

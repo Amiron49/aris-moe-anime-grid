@@ -1,0 +1,17 @@
+using Aris.Moe.Anime.Grid.Core.Anime;
+
+namespace Aris.Moe.Anime.Grid.Core.Grid.Restriction;
+
+public class Tag(string tag) : IAnimeRestriction<string, Tag.Definition, Tag>
+{
+    public string Config { get; } = tag;
+
+    public bool Matches(AnimeInfo animeInfo) => animeInfo.Tags.Contains(Config, StringComparer.OrdinalIgnoreCase);
+
+    public static Tag Create(string value) => new(value);
+
+    public class Definition : IAnimeRestrictionDefinition<Definition>
+    {
+        public string Name => "Tag";
+    }
+}
