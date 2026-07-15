@@ -15,5 +15,14 @@ public class Studio(string studio) : IAnimeRestriction<string, Studio.Definition
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {
         public string Name => "Studio";
+        public RestrictionValueType RestrictionValueType => RestrictionValueType.Specific;
+    }
+
+    public class ValueProvider : RestrictionSpecificValueProvider<Definition>
+    {
+        public override IEnumerable<object> GetValue(AnimeInfo animeInfo)
+        {
+            return animeInfo.Studios;
+        }
     }
 }

@@ -23,5 +23,14 @@ public class Format(Anime.Format format) : IAnimeRestriction<Anime.Format, Forma
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {
         public string Name => "Format";
+        public RestrictionValueType RestrictionValueType => RestrictionValueType.Specific;
+    }
+
+    public class ValueProvider : RestrictionSpecificValueProvider<Definition>
+    {
+        public override IEnumerable<object> GetValue(AnimeInfo animeInfo)
+        {
+            return [animeInfo.Format];
+        }
     }
 }

@@ -15,5 +15,14 @@ public class Top(int rank) : IAnimeRestriction<int, Top.Definition, Top>
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {
         public string Name => "Top";
+        public RestrictionValueType RestrictionValueType => RestrictionValueType.Range;
+    }
+
+    public class ValueProvider : RestrictionRangeValueProvider<Definition>
+    {
+        public override IComparable GetValue(AnimeInfo animeInfo)
+        {
+            return animeInfo.Top ?? int.MaxValue;
+        }
     }
 }

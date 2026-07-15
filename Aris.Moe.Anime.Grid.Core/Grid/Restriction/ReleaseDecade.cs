@@ -15,5 +15,14 @@ public class ReleaseDecade(int decade) : IAnimeRestriction<int, ReleaseDecade.De
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {
         public string Name => "ReleaseDecade";
+        public RestrictionValueType RestrictionValueType => RestrictionValueType.Range;
+    }
+
+    public class ValueProvider : RestrictionRangeValueProvider<Definition>
+    {
+        public override IComparable GetValue(AnimeInfo animeInfo)
+        {
+            return (animeInfo.Year / 10) * 10;
+        }
     }
 }

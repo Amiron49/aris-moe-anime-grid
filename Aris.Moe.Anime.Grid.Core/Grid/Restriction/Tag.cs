@@ -15,5 +15,14 @@ public class Tag(string tag) : IAnimeRestriction<string, Tag.Definition, Tag>
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {
         public string Name => "Tag";
+        public RestrictionValueType RestrictionValueType => RestrictionValueType.Specific;
+    }
+
+    public class ValueProvider : RestrictionSpecificValueProvider<Definition>
+    {
+        public override IEnumerable<object> GetValue(AnimeInfo animeInfo)
+        {
+            return animeInfo.Tags;
+        }
     }
 }

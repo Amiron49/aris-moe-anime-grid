@@ -32,5 +32,21 @@ public class BasedOn(SourceMaterial source) : IAnimeRestriction<SourceMaterial, 
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {
         public string Name => "BasedOn";
+        public RestrictionValueType RestrictionValueType => RestrictionValueType.Specific;
+    }
+    
+    public class ValueProvider : RestrictionSpecificValueProvider<Definition>
+    {
+        public override IEnumerable<object> GetValue(AnimeInfo animeInfo)
+        {
+            if (animeInfo.Tags.Any(t => t.Equals("original work", StringComparison.OrdinalIgnoreCase)))
+                yield return SourceMaterial.Original;
+            
+            if (animeInfo.Tags.Any(t => t.Equals("based on a manga", StringComparison.OrdinalIgnoreCase)))
+                yield return SourceMaterial.Manga;
+            
+            if (animeInfo.Tags.Any(t => t.Equals("based on a light novel", StringComparison.OrdinalIgnoreCase)))
+                yield return SourceMaterial.LightNovel;
+        }
     }
 }

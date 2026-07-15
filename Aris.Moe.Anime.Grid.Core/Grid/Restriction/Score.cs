@@ -16,5 +16,14 @@ public class Score(double min) : IAnimeRestriction<double, Score.Definition, Sco
     public class Definition : IAnimeRestrictionDefinition<Definition>
     {
         public string Name => "Score";
+        public RestrictionValueType RestrictionValueType => RestrictionValueType.Range;
+    }
+
+    public class ValueProvider : RestrictionRangeValueProvider<Definition>
+    {
+        public override IComparable GetValue(AnimeInfo animeInfo)
+        {
+            return animeInfo.Score ?? -1.0;
+        }
     }
 }

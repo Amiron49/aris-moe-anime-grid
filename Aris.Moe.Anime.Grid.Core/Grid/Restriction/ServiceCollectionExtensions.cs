@@ -43,6 +43,32 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<AnimeRestrictionSerializer>();
 
+        services.AddAnimeRestrictionValueProviders(assemblies);
+
+        return services;
+    }
+
+    public static IServiceCollection AddAnimeRestrictionValueProviders(this IServiceCollection services, params Assembly[]? assemblies)
+    {
+        if (assemblies == null || assemblies.Length == 0)
+            assemblies = [typeof(ServiceCollectionExtensions).Assembly];
+
+        var rangeProviderInterface = typeof(IRestrictionRangeValueProvider);
+        var specificProviderInterface = typeof(IRestrictionSpecificValueProvider);
+
+        var providerTypes = assemblies.SelectMany(x => x.GetTypes())
+            .Where(t => t is { IsAbstract: false, IsInterface: false })
+            .Where(t => rangeProviderInterface.IsAssignableFrom(t) || specificProviderInterface.IsAssignableFrom(t));
+
+        foreach (var type in providerTypes)
+        {
+            if (rangeProviderInterface.IsAssignableFrom(type))
+                services.AddSingleton(rangeProviderInterface, type);
+
+            if (specificProviderInterface.IsAssignableFrom(type))
+                services.AddSingleton(specificProviderInterface, type);
+        }
+
         return services;
     }
 }

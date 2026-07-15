@@ -60,6 +60,7 @@ public class GridDefinitionTests
         public IAnimeRestrictionDefinition RestrictionDefinition => this;
         public static IAnimeRestrictionDefinition Instance => TestRestrictionDefinition.Instance;
         public string Name => position.ToString();
+        public RestrictionValueType RestrictionValueType => RestrictionValueType.Specific;
 
         public bool Matches(AnimeInfo animeInfo)
         {
@@ -73,6 +74,7 @@ public class GridDefinitionTests
             // ReSharper disable once MemberHidesStaticFromOuterClass
             public static IAnimeRestrictionDefinition Instance { get; } = new TestRestrictionDefinition();
             public string Name => "Test";
+            public RestrictionValueType RestrictionValueType => RestrictionValueType.Specific;
         }
     }
 }
