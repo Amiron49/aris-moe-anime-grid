@@ -14,7 +14,7 @@ public interface IAnimeRestriction
 
 public interface IAnimeRestrictionDefinition
 {
-    public static abstract IAnimeRestrictionDefinition Instance { get; }
+    public static virtual IAnimeRestrictionDefinition Instance => throw new NotImplementedException();
     public string Name { get; }
     public RestrictionValueType RestrictionValueType { get; }
 }
