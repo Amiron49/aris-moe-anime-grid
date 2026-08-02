@@ -40,7 +40,7 @@ public class GridDefinition
         var intSize = (int)size;
 
         if (intSize == 0)
-            throw new InvalidOperationException("The size of the grid must be greater than zero.");
+            return new GridDefinition(0);
 
         var candidates = BuildCandidates(anime)
             .Select((restriction, index) => new Candidate(index, restriction, anime.Where(restriction.Matches).ToHashSet()))
