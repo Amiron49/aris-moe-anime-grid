@@ -15,7 +15,7 @@ public class AnimeGridTests
         var row = Substitute.For<IAnimeRestriction>();
         col.Matches(Arg.Any<AnimeInfo>()).Returns(true);
         row.Matches(Arg.Any<AnimeInfo>()).Returns(true);
-        var gridDef = new GridDefinition(0, (col, row));
+        var gridDef = new GridDefinition(Guid.Empty, (col, row));
         var animeGrid = new AnimeGrid(Guid.NewGuid(), gridDef, []);
         var anime = CreateAnime(1);
 
@@ -30,7 +30,7 @@ public class AnimeGridTests
     {
         var col = Substitute.For<IAnimeRestriction>();
         var row = Substitute.For<IAnimeRestriction>();
-        var gridDef = new GridDefinition(0, (col, row));
+        var gridDef = new GridDefinition(Guid.Empty, (col, row));
         var animeGrid = new AnimeGrid(Guid.NewGuid(), gridDef, []);
         var anime = CreateAnime(1);
 
@@ -52,7 +52,7 @@ public class AnimeGridTests
         col2.Matches(Arg.Any<AnimeInfo>()).Returns(true);
         row1.Matches(Arg.Any<AnimeInfo>()).Returns(true);
         row2.Matches(Arg.Any<AnimeInfo>()).Returns(true);
-        var gridDef = new GridDefinition(0, (col1, row1), (col2, row2));
+        var gridDef = new GridDefinition(Guid.Empty, (col1, row1), (col2, row2));
         var animeGrid = new AnimeGrid(Guid.NewGuid(), gridDef, []);
         var anime = CreateAnime(1);
         
@@ -72,7 +72,7 @@ public class AnimeGridTests
         col.Matches(Arg.Any<AnimeInfo>()).Returns(false);
         row.Matches(Arg.Any<AnimeInfo>()).Returns(true);
         col.Explain().Returns("Column restriction description");
-        var gridDef = new GridDefinition(0, (col, row));
+        var gridDef = new GridDefinition(Guid.Empty, (col, row));
         var animeGrid = new AnimeGrid(Guid.NewGuid(), gridDef, []);
         var anime = CreateAnime(1);
 
@@ -80,8 +80,7 @@ public class AnimeGridTests
 
         await Assert.That(result.IsFailed).IsTrue();
         await Assert.That(result.Errors.Any(e => e is UserFacingError)).IsTrue();
-        await Assert.That(result.Errors.OfType<UserFacingError>().First().Message).IsEqualTo("'Anime 1' does not match the column requirement.");
-        await Assert.That(result.Errors.Any(e => e.Message.Contains("Column restriction description"))).IsTrue();
+        await Assert.That(result.Errors.OfType<UserFacingError>().First().Message).IsEqualTo("'Anime 1' does not match the column requirement Column restriction description.");
     }
 
     [Test]
@@ -92,7 +91,7 @@ public class AnimeGridTests
         col.Matches(Arg.Any<AnimeInfo>()).Returns(true);
         row.Matches(Arg.Any<AnimeInfo>()).Returns(false);
         row.Explain().Returns("Row restriction description");
-        var gridDef = new GridDefinition(0, (col, row));
+        var gridDef = new GridDefinition(Guid.Empty, (col, row));
         var animeGrid = new AnimeGrid(Guid.NewGuid(), gridDef, []);
         var anime = CreateAnime(1);
 
@@ -100,8 +99,7 @@ public class AnimeGridTests
 
         await Assert.That(result.IsFailed).IsTrue();
         await Assert.That(result.Errors.Any(e => e is UserFacingError)).IsTrue();
-        await Assert.That(result.Errors.OfType<UserFacingError>().First().Message).IsEqualTo("'Anime 1' does not match the row requirement.");
-        await Assert.That(result.Errors.Any(e => e.Message.Contains("Row restriction description"))).IsTrue();
+        await Assert.That(result.Errors.OfType<UserFacingError>().First().Message).IsEqualTo("'Anime 1' does not match the row requirement Row restriction description.");
     }
 
     private static AnimeInfo CreateAnime(int id) => new()

@@ -10,7 +10,7 @@ public class DbDailyChallenge
     public DateOnly Date { get; set; }
 
     [Required]
-    public int GridDefinitionId { get; set; }
+    public Guid GridDefinitionId { get; set; }
 
     [ForeignKey(nameof(GridDefinitionId))]
     public DbGridDefinition GridDefinition { get; set; } = null!;

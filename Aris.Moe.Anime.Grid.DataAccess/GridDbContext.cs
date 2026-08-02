@@ -15,6 +15,7 @@ public abstract class GridDbContext : DbContext
     public DbSet<DbDailyChallenge> DailyChallenges { get; set; } = null!;
     public DbSet<DbAnimeGrid> AnimeGrids { get; set; } = null!;
     public DbSet<DbAnimeGridEntry> AnimeGridEntries { get; set; } = null!;
+    public DbSet<DbAnimeGridOwner> AnimeGridOwners { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,5 +32,11 @@ public abstract class GridDbContext : DbContext
             .WithMany()
             .HasForeignKey(e => e.AnimeInfoId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DbAnimeGridOwner>()
+            .HasOne(o => o.AnimeGrid)
+            .WithOne(g => g.Owner)
+            .HasForeignKey<DbAnimeGridOwner>(o => o.AnimeGridId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

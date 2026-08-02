@@ -10,10 +10,12 @@ public class DbAnimeGrid
     public Guid Id { get; set; }
 
     [Required]
-    public int GridDefinitionId { get; set; }
+    public Guid GridDefinitionId { get; set; }
 
     [ForeignKey(nameof(GridDefinitionId))]
     public virtual DbGridDefinition GridDefinition { get; set; } = null!;
 
     public virtual ICollection<DbAnimeGridEntry> Entries { get; set; } = new List<DbAnimeGridEntry>();
+
+    public virtual DbAnimeGridOwner Owner { get; set; } = null!;
 }

@@ -30,9 +30,19 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
         await db.SaveChangesAsync();
     }
 
-    public async Task<GridDefinition?> Get(int id)
+    public async Task<GridDefinition?> Get(Guid id)
     {
         var dbGrid = await db.GridDefinitions.FindAsync(id);
+        return dbGrid == null ? null : Map(dbGrid);
+    }
+
+    public async Task<GridDefinition?> GetByDate(DateOnly date)
+    {
+        var dbGrid = await db.DailyChallenges
+            .Where(x => x.Date == date)
+            .Select(x => x.GridDefinition)
+            .FirstOrDefaultAsync();
+
         return dbGrid == null ? null : Map(dbGrid);
     }
 

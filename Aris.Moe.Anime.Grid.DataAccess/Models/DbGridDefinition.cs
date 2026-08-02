@@ -7,7 +7,7 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Models;
 public class DbGridDefinition
 {
     [Key]
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     public DateOnly? CreatedAt { get; set; }
 

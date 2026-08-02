@@ -8,7 +8,7 @@ namespace Aris.Moe.Anime.Grid.DataAccess;
 
 public class AnimeGridRepository(GridDbContext db, IGridRepository gridRepository, IAnimeRepository animeRepository) : IAnimeGridRepository
 {
-    public async Task Insert(AnimeGrid grid)
+    public async Task Insert(Guid ownerId, AnimeGrid grid)
     {
         var dbGrid = new DbAnimeGrid
         {
@@ -17,6 +17,12 @@ public class AnimeGridRepository(GridDbContext db, IGridRepository gridRepositor
         };
 
         db.AnimeGrids.Add(dbGrid);
+        
+        db.AnimeGridOwners.Add(new DbAnimeGridOwner
+        {
+            AnimeGridId = grid.Id,
+            OwnerId = ownerId
+        });
 
         await AddEntries(grid);
 
@@ -41,6 +47,7 @@ public class AnimeGridRepository(GridDbContext db, IGridRepository gridRepositor
         }
 
         db.Entry(existing).CurrentValues.SetValues(dbGrid);
+        
         db.AnimeGridEntries.RemoveRange(existing.Entries);
 
         await AddEntries(grid);
@@ -77,9 +84,10 @@ public class AnimeGridRepository(GridDbContext db, IGridRepository gridRepositor
     {
         var dbGrid = await db.AnimeGrids
             .Include(g => g.Entries)
+            .Include(g => g.Owner)
             .FirstOrDefaultAsync(g => g.Id == id);
 
-        if (dbGrid == null)
+        if (dbGrid == null || dbGrid.Owner == null)
         {
             return null;
         }
@@ -92,6 +100,35 @@ public class AnimeGridRepository(GridDbContext db, IGridRepository gridRepositor
 
         var animes = (await animeRepository.GetAll()).ToDictionary(a => a.Id);
 
+        return Map(dbGrid, gridDefinition, animes);
+    }
+
+    public async Task<IEnumerable<AnimeGrid>> Get(Guid ownerId, Guid gridDefinitionId)
+    {
+        var dbGrids = await db.AnimeGrids
+            .Include(g => g.Entries)
+            .Include(g => g.Owner)
+            .Where(g => g.Owner.OwnerId == ownerId && g.GridDefinitionId == gridDefinitionId)
+            .ToListAsync();
+
+        if (dbGrids.Count == 0)
+        {
+            return [];
+        }
+
+        var gridDefinition = await gridRepository.Get(gridDefinitionId);
+        if (gridDefinition == null)
+        {
+            return [];
+        }
+
+        var animes = (await animeRepository.GetAll()).ToDictionary(a => a.Id);
+
+        return dbGrids.Select(g => Map(g, gridDefinition, animes)).OfType<AnimeGrid>();
+    }
+
+    private static AnimeGrid Map(DbAnimeGrid dbGrid, GridDefinition gridDefinition, Dictionary<int, AnimeInfo> animes)
+    {
         var entries = new AnimeInfo?[gridDefinition.Slots];
         foreach (var dbEntry in dbGrid.Entries)
         {

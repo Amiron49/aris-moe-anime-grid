@@ -7,7 +7,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddOfflineAnimeRepository(this IServiceCollection services, Action<OfflineAnimeOptions>? configure = null)
     {
-        services.AddOptions<OfflineAnimeOptions>()
+        services.AddOptions<OfflineAnimeOptions>().BindConfiguration("OfflineAnime")
             .Configure(o => configure?.Invoke(o));
 
         services.AddSingleton<IAnimeRepository, OfflineAnimeRepository>();

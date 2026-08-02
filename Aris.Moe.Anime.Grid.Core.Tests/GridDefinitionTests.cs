@@ -5,7 +5,7 @@ namespace Aris.Moe.Anime.Grid.Core.Tests;
 
 public class GridDefinitionTests
 {
-    private readonly GridDefinition _grid = new(0,
+    private readonly GridDefinition _grid = new(Guid.Empty,
         (new TestRestriction(0), new TestRestriction(0)),
         (new TestRestriction(1), new TestRestriction(1)),
         (new TestRestriction(2), new TestRestriction(2))

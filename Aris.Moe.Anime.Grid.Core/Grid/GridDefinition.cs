@@ -10,13 +10,13 @@ namespace Aris.Moe.Anime.Grid.Core.Grid;
 /// </summary>
 public class GridDefinition
 {
-    public int Id { get; }
+    public Guid Id { get; }
     public IAnimeRestriction[] Columns { get; }
     public IAnimeRestriction[] Rows { get; }
 
-    public GridDefinition(int id, params (IAnimeRestriction Column, IAnimeRestriction Row)[] restrictionPairs)
+    public GridDefinition(Guid? id, params (IAnimeRestriction Column, IAnimeRestriction Row)[] restrictionPairs)
     {
-        Id = id;
+        Id = id ?? Guid.NewGuid();
         Columns = restrictionPairs.Select(p => p.Column).ToArray();
         Rows = restrictionPairs.Select(p => p.Row).ToArray();
     }
@@ -40,7 +40,7 @@ public class GridDefinition
         var intSize = (int)size;
 
         if (intSize == 0)
-            return new GridDefinition(0);
+            return new GridDefinition(null);
 
         var candidates = BuildCandidates(anime)
             .Select((restriction, index) => new Candidate(index, restriction, anime.Where(restriction.Matches).ToHashSet()))
@@ -71,7 +71,7 @@ public class GridDefinition
             for (var i = 0; i < intSize; i++)
                 pairs[i] = (columns[i].Restriction, rows[i].Restriction);
 
-            return new GridDefinition(0, pairs);
+            return new GridDefinition(null, pairs);
         }
 
         throw new InvalidOperationException(
