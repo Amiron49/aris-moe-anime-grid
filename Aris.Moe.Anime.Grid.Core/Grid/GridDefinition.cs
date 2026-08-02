@@ -40,7 +40,7 @@ public class GridDefinition
         var intSize = (int)size;
 
         if (intSize == 0)
-            return new GridDefinition(GenerateId());
+            throw new InvalidOperationException("The size of the grid must be greater than zero.");
 
         var candidates = BuildCandidates(anime)
             .Select((restriction, index) => new Candidate(index, restriction, anime.Where(restriction.Matches).ToHashSet()))
@@ -71,7 +71,7 @@ public class GridDefinition
             for (var i = 0; i < intSize; i++)
                 pairs[i] = (columns[i].Restriction, rows[i].Restriction);
 
-            return new GridDefinition(GenerateId(), pairs);
+            return new GridDefinition(0, pairs);
         }
 
         throw new InvalidOperationException(
@@ -176,8 +176,6 @@ public class GridDefinition
         foreach (var rank in new[] { 10, 50, 100, 250, 500, 1000 })
             yield return new Top(rank);
     }
-
-    private static int GenerateId() => Random.Shared.Next(1, int.MaxValue);
 
     private sealed record Candidate(int Index, IAnimeRestriction Restriction, HashSet<AnimeInfo> Matches);
 }
