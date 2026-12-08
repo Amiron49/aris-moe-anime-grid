@@ -9,7 +9,6 @@ using Aris.Moe.Anime.Grid.DataAccess;
 using Aris.Moe.Anime.Grid.DataAccess.AniList;
 using Aris.Moe.Anime.Grid.DataAccess.Models;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
-using Aris.Moe.Anime.Grid.DataAccess.Postgresql;
 using Aris.Moe.Anime.Grid.DataAccess.Sqlite;
 using Aris.Moe.Anime.Grid.Discord;
 using Aris.Moe.Anime.Grid.RateLimiting;
@@ -29,10 +28,15 @@ builder.Services.ConfigureHttpJsonOptions(o => ConfigureJson(o.SerializerOptions
 builder.Services.AddOpenApi();
 builder.Services.AddHttpContextAccessor();
 
-var useSqlite = builder.Configuration.GetValue("Database:UseSqliteInMemory", builder.Environment.IsDevelopment());
+var inMemoryDatabase = builder.Configuration.GetValue("Database:UseSqliteInMemory", builder.Environment.IsDevelopment());
+
+// Production uses one SQLite file (backed up by Litestream, see docs/deploy.md); development and tests use SQLite in
+// memory, which starts empty on every run.
+var databaseFile = inMemoryDatabase ? null : new SqliteConnectionStringBuilder(
+    builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=data/anime-grid.db").DataSource;
 
 // Keys for the player cookie, stored in the database (see CookieKeys).
-builder.Services.AddCookieKeys(inDatabase: !useSqlite);
+builder.Services.AddCookieKeys(inDatabase: !inMemoryDatabase);
 builder.Services.AddProblemDetails();
 
 // Players are anonymous and identified by a long-lived cookie that holds their player ID.
@@ -106,7 +110,7 @@ builder.Services.AddHealthChecks()
     .AddCheck<PopularityHealthCheck>("anilist-popularity");
 builder.Services.AddHostedService<DailyGridScheduler>();
 
-if (useSqlite)
+if (inMemoryDatabase)
 {
     var connection = new SqliteConnection("DataSource=:memory:");
     connection.Open();
@@ -115,8 +119,9 @@ if (useSqlite)
 }
 else
 {
-    builder.Services.AddDbContext<GridDbContext, PostgresGridDbContext>(options =>
-        options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(databaseFile!))!);
+    var connectionString = SqliteFile.ConnectionString(databaseFile!);
+    builder.Services.AddDbContext<GridDbContext, SqliteGridDbContext>(options => options.UseSqliteFile(connectionString));
 }
 
 // The build-time OpenAPI generator runs this file too; it must not start background work or touch a database.
@@ -130,10 +135,15 @@ if (!isGeneratingOpenApi)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<GridDbContext>();
-    if (useSqlite)
+    if (inMemoryDatabase)
+    {
         db.Database.EnsureCreated();
+    }
     else
+    {
+        db.UseWal();
         db.Database.Migrate();
+    }
 }
 
 // First, so everything after sees the client's address and scheme instead of the reverse proxy's.

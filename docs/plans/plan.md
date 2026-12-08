@@ -11,7 +11,7 @@ The backend core exists:
 - `GridDefinition.Generate` builds solvable square grids from the anime-offline-database, keeping every intersection between 50 and 1000 matching anime.
 - `AnimeGrid.TrySet` validates a guess against the cell's restrictions and blocks duplicates.
 - `DailyAnimeGridController` serves the grid for a date and accepts `SetCell`. Anonymous players are identified by a cookie.
-- Persistence uses EF Core, with SQLite in memory for dev and Postgres in prod.
+- Persistence uses EF Core, with SQLite in memory for dev and Postgres in prod. *(Since 2026-12-08 prod is a SQLite file backed up by Litestream; see `docs/deploy.md`.)*
 - Tests use TUnit and NSubstitute, covering Core and the offline DB loader.
 
 Missing: daily scheduling, scoring (`Grade()` throws), search by name (`IAnimeSearch` has no implementation), any frontend, sharing, stats, and production readiness (no EF migrations, unstable fallback IDs, an outdated score mapping, template leftovers).

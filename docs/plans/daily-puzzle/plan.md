@@ -70,7 +70,7 @@ Built on `TimeProvider` so tests can control time. Every place that needs "today
 
 - On startup and then hourly: for each date from today to today + `ScheduleDaysAhead`, if there's no `DailyChallenge`, generate a grid and assign it.
 - Never touches an existing date.
-- Runs in one instance only. With one container that's automatic; if there are ever more, wrap it in a Postgres advisory lock.
+- Runs in one instance only. With one container that's automatic; there can't be more, since the SQLite file belongs to one container.
 - If generation fails, log an error and retry next run. Today must always have a grid; if it's missing at request time, generate on demand as a fallback.
 
 ### Repository changes

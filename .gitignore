@@ -13,3 +13,6 @@ riderModule.iml
 # Runtime data: anime database, caches, cover images, data protection keys
 **/data/covers/
 **/data/keys/
+**/data/*.db
+**/data/*.db-*
+**/data/.*.db-litestream/

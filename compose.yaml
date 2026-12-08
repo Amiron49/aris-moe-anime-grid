@@ -7,9 +7,17 @@
     ports:
       - "8080:8080"
     environment:
-      ConnectionStrings__DefaultConnection: "Host=db;Database=anime_grid;Username=anime_grid;Password=${POSTGRES_PASSWORD:-anime_grid}"
+      # The SQLite database lives on the data volume. Litestream restores it from the backup when the file is missing.
+      DATABASE_PATH: /app/data/anime-grid.db
+      # Continuous backup to S3-compatible storage (Hetzner, Cloudflare R2, Backblaze B2, AWS...). Empty: no backups.
+      # Example: s3://my-bucket/anime-grid. See docs/deploy.md.
+      LITESTREAM_REPLICA_URL: "${LITESTREAM_REPLICA_URL:-}"
+      LITESTREAM_ENDPOINT: "${LITESTREAM_ENDPOINT:-}"
+      LITESTREAM_REGION: "${LITESTREAM_REGION:-}"
+      LITESTREAM_ACCESS_KEY_ID: "${LITESTREAM_ACCESS_KEY_ID:-}"
+      LITESTREAM_SECRET_ACCESS_KEY: "${LITESTREAM_SECRET_ACCESS_KEY:-}"
       OfflineAnime__FilePath: /app/data/anime-offline-database.jsonl
-      # Set to enable the admin endpoints (X-Admin-Key header). Empty keeps them closed.
+      # Set to enable the admin endpoints (X-Admin-Key header) and claiming the first admin account. Empty keeps them closed.
       Admin__ApiKey: "${ADMIN_API_KEY:-}"
       # Discord bot: set DISCORD_ENABLED=true and the three values from the Discord developer portal.
       Discord__Enabled: "${DISCORD_ENABLED:-false}"
@@ -26,27 +34,11 @@
       Accounts__MyAnimeList__ClientId: "${MAL_CLIENT_ID:-}"
       Accounts__MyAnimeList__ClientSecret: "${MAL_CLIENT_SECRET:-}"
     volumes:
+      # Named volume, not a host folder: WAL mode needs a real Linux filesystem.
       - anime-data:/app/data
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
-
-  db:
-    image: postgres:17
-    environment:
-      POSTGRES_DB: anime_grid
-      POSTGRES_USER: anime_grid
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-anime_grid}"
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U anime_grid -d anime_grid"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+    # Litestream does a last sync on shutdown.
+    stop_grace_period: 30s
     restart: unless-stopped
 
 volumes:
   anime-data:
-  postgres-data:

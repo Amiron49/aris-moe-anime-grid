@@ -28,6 +28,7 @@ Nothing. This is the first thing to build; most other plans assume stable anime 
 ## Decisions
 
 - **Hosting:** probably DigitalOcean. Everything ships as Docker, so the provider shouldn't matter much.
+- **Database (changed 2026-12-08):** one SQLite file on the data volume instead of Postgres, backed up continuously by Litestream to S3-compatible storage. One small VPS runs one container; a nightly `pg_dump` would have been needed anyway, and Litestream gives a backup seconds behind with no database server. See `docs/deploy.md`.
 - **Anime without a MAL or AniList ID:** dropped from the pool.
 - **Anime that disappears after a DB update:** the grid shows a placeholder (`AnimeInfo.UnresolveAbleAnime` on the backend, a placeholder tile in the frontend).
 - **`Top` rank:** not frozen. Always use whatever the current database says.
@@ -98,7 +99,7 @@ Config:
 
 ### Migrations
 
-- Migrations live in `Aris.Moe.Anime.Grid.DataAccess.Postgresql` and are created with `dotnet ef migrations add <Name> --project Aris.Moe.Anime.Grid.DataAccess.Postgresql --startup-project Aris.Moe.Anime.Grid`.
+- Migrations live in `Aris.Moe.Anime.Grid.DataAccess.Sqlite` (Postgres until 2026-12-08) and are created with `dotnet ef migrations add <Name> --project Aris.Moe.Anime.Grid.DataAccess.Sqlite --startup-project Aris.Moe.Anime.Grid --context SqliteGridDbContext`.
 - Dev keeps SQLite in memory with `EnsureCreated()`.
 - Every plan that changes the schema adds its own migration.
 
@@ -106,7 +107,7 @@ Config:
 
 - One image: the .NET build stage, a Node stage that builds the Angular app with pnpm, and the runtime stage with the Angular output in `wwwroot`.
 - A volume for `data/` so the anime JSONL survives restarts.
-- `compose.yaml` adds `postgres:17` with a named volume and a healthcheck. The app waits for it with `depends_on: condition: service_healthy`.
+- ~~`compose.yaml` adds `postgres:17`~~ Replaced 2026-12-08: no database container. The SQLite file is on the `data/` volume and Litestream runs inside the app container (`docker-entrypoint.sh`).
 
 ## Tasks
 
@@ -124,13 +125,13 @@ Config:
 12. **DataAccess tests.** New `Aris.Moe.Anime.Grid.DataAccess.Tests` project (TUnit) running repositories against SQLite in memory. Start with `GridRepository` and `AnimeGridRepository` round trips.
 13. **AniList client.** *Top 500 part implemented 2026-12-08 (`Aris.Moe.Anime.Grid.DataAccess.AniList`, `IAnimePopularity` in Core, `AnimeInfo.MalId`/`AniListId`). Single `Media` lookups still to do.* New project with `AniListPopularityClient`, the weekly refresh service, the restart cache, the lookup cache and the rate limiter. Tests with a fake HTTP handler: paging, ID mapping (MAL and AniList-only), 429 handling, expired restart cache is ignored.
 14. **Health check for popularity.** Report degraded (not unhealthy) when the top 500 list isn't loaded.
-15. **Later: deploy.** DigitalOcean (App Platform or a Droplet running compose), managed Postgres or a container with backups, HTTPS for `anime-grid.aris.moe`, structured logging.
+15. **Later: deploy.** A small VPS running compose, HTTPS for `anime-grid.aris.moe` through a reverse proxy, structured logging. Database backups are Litestream (done 2026-12-08, `docs/deploy.md`).
 
 ## Done when
 
 - Restarting the app never changes an anime's ID, and saved grids still resolve.
 - A new offline DB release is picked up without a restart, and a broken download doesn't take the app down.
-- `docker compose up` starts the app and Postgres from scratch and applies migrations.
+- `docker compose up` starts the app from scratch, restores the database from the Litestream backup if the file is missing, and applies migrations.
 - `/health` reports healthy.
 - No WeatherForecast code remains.
 - The top 500 popularity list loads within a minute of start, refreshes weekly, and the app keeps working when AniList is down.

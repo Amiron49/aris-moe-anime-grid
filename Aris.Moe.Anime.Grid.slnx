@@ -6,7 +6,6 @@
   <Project Path="Aris.Moe.Anime.Grid.Core/Aris.Moe.Anime.Grid.Core.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess.AniList/Aris.Moe.Anime.Grid.DataAccess.AniList.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb/Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb.csproj" />
-  <Project Path="Aris.Moe.Anime.Grid.DataAccess.Postgresql/Aris.Moe.Anime.Grid.DataAccess.Postgresql.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess.Sqlite/Aris.Moe.Anime.Grid.DataAccess.Sqlite.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess.Tests/Aris.Moe.Anime.Grid.DataAccess.Tests.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess/Aris.Moe.Anime.Grid.DataAccess.csproj" />
