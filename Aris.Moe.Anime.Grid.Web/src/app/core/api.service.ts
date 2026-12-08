@@ -19,6 +19,7 @@ import {
   GridStateDto,
   RevealDto,
   SetCellResponse,
+  SharedResultDto,
 } from '../api/models';
 
 /**
@@ -65,6 +66,12 @@ export class ApiService {
     });
     if (!reveal) throw new Error('The server sent no answers.');
     return reveal;
+  }
+
+  async sharedResult(shareId: string): Promise<SharedResultDto> {
+    const result = await this.client.shared.byShareId(shareId).get();
+    if (!result) throw new Error('The server sent no result.');
+    return result;
   }
 
   async stats(): Promise<PlayerStatsDto> {

@@ -65,6 +65,12 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
       This is needed to provide the game, your stats and streaks (Art. 6(1)(b) GDPR). Leaderboards are public: if you
       set a display name, it appears there with your scores.
     </p>
+    <p>
+      Each finished grid gets a share link, shown only to you. Anyone you give it to sees the date, your
+      score, mistakes and guesses and the rarity of each cell, plus your display name if you have an account. The anime
+      you picked stay hidden unless they finished that day's grid themselves. The link stops working when you delete
+      your data.
+    </p>
 
     <h3>Accounts (optional)</h3>
     <ul>

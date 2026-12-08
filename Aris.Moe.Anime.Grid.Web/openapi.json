@@ -1486,6 +1486,86 @@
           }
         }
       }
+    },
+    "/shared/{shareId}": {
+      "get": {
+        "tags": [
+          "SharedResult"
+        ],
+        "summary": "A shared result. The anime are only included when the viewer played this grid or finished that day's grid.",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shared/{shareId}/image.png": {
+      "get": {
+        "tags": [
+          "SharedResult"
+        ],
+        "summary": "The link preview picture: the grid's labels with each cell in its rarity colour and score. No anime.",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileContentResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2166,6 +2246,17 @@
           }
         }
       },
+      "EntityTagHeaderValue": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/StringSegment"
+          },
+          "isWeak": {
+            "type": "boolean"
+          }
+        }
+      },
       "ErrorDto": {
         "required": [
           "message"
@@ -2174,6 +2265,47 @@
         "properties": {
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "FileContentResult": {
+        "type": "object",
+        "properties": {
+          "fileContents": {
+            "type": "string",
+            "format": "byte"
+          },
+          "contentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fileDownloadName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastModified": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "entityTag": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EntityTagHeaderValue"
+              }
+            ]
+          },
+          "enableRangeProcessing": {
+            "type": "boolean"
           }
         }
       },
@@ -2309,6 +2441,12 @@
           "nextGridAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "shareId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "The player's state of a day's grid."
@@ -2907,6 +3045,139 @@
           }
         }
       },
+      "SharedCellDto": {
+        "required": [
+          "index",
+          "score",
+          "tier",
+          "anime"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tier": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RarityTier"
+              }
+            ]
+          },
+          "anime": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnimeDto"
+              }
+            ]
+          }
+        },
+        "description": "One cell of a shared result. Anime is only filled in for a viewer who finished that day's grid\r\nthemselves (or played this one)."
+      },
+      "SharedResultDto": {
+        "required": [
+          "date",
+          "playerName",
+          "size",
+          "columns",
+          "rows",
+          "cells",
+          "guessCount",
+          "mistakeCount",
+          "gaveUp",
+          "totalScore",
+          "maxScore",
+          "revealed",
+          "isMine",
+          "canPlay",
+          "isToday"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "playerName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The player's display name if they have an account, otherwise null."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestrictionDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestrictionDto"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedCellDto"
+            }
+          },
+          "guessCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mistakeCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gaveUp": {
+            "type": "boolean"
+          },
+          "totalScore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxScore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revealed": {
+            "type": "boolean",
+            "description": "Whether the cells carry the anime: the viewer finished this day's grid or played this one."
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "Whether the viewer played this grid."
+          },
+          "canPlay": {
+            "type": "boolean",
+            "description": "Whether the viewer can still play this day's grid (they haven't finished it)."
+          },
+          "isToday": {
+            "type": "boolean"
+          }
+        },
+        "description": "A finished grid as anyone with its share link sees it: no anime unless Revealed."
+      },
       "SignInResultDto": {
         "required": [
           "account",
@@ -2921,6 +3192,34 @@
             "type": "integer",
             "description": "Grids of this device that moved into the account.",
             "format": "int32"
+          }
+        }
+      },
+      "StringSegment": {
+        "type": "object",
+        "properties": {
+          "buffer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "length": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasValue": {
+            "type": "boolean"
           }
         }
       },
@@ -3035,6 +3334,9 @@
     },
     {
       "name": "Players"
+    },
+    {
+      "name": "SharedResult"
     }
   ]
 }

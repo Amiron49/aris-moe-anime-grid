@@ -94,7 +94,8 @@ public class PlayerGridService(
             definition.Slots * 100,
             definition.IsDateRelated,
             clock.Today,
-            clock.NextRollover);
+            clock.NextRollover,
+            grid.IsFinished ? ShareIds.Encode(grid.Id) : null);
     }
 
     /// <summary>

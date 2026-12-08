@@ -74,5 +74,10 @@ export const routes: Routes = [
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
     title: 'Privacy · Anime Grid',
   },
+  {
+    path: 'r/:id',
+    loadComponent: () => import('./shared/shared-result-page').then((m) => m.SharedResultPage),
+    title: 'Shared result · Anime Grid',
+  },
   { path: '**', redirectTo: '' },
 ];

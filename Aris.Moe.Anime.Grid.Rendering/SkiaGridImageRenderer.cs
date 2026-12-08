@@ -92,6 +92,16 @@ public class SkiaGridImageRenderer(ICoverSource covers) : IGridImageRenderer
     private static void DrawCell(SKCanvas canvas, GridImageCell cell, byte[]? cover, SKRect rect, SKTypeface regular,
         SKTypeface bold, SKPaint fill)
     {
+        if (cell.Title == null && cell.Score is { } hiddenScore && cell.Tier is { } hiddenTier)
+        {
+            // A filled cell drawn without its anime (share previews): the tier colour and the score only.
+            using var tierFill = new SKPaint { Color = TierColor(hiddenTier) };
+            canvas.DrawRect(rect, tierFill);
+            using var white = new SKPaint { IsAntialias = true, Color = White };
+            DrawText(canvas, hiddenScore.ToString(), rect.MidX, rect.MidY + 20, bold, 56, white, SKTextAlign.Center);
+            return;
+        }
+
         if (cell.Title == null)
         {
             using var empty = new SKPaint { Color = EmptyGrey };

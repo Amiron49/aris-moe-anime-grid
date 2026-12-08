@@ -572,11 +572,29 @@ export function createDisplayNameRequestFromDiscriminatorValue(parseNode: ParseN
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {EntityTagHeaderValue}
+ */
+// @ts-ignore
+export function createEntityTagHeaderValueFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoEntityTagHeaderValue;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ErrorDto}
  */
 // @ts-ignore
 export function createErrorDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoErrorDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {FileContentResult}
+ */
+// @ts-ignore
+export function createFileContentResultFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoFileContentResult;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -788,11 +806,38 @@ export function createSetCellResponseFromDiscriminatorValue(parseNode: ParseNode
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SharedCellDto}
+ */
+// @ts-ignore
+export function createSharedCellDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSharedCellDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SharedResultDto}
+ */
+// @ts-ignore
+export function createSharedResultDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSharedResultDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {SignInResultDto}
  */
 // @ts-ignore
 export function createSignInResultDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoSignInResultDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {StringSegment}
+ */
+// @ts-ignore
+export function createStringSegmentFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoStringSegment;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1105,6 +1150,18 @@ export function deserializeIntoDisplayNameRequest(displayNameRequest: Partial<Di
 }
 /**
  * The deserialization information for the current model
+ * @param EntityTagHeaderValue The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoEntityTagHeaderValue(entityTagHeaderValue: Partial<EntityTagHeaderValue> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "isWeak": n => { entityTagHeaderValue.isWeak = n.getBooleanValue(); },
+        "tag": n => { entityTagHeaderValue.tag = n.getObjectValue<StringSegment>(createStringSegmentFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param ErrorDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -1112,6 +1169,22 @@ export function deserializeIntoDisplayNameRequest(displayNameRequest: Partial<Di
 export function deserializeIntoErrorDto(errorDto: Partial<ErrorDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "message": n => { errorDto.messageEscaped = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param FileContentResult The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoFileContentResult(fileContentResult: Partial<FileContentResult> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "contentType": n => { fileContentResult.contentType = n.getStringValue(); },
+        "enableRangeProcessing": n => { fileContentResult.enableRangeProcessing = n.getBooleanValue(); },
+        "entityTag": n => { fileContentResult.entityTag = n.getObjectValue<EntityTagHeaderValue>(createEntityTagHeaderValueFromDiscriminatorValue); },
+        "fileContents": n => { fileContentResult.fileContents = n.getByteArrayValue(); },
+        "fileDownloadName": n => { fileContentResult.fileDownloadName = n.getStringValue(); },
+        "lastModified": n => { fileContentResult.lastModified = n.getDateValue(); },
     }
 }
 /**
@@ -1159,6 +1232,7 @@ export function deserializeIntoGridStateDto(gridStateDto: Partial<GridStateDto> 
         "mistakeCount": n => { gridStateDto.mistakeCount = n.getNumberValue(); },
         "nextGridAt": n => { gridStateDto.nextGridAt = n.getDateValue(); },
         "rows": n => { gridStateDto.rows = n.getCollectionOfObjectValues<RestrictionDto>(createRestrictionDtoFromDiscriminatorValue); },
+        "shareId": n => { gridStateDto.shareId = n.getStringValue(); },
         "size": n => { gridStateDto.size = n.getNumberValue(); },
         "today": n => { gridStateDto.today = n.getDateOnlyValue(); },
         "totalScore": n => { gridStateDto.totalScore = n.getNumberValue(); },
@@ -1446,6 +1520,45 @@ export function deserializeIntoSetCellResponse(setCellResponse: Partial<SetCellR
 }
 /**
  * The deserialization information for the current model
+ * @param SharedCellDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSharedCellDto(sharedCellDto: Partial<SharedCellDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "anime": n => { sharedCellDto.anime = n.getObjectValue<AnimeDto>(createAnimeDtoFromDiscriminatorValue); },
+        "index": n => { sharedCellDto.index = n.getNumberValue(); },
+        "score": n => { sharedCellDto.score = n.getNumberValue(); },
+        "tier": n => { sharedCellDto.tier = n.getEnumValue<RarityTier>(RarityTierObject); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param SharedResultDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSharedResultDto(sharedResultDto: Partial<SharedResultDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "canPlay": n => { sharedResultDto.canPlay = n.getBooleanValue(); },
+        "cells": n => { sharedResultDto.cells = n.getCollectionOfObjectValues<SharedCellDto>(createSharedCellDtoFromDiscriminatorValue); },
+        "columns": n => { sharedResultDto.columns = n.getCollectionOfObjectValues<RestrictionDto>(createRestrictionDtoFromDiscriminatorValue); },
+        "date": n => { sharedResultDto.date = n.getDateOnlyValue(); },
+        "gaveUp": n => { sharedResultDto.gaveUp = n.getBooleanValue(); },
+        "guessCount": n => { sharedResultDto.guessCount = n.getNumberValue(); },
+        "isMine": n => { sharedResultDto.isMine = n.getBooleanValue(); },
+        "isToday": n => { sharedResultDto.isToday = n.getBooleanValue(); },
+        "maxScore": n => { sharedResultDto.maxScore = n.getNumberValue(); },
+        "mistakeCount": n => { sharedResultDto.mistakeCount = n.getNumberValue(); },
+        "playerName": n => { sharedResultDto.playerName = n.getStringValue(); },
+        "revealed": n => { sharedResultDto.revealed = n.getBooleanValue(); },
+        "rows": n => { sharedResultDto.rows = n.getCollectionOfObjectValues<RestrictionDto>(createRestrictionDtoFromDiscriminatorValue); },
+        "size": n => { sharedResultDto.size = n.getNumberValue(); },
+        "totalScore": n => { sharedResultDto.totalScore = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param SignInResultDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -1454,6 +1567,21 @@ export function deserializeIntoSignInResultDto(signInResultDto: Partial<SignInRe
     return {
         "account": n => { signInResultDto.account = n.getObjectValue<AccountDto>(createAccountDtoFromDiscriminatorValue); },
         "mergedGrids": n => { signInResultDto.mergedGrids = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param StringSegment The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoStringSegment(stringSegment: Partial<StringSegment> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "buffer": n => { stringSegment.buffer = n.getStringValue(); },
+        "hasValue": n => { stringSegment.hasValue = n.getBooleanValue(); },
+        "length": n => { stringSegment.length = n.getNumberValue(); },
+        "offset": n => { stringSegment.offset = n.getNumberValue(); },
+        "value": n => { stringSegment.value = n.getStringValue(); },
     }
 }
 /**
@@ -1540,11 +1668,47 @@ export interface DisplayNameRequest extends AdditionalDataHolder, Parsable {
      */
     displayName?: string | null;
 }
+export interface EntityTagHeaderValue extends AdditionalDataHolder, Parsable {
+    /**
+     * The isWeak property
+     */
+    isWeak?: boolean | null;
+    /**
+     * The tag property
+     */
+    tag?: StringSegment | null;
+}
 export interface ErrorDto extends AdditionalDataHolder, ApiError, Parsable {
     /**
      * The message property
      */
     messageEscaped?: string | null;
+}
+export interface FileContentResult extends AdditionalDataHolder, Parsable {
+    /**
+     * The contentType property
+     */
+    contentType?: string | null;
+    /**
+     * The enableRangeProcessing property
+     */
+    enableRangeProcessing?: boolean | null;
+    /**
+     * The entityTag property
+     */
+    entityTag?: EntityTagHeaderValue | null;
+    /**
+     * The fileContents property
+     */
+    fileContents?: ArrayBuffer | null;
+    /**
+     * The fileDownloadName property
+     */
+    fileDownloadName?: string | null;
+    /**
+     * The lastModified property
+     */
+    lastModified?: Date | null;
 }
 export interface GiveUpRequest extends AdditionalDataHolder, Parsable {
     /**
@@ -1622,6 +1786,10 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      * The rows property
      */
     rows?: RestrictionDto[] | null;
+    /**
+     * The shareId property
+     */
+    shareId?: string | null;
     /**
      * The size property
      */
@@ -2280,6 +2448,19 @@ export function serializeDisplayNameRequest(writer: SerializationWriter, display
 }
 /**
  * Serializes information the current object
+ * @param EntityTagHeaderValue The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeEntityTagHeaderValue(writer: SerializationWriter, entityTagHeaderValue: Partial<EntityTagHeaderValue> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!entityTagHeaderValue || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("isWeak", entityTagHeaderValue.isWeak);
+    writer.writeObjectValue<StringSegment>("tag", entityTagHeaderValue.tag, serializeStringSegment);
+    writer.writeAdditionalData(entityTagHeaderValue.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param ErrorDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -2289,6 +2470,23 @@ export function serializeErrorDto(writer: SerializationWriter, errorDto: Partial
     if (!errorDto || isSerializingDerivedType) { return; }
     writer.writeStringValue("message", errorDto.messageEscaped);
     writer.writeAdditionalData(errorDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param FileContentResult The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeFileContentResult(writer: SerializationWriter, fileContentResult: Partial<FileContentResult> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!fileContentResult || isSerializingDerivedType) { return; }
+    writer.writeStringValue("contentType", fileContentResult.contentType);
+    writer.writeBooleanValue("enableRangeProcessing", fileContentResult.enableRangeProcessing);
+    writer.writeObjectValue<EntityTagHeaderValue>("entityTag", fileContentResult.entityTag, serializeEntityTagHeaderValue);
+    writer.writeByteArrayValue("fileContents", fileContentResult.fileContents);
+    writer.writeStringValue("fileDownloadName", fileContentResult.fileDownloadName);
+    writer.writeDateValue("lastModified", fileContentResult.lastModified);
+    writer.writeAdditionalData(fileContentResult.additionalData);
 }
 /**
  * Serializes information the current object
@@ -2338,6 +2536,7 @@ export function serializeGridStateDto(writer: SerializationWriter, gridStateDto:
     writer.writeNumberValue("mistakeCount", gridStateDto.mistakeCount);
     writer.writeDateValue("nextGridAt", gridStateDto.nextGridAt);
     writer.writeCollectionOfObjectValues<RestrictionDto>("rows", gridStateDto.rows, serializeRestrictionDto);
+    writer.writeStringValue("shareId", gridStateDto.shareId);
     writer.writeNumberValue("size", gridStateDto.size);
     writer.writeDateOnlyValue("today", gridStateDto.today);
     writer.writeNumberValue("totalScore", gridStateDto.totalScore);
@@ -2646,6 +2845,47 @@ export function serializeSetCellResponse(writer: SerializationWriter, setCellRes
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SharedCellDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSharedCellDto(writer: SerializationWriter, sharedCellDto: Partial<SharedCellDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!sharedCellDto || isSerializingDerivedType) { return; }
+    writer.writeObjectValue<AnimeDto>("anime", sharedCellDto.anime, serializeAnimeDto);
+    writer.writeNumberValue("index", sharedCellDto.index);
+    writer.writeNumberValue("score", sharedCellDto.score);
+    writer.writeEnumValue<RarityTier>("tier", sharedCellDto.tier);
+    writer.writeAdditionalData(sharedCellDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SharedResultDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSharedResultDto(writer: SerializationWriter, sharedResultDto: Partial<SharedResultDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!sharedResultDto || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("canPlay", sharedResultDto.canPlay);
+    writer.writeCollectionOfObjectValues<SharedCellDto>("cells", sharedResultDto.cells, serializeSharedCellDto);
+    writer.writeCollectionOfObjectValues<RestrictionDto>("columns", sharedResultDto.columns, serializeRestrictionDto);
+    writer.writeDateOnlyValue("date", sharedResultDto.date);
+    writer.writeBooleanValue("gaveUp", sharedResultDto.gaveUp);
+    writer.writeNumberValue("guessCount", sharedResultDto.guessCount);
+    writer.writeBooleanValue("isMine", sharedResultDto.isMine);
+    writer.writeBooleanValue("isToday", sharedResultDto.isToday);
+    writer.writeNumberValue("maxScore", sharedResultDto.maxScore);
+    writer.writeNumberValue("mistakeCount", sharedResultDto.mistakeCount);
+    writer.writeStringValue("playerName", sharedResultDto.playerName);
+    writer.writeBooleanValue("revealed", sharedResultDto.revealed);
+    writer.writeCollectionOfObjectValues<RestrictionDto>("rows", sharedResultDto.rows, serializeRestrictionDto);
+    writer.writeNumberValue("size", sharedResultDto.size);
+    writer.writeNumberValue("totalScore", sharedResultDto.totalScore);
+    writer.writeAdditionalData(sharedResultDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param SignInResultDto The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -2655,6 +2895,22 @@ export function serializeSignInResultDto(writer: SerializationWriter, signInResu
     writer.writeObjectValue<AccountDto>("account", signInResultDto.account, serializeAccountDto);
     writer.writeNumberValue("mergedGrids", signInResultDto.mergedGrids);
     writer.writeAdditionalData(signInResultDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param StringSegment The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeStringSegment(writer: SerializationWriter, stringSegment: Partial<StringSegment> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!stringSegment || isSerializingDerivedType) { return; }
+    writer.writeStringValue("buffer", stringSegment.buffer);
+    writer.writeBooleanValue("hasValue", stringSegment.hasValue);
+    writer.writeNumberValue("length", stringSegment.length);
+    writer.writeNumberValue("offset", stringSegment.offset);
+    writer.writeStringValue("value", stringSegment.value);
+    writer.writeAdditionalData(stringSegment.additionalData);
 }
 /**
  * Serializes information the current object
@@ -2731,6 +2987,92 @@ export interface SetCellResponse extends AdditionalDataHolder, Parsable {
      */
     success?: boolean | null;
 }
+/**
+ * One cell of a shared result. Anime is only filled in for a viewer who finished that day's gridthemselves (or played this one).
+ */
+export interface SharedCellDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The anime property
+     */
+    anime?: AnimeDto | null;
+    /**
+     * The index property
+     */
+    index?: number | null;
+    /**
+     * The score property
+     */
+    score?: number | null;
+    /**
+     * The tier property
+     */
+    tier?: RarityTier | null;
+}
+/**
+ * A finished grid as anyone with its share link sees it: no anime unless Revealed.
+ */
+export interface SharedResultDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Whether the viewer can still play this day's grid (they haven't finished it).
+     */
+    canPlay?: boolean | null;
+    /**
+     * The cells property
+     */
+    cells?: SharedCellDto[] | null;
+    /**
+     * The columns property
+     */
+    columns?: RestrictionDto[] | null;
+    /**
+     * The date property
+     */
+    date?: DateOnly | null;
+    /**
+     * The gaveUp property
+     */
+    gaveUp?: boolean | null;
+    /**
+     * The guessCount property
+     */
+    guessCount?: number | null;
+    /**
+     * Whether the viewer played this grid.
+     */
+    isMine?: boolean | null;
+    /**
+     * The isToday property
+     */
+    isToday?: boolean | null;
+    /**
+     * The maxScore property
+     */
+    maxScore?: number | null;
+    /**
+     * The mistakeCount property
+     */
+    mistakeCount?: number | null;
+    /**
+     * The player's display name if they have an account, otherwise null.
+     */
+    playerName?: string | null;
+    /**
+     * Whether the cells carry the anime: the viewer finished this day's grid or played this one.
+     */
+    revealed?: boolean | null;
+    /**
+     * The rows property
+     */
+    rows?: RestrictionDto[] | null;
+    /**
+     * The size property
+     */
+    size?: number | null;
+    /**
+     * The totalScore property
+     */
+    totalScore?: number | null;
+}
 export interface SignInResultDto extends AdditionalDataHolder, Parsable {
     /**
      * The current player's account. bool AccountDto.SignedIn is false for an anonymous player.
@@ -2740,6 +3082,28 @@ export interface SignInResultDto extends AdditionalDataHolder, Parsable {
      * Grids of this device that moved into the account.
      */
     mergedGrids?: number | null;
+}
+export interface StringSegment extends AdditionalDataHolder, Parsable {
+    /**
+     * The buffer property
+     */
+    buffer?: string | null;
+    /**
+     * The hasValue property
+     */
+    hasValue?: boolean | null;
+    /**
+     * The length property
+     */
+    length?: number | null;
+    /**
+     * The offset property
+     */
+    offset?: number | null;
+    /**
+     * The value property
+     */
+    value?: string | null;
 }
 /**
  * How many correct answers of each rarity tier, over all finished grids.
