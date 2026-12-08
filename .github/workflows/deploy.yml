@@ -89,8 +89,16 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-      - name: Copy compose.yaml and Caddyfile
-        run: scp deploy/compose.yaml deploy/Caddyfile "$TARGET:$DEPLOY_PATH/"
+      - name: Copy compose.yaml, Caddyfile and .env
+        env:
+          # The whole .env file (see deploy/.env.example). Without it, the server keeps the .env it has.
+          ENV_FILE: ${{ secrets.DEPLOY_ENV }}
+        run: |
+          ssh "$TARGET" "mkdir -p '$DEPLOY_PATH'"
+          scp deploy/compose.yaml deploy/Caddyfile "$TARGET:$DEPLOY_PATH/"
+          if [ -n "$ENV_FILE" ]; then
+            printf '%s\n' "$ENV_FILE" | ssh "$TARGET" "umask 077 && cat > '$DEPLOY_PATH/.env'"
+          fi
       - name: Pull and restart
         run: >
           ssh "$TARGET"

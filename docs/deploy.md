@@ -95,7 +95,7 @@ The `compose.yaml` in the repository root is for trying the image locally on por
 
 1. Make a deploy user that may run Docker: `sudo adduser --disabled-password deploy` and
    `sudo usermod -aG docker deploy`. (Docker group membership is root-equivalent; keep the key for this user only.)
-2. As that user, create the folder and `.env` from the steps above (`~/anime-grid/.env`).
+2. Either set the `DEPLOY_ENV` secret below, or, as that user, create `~/anime-grid/.env` by hand.
 3. Make a key pair just for GitHub, on your own machine: `ssh-keygen -t ed25519 -N "" -f anime-grid-deploy`.
    Append `anime-grid-deploy.pub` to `~deploy/.ssh/authorized_keys` on the server.
 4. Get the server's host key for the workflow to check: `ssh-keyscan -t ed25519 <server>` (compare its fingerprint
@@ -119,8 +119,10 @@ Settings, Secrets and variables, Actions:
 The optional variable (not secret) `DEPLOY_PATH` is the folder on the server, `anime-grid` (in the user's home) by
 default. Pushing the image needs no secret; the workflow uses its own `GITHUB_TOKEN`.
 
-The `.env` stays on the server and never passes through GitHub. Changing it needs `docker compose up -d` there, or the
-next deployment.
+Optional secret `DEPLOY_ENV`: the whole `.env` file. When it is set, every deployment writes it to the server (readable
+by the deploy user only), so the server needs no hand-made `.env`. Keep the file locally as `deploy/.env` (ignored by
+git) and upload it with `gh secret set DEPLOY_ENV < deploy/.env`; GitHub cannot show it back to you. Without the secret,
+the server keeps whatever `.env` it has. Either way, a changed `.env` takes effect at the next deployment.
 
 ## What the privacy page promises
 
