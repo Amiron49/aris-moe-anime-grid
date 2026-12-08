@@ -9,6 +9,21 @@ import { RouterLink } from '@angular/router';
   template: `
     <h2>About</h2>
 
+    <section class="human">
+      <h3>A word from the human</h3>
+      <p>
+        This site is inspired by <a href="https://animegrids.app/" rel="noopener">animegrids.app</a> and I really like
+        the idea of it, but I couldn't stand having to play with the MyAnimeList-based data for a second longer. MAL tags
+        suck and are limited to 3 tags ONLY. Sometimes it wastes those tags on stupid shit like "Award winning" instead
+        of having a romance tag, for instance. Madness.
+      </p>
+      <p>
+        So here we are. Hopefully this is better, and since it's
+        <a href="https://github.com/Amiron49/aris-moe-anime-grid" rel="noopener">open source</a> you can pester me to
+        change stuff around.
+      </p>
+    </section>
+
     <p class="lead">Let's get this out of the way: this site is AI slop.</p>
     <p>
       Every line of code, every test, every database migration, this aggressively black and white design and the
@@ -74,6 +89,8 @@ import { RouterLink } from '@angular/router';
   styles: `
     h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
     .lead { font-size: 1.15rem; font-weight: 600; }
+    .human { border: 1px solid #000; padding: 0 0.75rem 0.25rem; margin-bottom: 1.5rem; }
+    .human h3 { margin-top: 0.75rem; }
     .quotes { list-style: none; padding: 0; border-left: 3px solid #000; padding-left: 0.75rem; }
     .quotes li { margin: 0.35rem 0; }
     .aside { display: block; font-size: 0.85rem; color: #444; }
