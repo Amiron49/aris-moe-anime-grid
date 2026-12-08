@@ -21,10 +21,9 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
 
     <h3>Hosting</h3>
     <p>
-      The site runs on a rented server in the EU.
-      <mark class="todo">TODO: name the hosting provider and its address (for example Hetzner Online GmbH,
-      Industriestr. 25, 91710 Gunzenhausen, Germany) and sign its data processing agreement.</mark>
-      The provider processes the data below only on our behalf (Art. 28 GDPR).
+      The site runs on a virtual server rented from netcup GmbH, Daimlerstraße 25, 76185 Karlsruhe, Germany, in a data
+      centre in Germany. netcup processes the data below only on our behalf, under a data processing agreement
+      (Art. 28 GDPR).
     </p>
 
     <h3>Every visit: addresses and logs</h3>
@@ -35,9 +34,8 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
         (Art. 6(1)(f) GDPR, our legitimate interest in a working, abuse-free site).
       </li>
       <li>
-        The app's own logs record errors and warnings, without IP addresses.
-        <mark class="todo">TODO: if the reverse proxy (Caddy, Traefik, nginx) writes access logs with IP addresses, say
-        so here, with how long they're kept (7 days is a common choice), or turn them off.</mark>
+        The app's own logs record errors and warnings, without IP addresses. The server keeps no access logs: neither
+        the app nor the web server in front of it writes down who visited.
       </li>
       <li>
         <strong>Cover images</strong> are loaded by your browser directly from the image servers of MyAnimeList
@@ -104,9 +102,11 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
     <p>
       The database is continuously copied to object storage, so the site can be restored if the server breaks. This is
       a replica, not an archive: changes, deletions included, are streamed to it within seconds, and it keeps at most
-      24 hours of history. Data you delete is therefore gone from the copy within 24 hours.
-      <mark class="todo">TODO: name the storage provider and region (keep it in the EU) and sign its data processing
-      agreement.</mark>
+      24 hours of history. Data you delete is therefore gone from the copy within 24 hours. The copy is stored with
+      Cloudflare R2 (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA) in its EU jurisdiction, so it is
+      kept in data centres in the EU, under Cloudflare's data processing agreement (Art. 28 GDPR). Because Cloudflare
+      is a US company, US authorities could in principle request access; Cloudflare is certified under the EU-US Data
+      Privacy Framework, and its agreement includes the EU standard contractual clauses (Art. 45 and 46 GDPR).
     </p>
 
     <h3>How long</h3>
@@ -142,7 +142,6 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
   `,
   styles: `
     h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
-    .todo { background: #ff0; color: #000; padding: 0 0.2rem; }
     button { min-height: 44px; padding: 0 1rem; font: inherit; border: 1px solid #000; background: #fff; cursor: pointer; }
     button.danger { background: #000; color: #fff; }
     .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }

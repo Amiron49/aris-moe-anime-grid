@@ -59,6 +59,17 @@ Stop the container, delete `anime-grid.db`, `anime-grid.db-wal`, `anime-grid.db-
 
 The replica keeps 24 hours of history (`snapshot.retention` in the entrypoint), so a deleted player is gone from it within a day; the privacy page promises that, so change both together.
 
+## What the privacy page promises
+
+The privacy page names netcup as the host and Cloudflare R2 (EU jurisdiction) for the replica, and says there are
+no access logs. Keep it true:
+
+- Sign netcup's data processing agreement (AVV) in the customer control panel, and accept Cloudflare's DPA.
+- Create the R2 bucket with the **EU** jurisdiction; its endpoint then looks like
+  `https://<account-id>.eu.r2.cloudflarestorage.com`, which goes in `LITESTREAM_ENDPOINT`.
+- Leave the reverse proxy's access log off (Caddy has none unless you add a `log` directive). If you turn it on,
+  update the "Every visit" section of the privacy page.
+
 ## First start checklist
 
 1. Set `ADMIN_API_KEY`, then sign in on the site, open `/admin` and enter the key to become the first admin.
