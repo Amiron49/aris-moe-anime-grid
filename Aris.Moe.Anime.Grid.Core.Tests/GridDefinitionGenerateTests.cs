@@ -140,6 +140,22 @@ public class GridDefinitionGenerationRulesTests
     };
 
     [Test]
+    public async Task Generate_NeverUsesSeasons()
+    {
+        // Every anime has a season, so a Season restriction would be viable if it were still a candidate.
+        var seasons = new[] { AiringSeason.Winter, AiringSeason.Spring, AiringSeason.Summer, AiringSeason.Fall };
+        var pool = RichPool();
+        for (var i = 0; i < pool.Length; i++)
+            pool[i].Season = seasons[i % 4];
+
+        for (var seed = 0; seed < 50; seed++)
+        {
+            var grid = GridDefinition.Generate(pool, Options(seed));
+            await Assert.That(grid.Restrictions.OfType<Season>()).IsEmpty();
+        }
+    }
+
+    [Test]
     public async Task Generate_NeverUsesSourceTagsAsTagRestriction()
     {
         var pool = RichPool();

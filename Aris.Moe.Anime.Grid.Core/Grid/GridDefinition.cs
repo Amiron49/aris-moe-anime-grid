@@ -242,8 +242,8 @@ public class GridDefinition
                 yield return new Producer(producer);
         }
 
-        foreach (var season in anime.Select(a => a.Season).Where(s => s != AiringSeason.Unknown).Distinct())
-            yield return new Season(season);
+        // No Season restrictions: players found them hard to recall and no fun. Grids that already have one still load
+        // and grade (Season stays a known restriction); new grids just never get one.
 
         foreach (var range in anime.Select(a => EpisodeCount.RangeOf(a.Episodes)).OfType<EpisodeRange>().Distinct())
             yield return new EpisodeCount(range);

@@ -40,7 +40,7 @@ export class HowToPlay {
       <h3>The clues</h3>
       <ul>
         <li><strong>Tag</strong>, <strong>Studio</strong> or <strong>Producer</strong>: what the anime databases list for it.</li>
-        <li><strong>Released in the 2000s</strong>, <strong>Spring season</strong>: when it first aired.</li>
+        <li><strong>Released in the 2000s</strong>: the decade it first aired.</li>
         <li><strong>Based on a manga</strong>, <strong>Movie</strong>, <strong>9 to 14 episodes</strong>: where it comes from and its format.</li>
         <li><strong>Top 1000 rated</strong>, <strong>Rated 8+</strong>, <strong>Top 500 most popular</strong>: ratings and popularity.</li>
       </ul>

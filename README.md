@@ -35,7 +35,7 @@ confession. Read the code with that in mind; it's been tested, not hand-polished
 
 ## Features
 
-- **Daily grid** with rules from studios, producers, tags, formats, seasons, release decades, episode counts, source
+- **Daily grid** with rules from studios, producers, tags, formats, release decades, episode counts, source
   material, scores and popularity. Past puzzles stay playable in the archive.
 - **Rarity scoring**: picking the obvious answer works, picking the one nobody else thought of works better.
 - **No sign-up needed.** You play as an anonymous player identified by a cookie. Make an account later (passkey,
