@@ -4,8 +4,10 @@ using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Core.Scoring;
 using Aris.Moe.Anime.Grid.Discord;
 using Aris.Moe.Anime.Grid.Dtos;
+using Aris.Moe.Anime.Grid.RateLimiting;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Aris.Moe.Anime.Grid.Controllers;
 
@@ -45,6 +47,7 @@ public class DailyAnimeGridController(
     /// Guesses an anime for a cell. Wrong guesses are counted too; a right guess locks the cell.
     /// </summary>
     [HttpPost("SetCell")]
+    [EnableRateLimiting(RateLimits.Guess)]
     [ProducesResponseType<SetCellResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SetCellResponse>> SetCell([FromBody] SetCellRequest request, CancellationToken ct)

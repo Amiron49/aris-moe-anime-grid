@@ -1,7 +1,9 @@
 using Aris.Moe.Anime.Grid.Core;
 using Aris.Moe.Anime.Grid.Dtos;
 using Aris.Moe.Anime.Grid.Services;
+using Aris.Moe.Anime.Grid.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Aris.Moe.Anime.Grid.Controllers;
 
@@ -20,6 +22,7 @@ public class AnimeController(IAnimeSearch search, PlayerGridService playerGrids)
     /// <param name="max">1 to 20, default 10.</param>
     /// <param name="date">The puzzle date the search is for (today if none is given).</param>
     [HttpGet("search")]
+    [EnableRateLimiting(RateLimits.Search)]
     [ProducesResponseType<AnimeSearchResultDto[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<AnimeSearchResultDto[]>> Search(string? q, int? max, DateOnly? date)
     {

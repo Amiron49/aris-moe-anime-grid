@@ -3,7 +3,9 @@ using Aris.Moe.Anime.Grid.Auth;
 using Aris.Moe.Anime.Grid.Dtos;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Authentication;
+using Aris.Moe.Anime.Grid.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Aris.Moe.Anime.Grid.Controllers;
 
@@ -13,6 +15,7 @@ namespace Aris.Moe.Anime.Grid.Controllers;
 /// </summary>
 [ApiController]
 [Route("auth")]
+[EnableRateLimiting(RateLimits.Auth)]
 [Produces("application/json")]
 public class AuthController(
     AccountService accounts,

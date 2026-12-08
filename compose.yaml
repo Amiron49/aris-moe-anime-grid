@@ -17,6 +17,9 @@
       Discord__PublicKey: "${DISCORD_PUBLIC_KEY:-}"
       Discord__BotToken: "${DISCORD_BOT_TOKEN:-}"
       Rendering__CoverCacheDirectory: /app/data/covers
+      # The reverse proxy in front of the app (CIDR), so rate limits see the real client IP. Without it,
+      # X-Forwarded-For is ignored and every request looks like it comes from the proxy.
+      ReverseProxy__KnownNetworks__0: "${REVERSE_PROXY_NETWORK:-}"
       # AniList and MyAnimeList logins stay off until both values are set.
       Accounts__AniList__ClientId: "${ANILIST_CLIENT_ID:-}"
       Accounts__AniList__ClientSecret: "${ANILIST_CLIENT_SECRET:-}"

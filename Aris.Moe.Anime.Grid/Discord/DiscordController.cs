@@ -2,8 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Aris.Moe.Anime.Grid.DataAccess;
 using Aris.Moe.Anime.Grid.DataAccess.Models;
+using Aris.Moe.Anime.Grid.RateLimiting;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -88,6 +90,7 @@ public class DiscordController(
     /// What a link token is for, so the page can ask "link @name to this browser?".
     /// </summary>
     [HttpGet("link")]
+    [EnableRateLimiting(RateLimits.Auth)]
     [ProducesResponseType<DiscordLinkPreviewDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -108,6 +111,7 @@ public class DiscordController(
     /// Links the Discord user in the token to this browser's player. Linking again from another browser moves the link.
     /// </summary>
     [HttpPost("link")]
+    [EnableRateLimiting(RateLimits.Auth)]
     [ProducesResponseType<DiscordStatusDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<DiscordStatusDto>> Link(DiscordLinkRequest request, CancellationToken ct)

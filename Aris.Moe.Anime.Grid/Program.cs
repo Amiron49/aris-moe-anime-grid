@@ -12,6 +12,7 @@ using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 using Aris.Moe.Anime.Grid.DataAccess.Postgresql;
 using Aris.Moe.Anime.Grid.DataAccess.Sqlite;
 using Aris.Moe.Anime.Grid.Discord;
+using Aris.Moe.Anime.Grid.RateLimiting;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -71,6 +72,7 @@ builder.Services.TryAddScoped<IPasskeyHandler<DbAccount>, PasskeyHandler<DbAccou
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<AccountDtoFactory>();
 builder.Services.AddDiscordBot();
+builder.Services.AddGridRateLimiting(builder.Configuration);
 
 builder.Services.AddOptions<AdminOptions>().BindConfiguration(AdminOptions.SectionName);
 builder.Services.AddOptions<DailyPuzzleOptions>().BindConfiguration(DailyPuzzleOptions.SectionName)
@@ -132,6 +134,8 @@ if (!isGeneratingOpenApi)
         db.Database.Migrate();
 }
 
+// First, so everything after sees the client's address and scheme instead of the reverse proxy's.
+app.UseGridForwardedHeaders();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -147,6 +151,8 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
+// After authentication, so requests count against their player; before anything that touches the database.
+app.UseRateLimiter();
 app.UseAuthorization();
 
 // Creates the player's row on their first visit and keeps LastSeenAt current (at most daily).
