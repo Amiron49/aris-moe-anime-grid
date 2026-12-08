@@ -151,6 +151,9 @@ if (isGeneratingOpenApi)
 
 var app = builder.Build();
 
+// Tag clue explanations come from an embedded JSON file; load it now so a broken file stops startup.
+app.Logger.LogInformation("Loaded {Count} tag explanations.", TagHelp.EnsureLoaded());
+
 if (!isGeneratingOpenApi)
 {
     using var scope = app.Services.CreateScope();

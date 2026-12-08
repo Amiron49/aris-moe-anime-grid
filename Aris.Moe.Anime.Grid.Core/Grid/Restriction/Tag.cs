@@ -37,7 +37,10 @@ public class Tag(string tag) : IAnimeRestriction<string, Tag.Definition, Tag>
 
     public string Explain() => $"Tag: {Labels.TitleCase(Config)}";
 
-    public string Describe() => $"Tagged '{Config.ToLowerInvariant()}' on anime databases.";
+    /// <summary>
+    /// The tag's explanation from <see cref="TagHelp"/>, or a generic sentence for tags it doesn't know.
+    /// </summary>
+    public string Describe() => TagHelp.Find(Config) ?? $"Tagged '{Config.ToLowerInvariant()}' on anime databases.";
 
     public static Tag Create(string value) => new(value);
 

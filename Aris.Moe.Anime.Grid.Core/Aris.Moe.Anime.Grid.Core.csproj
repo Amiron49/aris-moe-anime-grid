@@ -7,6 +7,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <EmbeddedResource Include="Grid\Restriction\tag-help.json" LogicalName="Aris.Moe.Anime.Grid.Core.Grid.Restriction.tag-help.json" />
+    </ItemGroup>
+
+    <ItemGroup>
       <PackageReference Include="FluentResults" Version="4.0.0" />
       <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
       <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
