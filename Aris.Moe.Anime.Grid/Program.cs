@@ -124,10 +124,18 @@ if (builder.Configuration.GetValue($"{ServerMetricsOptions.SectionName}:Enabled"
 
 if (inMemoryDatabase)
 {
-    var connection = new SqliteConnection("DataSource=:memory:");
+    // A named in-memory database that lives as long as this connection stays open. Every DbContext opens its own
+    // connection to it: one connection shared between requests and background services fails when they overlap.
+    var inMemoryConnectionString = new SqliteConnectionStringBuilder
+    {
+        DataSource = $"anime-grid-{Guid.NewGuid():N}",
+        Mode = SqliteOpenMode.Memory,
+        Cache = SqliteCacheMode.Shared
+    }.ToString();
+    var connection = new SqliteConnection(inMemoryConnectionString);
     connection.Open();
     builder.Services.AddSingleton(connection);
-    builder.Services.AddDbContext<GridDbContext, SqliteGridDbContext>(options => options.UseSqlite(connection));
+    builder.Services.AddDbContext<GridDbContext, SqliteGridDbContext>(options => options.UseSqlite(inMemoryConnectionString));
 }
 else
 {
