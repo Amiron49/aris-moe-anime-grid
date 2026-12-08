@@ -53,4 +53,25 @@ public class AniListOptions
     /// A cache file older than this is ignored. AniList's terms only allow short-lived caching.
     /// </summary>
     public TimeSpan CacheMaxAge { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Whether single popularity lookups for anime outside the top list are made.
+    /// </summary>
+    public bool EnableLookups { get; set; } = true;
+
+    /// <summary>
+    /// How long a single lookup result is kept in memory.
+    /// </summary>
+    public TimeSpan LookupCacheDuration { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Maximum number of single lookup results kept in memory.
+    /// </summary>
+    public int LookupCacheSize { get; set; } = 5000;
+
+    /// <summary>
+    /// A single lookup gives up (and the caller falls back to an estimate) rather than wait longer than this for the
+    /// rate limiter.
+    /// </summary>
+    public TimeSpan MaxLookupWait { get; set; } = TimeSpan.FromSeconds(4);
 }

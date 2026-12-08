@@ -1,21 +1,31 @@
-﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-USER $APP_UID
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
+# The anime-offline-database and the short-lived AniList cache live here. Mount a volume to keep them across restarts.
+RUN mkdir -p /app/data && chown $APP_UID /app/data
+VOLUME /app/data
+USER $APP_UID
 EXPOSE 8080
-EXPOSE 8081
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+# Restore first with only the project files, so the restore layer is cached until a project file changes.
+COPY ["global.json", "Aris.Moe.Anime.Grid.slnx", "./"]
 COPY ["Aris.Moe.Anime.Grid/Aris.Moe.Anime.Grid.csproj", "Aris.Moe.Anime.Grid/"]
+COPY ["Aris.Moe.Anime.Grid.Core/Aris.Moe.Anime.Grid.Core.csproj", "Aris.Moe.Anime.Grid.Core/"]
+COPY ["Aris.Moe.Anime.Grid.DataAccess/Aris.Moe.Anime.Grid.DataAccess.csproj", "Aris.Moe.Anime.Grid.DataAccess/"]
+COPY ["Aris.Moe.Anime.Grid.DataAccess.AniList/Aris.Moe.Anime.Grid.DataAccess.AniList.csproj", "Aris.Moe.Anime.Grid.DataAccess.AniList/"]
+COPY ["Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb/Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb.csproj", "Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb/"]
+COPY ["Aris.Moe.Anime.Grid.DataAccess.Postgresql/Aris.Moe.Anime.Grid.DataAccess.Postgresql.csproj", "Aris.Moe.Anime.Grid.DataAccess.Postgresql/"]
+COPY ["Aris.Moe.Anime.Grid.DataAccess.Sqlite/Aris.Moe.Anime.Grid.DataAccess.Sqlite.csproj", "Aris.Moe.Anime.Grid.DataAccess.Sqlite/"]
 RUN dotnet restore "Aris.Moe.Anime.Grid/Aris.Moe.Anime.Grid.csproj"
 COPY . .
 WORKDIR "/src/Aris.Moe.Anime.Grid"
-RUN dotnet build "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet build "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/build --no-restore
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false --no-restore
 
 FROM base AS final
 WORKDIR /app

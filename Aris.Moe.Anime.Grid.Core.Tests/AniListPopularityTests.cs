@@ -325,6 +325,92 @@ public class AniListPopularityTests
         }
     }
 
+    // ---------- AniListPopularityLookup ----------
+
+    [Test]
+    public async Task Lookup_ByMalId_ParsesPopularity_AndCaches()
+    {
+        var calls = 0;
+        string? sentBody = null;
+        var handler = new TestHttpMessageHandler(async request =>
+        {
+            calls++;
+            sentBody = await request.Content!.ReadAsStringAsync();
+            return Json("""{"data":{"Media":{"id":5,"popularity":1234}}}""");
+        });
+        var lookup = CreateLookup(handler);
+
+        var first = await lookup.LookupPopularity(Anime(42, 42, 5));
+        var second = await lookup.LookupPopularity(Anime(42, 42, 5));
+
+        await Assert.That(first).IsEqualTo(1234);
+        await Assert.That(second).IsEqualTo(1234);
+        await Assert.That(calls).IsEqualTo(1);
+        await Assert.That(sentBody!).Contains("idMal");
+    }
+
+    [Test]
+    public async Task Lookup_AniListOnly_QueriesById()
+    {
+        string? sentBody = null;
+        var handler = new TestHttpMessageHandler(async request =>
+        {
+            sentBody = await request.Content!.ReadAsStringAsync();
+            return Json("""{"data":{"Media":{"id":5,"popularity":77}}}""");
+        });
+
+        var result = await CreateLookup(handler).LookupPopularity(Anime(1_000_000_005, null, 5));
+
+        await Assert.That(result).IsEqualTo(77);
+        await Assert.That(sentBody!).DoesNotContain("idMal");
+        await Assert.That(JsonNode.Parse(sentBody!)!["variables"]!["id"]!.GetValue<int>()).IsEqualTo(5);
+    }
+
+    [Test]
+    public async Task Lookup_NotFound_ReturnsNull()
+    {
+        var handler = new TestHttpMessageHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
+        {
+            Content = new StringContent("""{"data":{"Media":null},"errors":[{"message":"Not Found.","status":404}]}""", Encoding.UTF8, "application/json")
+        }));
+
+        await Assert.That(await CreateLookup(handler).LookupPopularity(Anime(1, 1, 1))).IsNull();
+    }
+
+    [Test]
+    public async Task Lookup_RateLimited_ReturnsNull_AndBlocksFurtherRequests()
+    {
+        var calls = 0;
+        var handler = new TestHttpMessageHandler(_ =>
+        {
+            calls++;
+            var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(60));
+            return Task.FromResult(response);
+        });
+        var lookup = CreateLookup(handler, o => o.MaxLookupWait = TimeSpan.FromSeconds(1));
+
+        var first = await lookup.LookupPopularity(Anime(1, 1, 1));
+        var second = await lookup.LookupPopularity(Anime(2, 2, 2));
+
+        await Assert.That(first).IsNull();
+        await Assert.That(second).IsNull();
+        await Assert.That(calls).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Lookup_AnimeInTopList_DoesNotCallAniList()
+    {
+        var store = new AniListPopularityStore();
+        store.Replace(new AniListPopularitySnapshot(Now, [new AniListPopularityRank(1, 10, 100, 999)]));
+        var handler = new TestHttpMessageHandler(_ => throw new InvalidOperationException("must not call AniList"));
+
+        var result = await CreateLookup(handler, store: store).LookupPopularity(Anime(100, 100, 10));
+
+        await Assert.That(result).IsEqualTo(999);
+        await Assert.That(store.LowestPopularity).IsEqualTo(999);
+    }
+
     // ---------- helpers ----------
 
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
@@ -343,6 +429,15 @@ public class AniListPopularityTests
 
     private static AniListClient CreateClient(HttpMessageHandler handler, IOptionsMonitor<AniListOptions>? options = null) =>
         new(new HttpClient(handler), options ?? TestOptions());
+
+    private static AniListPopularityLookup CreateLookup(HttpMessageHandler handler, Action<AniListOptions>? configure = null,
+        AniListPopularityStore? store = null)
+    {
+        var options = TestOptions(configure);
+        var limiter = new AniListRateLimiter(options, TimeProvider.System);
+        return new AniListPopularityLookup(new AniListClient(new HttpClient(handler), options, limiter),
+            store ?? new AniListPopularityStore(), options, NullLogger<AniListPopularityLookup>.Instance);
+    }
 
     private static AniListPopularityUpdater CreateUpdater(HttpMessageHandler handler, IOptionsMonitor<AniListOptions> options,
         TimeProvider time, AniListPopularityStore store) =>

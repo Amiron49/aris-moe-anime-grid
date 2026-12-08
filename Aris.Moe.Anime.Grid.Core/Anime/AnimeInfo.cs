@@ -1,4 +1,4 @@
-﻿namespace Aris.Moe.Anime.Grid.Core.Anime;
+namespace Aris.Moe.Anime.Grid.Core.Anime;
 
 public class AnimeInfo
 {
@@ -36,6 +36,11 @@ public class AnimeInfo
     public required string ImageUrl { get; set; }
     public double? Score { get; set; }
     public int? Top { get; set; }
+
+    /// <summary>
+    /// How many anime databases list this anime. A rough signal of how well-known it is.
+    /// </summary>
+    public int SourceCount { get; set; }
     public required string[] Tags { get; set; }
     public required string[] Studios { get; set; }
     public required Relation[] Relations { get; set; }

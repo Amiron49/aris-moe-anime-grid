@@ -9,7 +9,7 @@ public class DbGridDefinition
     [Key]
     public Guid Id { get; set; }
 
-    public DateOnly? CreatedAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 
     [Required]
     public string ColumnsJson { get; set; } = null!;

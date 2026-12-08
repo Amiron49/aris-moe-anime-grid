@@ -1,36 +1,48 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 
 public class OfflineAnimeDatabaseUpdateService(
     IOfflineAnimeDatabaseUpdater updater,
+    IOptionsMonitor<OfflineAnimeOptions> options,
     ILogger<OfflineAnimeDatabaseUpdateService> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        logger.LogInformation("Offline Anime Database Update Service is starting.");
+        if (!options.CurrentValue.AutoUpdate)
+        {
+            logger.LogInformation("Offline Anime Database auto update is disabled.");
+            return;
+        }
 
-        using var timer = new PeriodicTimer(TimeSpan.FromHours(24));
+        logger.LogInformation("Offline Anime Database Update Service is starting.");
 
         try
         {
-            // Initial check on startup
-            await updater.Update(stoppingToken);
-
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            while (!stoppingToken.IsCancellationRequested)
             {
-                await updater.Update(stoppingToken);
+                try
+                {
+                    var result = await updater.Update(stoppingToken);
+                    if (result.IsFailed)
+                        logger.LogWarning("Updating the offline anime database failed: {Errors}",
+                            string.Join("; ", result.Errors.Select(e => e.Message)));
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, "An error occurred in the Offline Anime Database Update Service.");
+                }
+
+                var interval = options.CurrentValue.UpdateInterval;
+                await Task.Delay(interval > TimeSpan.Zero ? interval : TimeSpan.FromDays(1), stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             logger.LogInformation("Offline Anime Database Update Service is stopping.");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "An error occurred in the Offline Anime Database Update Service.");
         }
     }
 }

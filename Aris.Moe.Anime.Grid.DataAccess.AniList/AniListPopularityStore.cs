@@ -14,6 +14,7 @@ public class AniListPopularityStore : IAnimePopularity
     public bool IsLoaded => _current != null;
     public DateTimeOffset? FetchedAt => _current?.Snapshot.FetchedAt;
     public int Count => _current?.Snapshot.Entries.Count ?? 0;
+    public int? LowestPopularity => _current?.LowestPopularity;
     public AniListPopularitySnapshot? Snapshot => _current?.Snapshot;
 
     public PopularityEntry? Get(AnimeInfo anime)
@@ -47,11 +48,13 @@ public class AniListPopularityStore : IAnimePopularity
             byAniList.TryAdd(entry.AniListId, value);
         }
 
-        _current = new PopularityIndex(snapshot, byMal, byAniList);
+        int? lowest = snapshot.Entries.Count > 0 ? snapshot.Entries.Min(e => e.Popularity) : null;
+        _current = new PopularityIndex(snapshot, byMal, byAniList, lowest);
     }
 
     private sealed record PopularityIndex(
         AniListPopularitySnapshot Snapshot,
         Dictionary<int, PopularityEntry> ByMalId,
-        Dictionary<int, PopularityEntry> ByAniListId);
+        Dictionary<int, PopularityEntry> ByAniListId,
+        int? LowestPopularity);
 }

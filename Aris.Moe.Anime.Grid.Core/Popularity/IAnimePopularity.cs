@@ -30,6 +30,11 @@ public interface IAnimePopularity
     int Count { get; }
 
     /// <summary>
+    /// Popularity count of the least popular anime in the loaded list (for example #500), or null if nothing is loaded.
+    /// </summary>
+    int? LowestPopularity { get; }
+
+    /// <summary>
     /// Returns the popularity entry of the given anime, matched by its MyAnimeList ID first and its AniList ID second.
     /// Returns null if the anime isn't in the tracked list or nothing is loaded.
     /// </summary>

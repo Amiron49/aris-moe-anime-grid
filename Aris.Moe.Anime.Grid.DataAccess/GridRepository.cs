@@ -6,18 +6,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Aris.Moe.Anime.Grid.DataAccess;
 
-public class GridRepository(GridDbContext db, AnimeRestrictionSerializer serializer) : IGridRepository
+public class GridRepository(GridDbContext db, AnimeRestrictionSerializer serializer, TimeProvider timeProvider) : IGridRepository
 {
     public async Task Save(GridDefinition grid)
     {
+        var existing = await db.GridDefinitions.FindAsync(grid.Id);
         var dbGrid = new DbGridDefinition
         {
             Id = grid.Id,
+            CreatedAt = existing?.CreatedAt ?? timeProvider.GetUtcNow(),
             ColumnsJson = JsonSerializer.Serialize(grid.Columns.Select(serializer.Serialize)),
             RowsJson = JsonSerializer.Serialize(grid.Rows.Select(serializer.Serialize))
         };
 
-        var existing = await db.GridDefinitions.FindAsync(grid.Id);
         if (existing != null)
         {
             db.Entry(existing).CurrentValues.SetValues(dbGrid);

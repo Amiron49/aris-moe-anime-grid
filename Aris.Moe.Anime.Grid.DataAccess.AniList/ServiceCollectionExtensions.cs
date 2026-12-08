@@ -19,7 +19,9 @@ public static class ServiceCollectionExtensions
         // The client lives inside singletons, so rotate pooled connections instead of relying on handler recycling.
         services.AddHttpClient<AniListClient>()
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) });
+        services.AddSingleton<AniListRateLimiter>();
         services.AddSingleton<AniListPopularityStore>();
+        services.AddSingleton<IAnimePopularityLookup, AniListPopularityLookup>();
         services.AddSingleton<IAnimePopularity>(sp => sp.GetRequiredService<AniListPopularityStore>());
         services.AddSingleton<AniListPopularityCache>();
         services.AddTransient<AniListPopularityFetcher>();

@@ -20,6 +20,11 @@ public class AniListRateLimitedError(TimeSpan retryAfter) : Error($"AniList rate
 }
 
 /// <summary>
+/// Returned when AniList doesn't know the requested anime.
+/// </summary>
+public class AniListNotFoundError() : Error("AniList does not know this anime.");
+
+/// <summary>
 /// Minimal AniList GraphQL client.
 /// </summary>
 public class AniListClient
@@ -37,13 +42,35 @@ public class AniListClient
         }
         """;
 
+    internal const string MediaByMalIdQuery =
+        """
+        query ($id: Int) {
+          Media(idMal: $id, type: ANIME) {
+            id
+            popularity
+          }
+        }
+        """;
+
+    internal const string MediaByIdQuery =
+        """
+        query ($id: Int) {
+          Media(id: $id, type: ANIME) {
+            id
+            popularity
+          }
+        }
+        """;
+
     private readonly HttpClient _httpClient;
     private readonly IOptionsMonitor<AniListOptions> _options;
+    private readonly AniListRateLimiter? _rateLimiter;
 
-    public AniListClient(HttpClient httpClient, IOptionsMonitor<AniListOptions> options)
+    public AniListClient(HttpClient httpClient, IOptionsMonitor<AniListOptions> options, AniListRateLimiter? rateLimiter = null)
     {
         _httpClient = httpClient;
         _options = options;
+        _rateLimiter = rateLimiter;
 
         if (_httpClient.DefaultRequestHeaders.UserAgent.Count == 0)
             _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Aris.Moe.Anime.Grid");
@@ -54,9 +81,51 @@ public class AniListClient
     /// </summary>
     public async Task<Result<IReadOnlyList<AniListMediaPopularity>>> GetMostPopular(int page, int perPage, CancellationToken ct = default)
     {
+        var result = await Send(MostPopularQuery, new Dictionary<string, object> { ["page"] = page, ["perPage"] = perPage }, null, ct);
+        if (result.IsFailed)
+            return result.ToResult<IReadOnlyList<AniListMediaPopularity>>();
+
+        var media = result.Value.Page?.Media;
+        if (media == null)
+            return Result.Fail("AniList response did not contain Page.media.");
+
+        return Result.Ok<IReadOnlyList<AniListMediaPopularity>>(media
+            .Select(m => new AniListMediaPopularity(m.Id, m.IdMal, m.Popularity ?? 0))
+            .ToList());
+    }
+
+    /// <summary>
+    /// Looks up the popularity (number of users with the anime on their list) of a single anime, by MyAnimeList ID if
+    /// given, else by AniList ID. Returns null when AniList doesn't know the anime.
+    /// </summary>
+    /// <param name="maxWait">Give up instead of waiting longer than this for the rate limiter.</param>
+    public async Task<Result<int?>> GetPopularity(int? malId, int? aniListId, TimeSpan? maxWait = null, CancellationToken ct = default)
+    {
+        if (malId == null && aniListId == null)
+            return Result.Ok<int?>(null);
+
+        var (query, id) = malId != null ? (MediaByMalIdQuery, malId.Value) : (MediaByIdQuery, aniListId!.Value);
+        var result = await Send(query, new Dictionary<string, object> { ["id"] = id }, maxWait, ct);
+
+        if (result.IsFailed)
+        {
+            // AniList answers an unknown ID with 404 and a "Not Found." error.
+            if (result.Errors.OfType<AniListNotFoundError>().Any())
+                return Result.Ok<int?>(null);
+            return result.ToResult<int?>();
+        }
+
+        return Result.Ok(result.Value.Media?.Popularity);
+    }
+
+    private async Task<Result<GraphQlData>> Send(string query, Dictionary<string, object> variables, TimeSpan? maxWait, CancellationToken ct)
+    {
         try
         {
-            var body = new GraphQlRequest(MostPopularQuery, new Dictionary<string, object> { ["page"] = page, ["perPage"] = perPage });
+            if (_rateLimiter != null && !await _rateLimiter.WaitTurn(maxWait, ct))
+                return Result.Fail(new AniListRateLimitedError(_rateLimiter.RetryAfter));
+
+            var body = new GraphQlRequest(query, variables);
 
             using var request = new HttpRequestMessage(HttpMethod.Post, _options.CurrentValue.Endpoint);
             request.Content = JsonContent.Create(body);
@@ -76,8 +145,12 @@ public class AniListClient
                 if (retryAfter < TimeSpan.Zero)
                     retryAfter = TimeSpan.Zero;
 
+                _rateLimiter?.BlockFor(retryAfter);
                 return Result.Fail(new AniListRateLimitedError(retryAfter));
             }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return Result.Fail(new AniListNotFoundError());
 
             if (!response.IsSuccessStatusCode)
                 return Result.Fail($"AniList returned status code {(int)response.StatusCode} ({response.StatusCode}).");
@@ -85,15 +158,16 @@ public class AniListClient
             var payload = await response.Content.ReadFromJsonAsync<GraphQlResponse>(ct);
 
             if (payload?.Errors is { Count: > 0 } errors)
+            {
+                if (errors.Any(e => e.Status == 404))
+                    return Result.Fail(new AniListNotFoundError());
                 return Result.Fail($"AniList returned errors: {string.Join("; ", errors.Select(e => e.Message))}");
+            }
 
-            var media = payload?.Data?.Page?.Media;
-            if (media == null)
-                return Result.Fail("AniList response did not contain Page.media.");
+            if (payload?.Data == null)
+                return Result.Fail("AniList response did not contain data.");
 
-            return Result.Ok<IReadOnlyList<AniListMediaPopularity>>(media
-                .Select(m => new AniListMediaPopularity(m.Id, m.IdMal, m.Popularity ?? 0))
-                .ToList());
+            return Result.Ok(payload.Data);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -118,6 +192,7 @@ public class AniListClient
     private class GraphQlData
     {
         [JsonPropertyName("Page")] public GraphQlPage? Page { get; set; }
+        [JsonPropertyName("Media")] public GraphQlMedia? Media { get; set; }
     }
 
     private class GraphQlPage
@@ -135,5 +210,6 @@ public class AniListClient
     private class GraphQlError
     {
         [JsonPropertyName("message")] public string Message { get; set; } = string.Empty;
+        [JsonPropertyName("status")] public int? Status { get; set; }
     }
 }

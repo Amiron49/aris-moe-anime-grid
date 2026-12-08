@@ -41,7 +41,7 @@ public class OfflineScore
 {
     public double? ArithmeticGeometricMean { get; set; }
     public double? ArithmeticMean { get; set; }
-    public double? WeightedMean { get; set; }
+    public double? Median { get; set; }
 }
 
 public class AnimeSeason
