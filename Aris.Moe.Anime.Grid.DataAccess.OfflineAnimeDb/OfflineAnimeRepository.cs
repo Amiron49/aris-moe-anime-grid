@@ -114,132 +114,167 @@ public class OfflineAnimeRepository : IAnimeRepository
             return Snapshot.Empty;
         }
 
-        // Only what relations need is kept from each entry; the rest (thumbnails, scores, durations) can go at once,
-        // which keeps the peak low while a new release loads next to the current one.
-        var temp = new List<(string[] Sources, string[] RelatedAnime, AnimeInfo core)>();
-        // Tags, studios and producers repeat across thousands of anime (about 640,000 strings, 11,000 different ones);
-        // sharing one copy of each saves about 28 MB of memory.
-        var shared = new Dictionary<string, string>(StringComparer.Ordinal);
-        var skipped = 0;
-        var seenIds = new HashSet<int>();
-
-        using (var reader = new StreamReader(File.Open(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
+        // The file is read in chunks and each line parsed straight from its bytes: no string per line, no intermediate
+        // objects, and of the URLs only hashes are kept. A new release loads next to the one in use, so this is where
+        // the weekly update peaks.
+        var state = new LoadState();
+        await using (var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read,
+                         FileShare.ReadWrite | FileShare.Delete, bufferSize: 0, FileOptions.Asynchronous | FileOptions.SequentialScan))
         {
-            // Skip the first line (metadata)
-            await reader.ReadLineAsync(ct);
+            var buffer = new byte[64 * 1024];
+            int start = 0, end = 0;
+            var eof = false;
+            var metadataSkipped = false;
 
-            while (await reader.ReadLineAsync(ct) is { } line)
+            while (true)
             {
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-
-                var offlineAnime = JsonSerializer.Deserialize<OfflineAnime>(line, JsonOptions);
-                if (offlineAnime == null)
-                    continue;
-
-                var core = MapToCore(offlineAnime);
-                if (core == null || !seenIds.Add(core.Id))
+                var newline = Array.IndexOf(buffer, (byte)'\n', start, end - start);
+                if (newline < 0 && !eof)
                 {
-                    skipped++;
-                    continue;
-                }
-
-                Share(core.Tags, shared);
-                Share(core.Studios, shared);
-                Share(core.Producers, shared);
-                temp.Add((offlineAnime.Sources, offlineAnime.RelatedAnime, core));
-            }
-        }
-
-        if (skipped > 0)
-            _logger.LogInformation("Skipped {Count} offline anime entries without a usable MyAnimeList or AniList ID.", skipped);
-
-        // Build URL to Core Map for relation resolution
-        var urlToCore = new Dictionary<string, AnimeInfo>();
-        foreach (var (sources, _, core) in temp)
-        foreach (var source in sources)
-            urlToCore[source] = core;
-
-        // Resolve relations
-        foreach (var (_, relatedAnime, core) in temp)
-        {
-            var relations = new List<Relation>();
-            foreach (var relatedUrl in relatedAnime)
-            {
-                if (urlToCore.TryGetValue(relatedUrl, out var relatedCore) && relatedCore != core &&
-                    relations.All(r => r.Related != relatedCore))
-                {
-                    relations.Add(new Relation
+                    // Move the unfinished line to the front, grow the buffer if one line fills it, and read more.
+                    if (start > 0)
                     {
-                        Related = relatedCore,
-                        RelationType = RelationType.Other // The offline DB doesn't specify relation type
-                    });
-                }
-            }
+                        Buffer.BlockCopy(buffer, start, buffer, 0, end - start);
+                        end -= start;
+                        start = 0;
+                    }
 
-            core.Relations = relations.ToArray();
+                    if (end == buffer.Length)
+                        Array.Resize(ref buffer, buffer.Length * 2);
+
+                    var read = await stream.ReadAsync(buffer.AsMemory(end), ct);
+                    if (read == 0)
+                        eof = true;
+                    end += read;
+                    continue;
+                }
+
+                var lineEnd = newline < 0 ? end : newline;
+                if (!metadataSkipped)
+                    metadataSkipped = true; // The first line is the metadata object.
+                else
+                    state.Add(buffer.AsSpan(start, lineEnd - start));
+
+                if (newline < 0)
+                    break;
+                start = newline + 1;
+            }
         }
 
-        // Only anime with a score are ranked. Ties are broken by ID so ranks are stable between loads.
-        var ranked = temp
-            .Select(t => t.core)
-            .Where(c => c.Score != null)
-            .OrderByDescending(c => c.Score)
-            .ThenBy(c => c.Id)
-            .ToList();
+        if (state.Skipped > 0)
+            _logger.LogInformation("Skipped {Count} offline anime entries without a usable MyAnimeList or AniList ID.", state.Skipped);
+        if (state.Broken > 0)
+            _logger.LogWarning("Skipped {Count} offline anime entries that could not be read.", state.Broken);
 
-        for (var i = 0; i < ranked.Count; i++)
-            ranked[i].Top = i + 1;
-
-        var all = temp.Select(t => t.core).ToArray();
+        var all = state.Build();
         AnnotatePopularity(all);
         _logger.LogInformation("Loaded {Count} anime from {Path}.", all.Length, _filePath);
         return new Snapshot(all, all.ToDictionary(a => a.Id));
     }
 
-    private static void Share(string[] values, Dictionary<string, string> shared)
+    /// <summary>
+    /// The entries read so far, and what is needed to link them once all are read. <see cref="Build"/> lets go of the
+    /// parser and its URL hashes as soon as relations are resolved.
+    /// </summary>
+    private sealed class LoadState
     {
-        for (var i = 0; i < values.Length; i++)
-        {
-            if (shared.TryGetValue(values[i], out var existing))
-                values[i] = existing;
-            else
-                shared[values[i]] = values[i];
-        }
-    }
+        private OfflineAnimeLineParser? _parser = new();
+        private readonly List<(AnimeInfo Anime, int SourceEnd, int RelatedEnd)> _entries = [];
+        private readonly HashSet<int> _seenIds = [];
 
-    internal static AnimeInfo? MapToCore(OfflineAnime offline)
-    {
-        var id = ExtractId(offline.Sources);
-        if (id == null)
-            return null;
+        public int Skipped { get; private set; }
+        public int Broken { get; private set; }
 
-        return new AnimeInfo
+        public void Add(ReadOnlySpan<byte> line)
         {
-            Id = id.Value,
-            MalId = TryExtractSourceId(offline.Sources, MalSourceMarker),
-            AniListId = TryExtractSourceId(offline.Sources, AniListSourceMarker),
-            Title = offline.Title,
-            Synonyms = offline.Synonyms,
-            Year = offline.AnimeSeason.Year ?? 0,
-            Format = MapFormat(offline.Type),
-            ImageUrl = offline.Picture,
-            Score = offline.Score?.ArithmeticGeometricMean ?? offline.Score?.ArithmeticMean ?? offline.Score?.Median,
-            SourceCount = offline.Sources.Length,
-            Tags = offline.Tags,
-            Studios = offline.Studios,
-            Producers = offline.Producers,
-            Season = offline.AnimeSeason.Season switch
+            line = line.Trim(" \t\r"u8);
+            if (line.IsEmpty)
+                return;
+
+            var parser = _parser!;
+            int sources = parser.SourceKeys.Count, related = parser.RelatedKeys.Count;
+            AnimeInfo? anime;
+            try
             {
-                Season.WINTER => AiringSeason.Winter,
-                Season.SPRING => AiringSeason.Spring,
-                Season.SUMMER => AiringSeason.Summer,
-                Season.FALL => AiringSeason.Fall,
-                _ => AiringSeason.Unknown
-            },
-            Episodes = offline.Episodes,
-            Relations = [] // Relations need to be resolved after all animes are loaded
-        };
+                anime = parser.Parse(line);
+            }
+            catch (JsonException)
+            {
+                parser.Rollback(sources, related);
+                Broken++;
+                return;
+            }
+
+            if (anime == null || !_seenIds.Add(anime.Id))
+            {
+                parser.Rollback(sources, related);
+                Skipped++;
+                return;
+            }
+
+            _entries.Add((anime, parser.SourceKeys.Count, parser.RelatedKeys.Count));
+        }
+
+        public AnimeInfo[] Build()
+        {
+            var all = new AnimeInfo[_entries.Count];
+            for (var i = 0; i < all.Length; i++)
+                all[i] = _entries[i].Anime;
+
+            ResolveRelations();
+            _parser = null;
+            _entries.Clear();
+            _entries.Capacity = 0;
+
+            // Only anime with a score are ranked. Ties are broken by ID so ranks are stable between loads.
+            var ranked = all
+                .Where(c => c.Score != null)
+                .OrderByDescending(c => c.Score)
+                .ThenBy(c => c.Id)
+                .ToList();
+
+            for (var i = 0; i < ranked.Count; i++)
+                ranked[i].Top = i + 1;
+
+            return all;
+        }
+
+        private void ResolveRelations()
+        {
+            var sourceKeys = _parser!.SourceKeys;
+            var relatedKeys = _parser.RelatedKeys;
+
+            var urlToCore = new Dictionary<long, AnimeInfo>(sourceKeys.Count);
+            int sourceStart = 0;
+            foreach (var (anime, sourceEnd, _) in _entries)
+            {
+                for (var i = sourceStart; i < sourceEnd; i++)
+                    urlToCore[sourceKeys[i]] = anime;
+                sourceStart = sourceEnd;
+            }
+
+            var relations = new List<Relation>();
+            var relatedStart = 0;
+            foreach (var (core, _, relatedEnd) in _entries)
+            {
+                relations.Clear();
+                for (var i = relatedStart; i < relatedEnd; i++)
+                {
+                    if (urlToCore.TryGetValue(relatedKeys[i], out var relatedCore) && relatedCore != core &&
+                        relations.All(r => r.Related != relatedCore))
+                    {
+                        relations.Add(new Relation
+                        {
+                            Related = relatedCore,
+                            RelationType = RelationType.Other // The offline DB doesn't specify relation type
+                        });
+                    }
+                }
+
+                relatedStart = relatedEnd;
+                core.Relations = relations.Count == 0 ? [] : relations.ToArray();
+            }
+        }
     }
 
     private static int? TryExtractSourceId(string[] sources, string marker)
@@ -262,16 +297,6 @@ public class OfflineAnimeRepository : IAnimeRepository
 
         return null;
     }
-
-    private static Format MapFormat(AnimeType type) => type switch
-    {
-        AnimeType.TV => Format.TV,
-        AnimeType.MOVIE => Format.Movie,
-        AnimeType.OVA => Format.Ova,
-        AnimeType.ONA => Format.Ona,
-        AnimeType.SPECIAL => Format.Special,
-        _ => Format.Unknown
-    };
 
     private sealed record Snapshot(AnimeInfo[] All, Dictionary<int, AnimeInfo> ById)
     {

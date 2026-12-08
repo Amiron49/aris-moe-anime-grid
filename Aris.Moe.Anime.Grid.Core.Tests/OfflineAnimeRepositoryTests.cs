@@ -122,6 +122,43 @@ public class OfflineAnimeRepositoryTests
     }
 
     [Test]
+    public async Task GetAll_ReadsEscapedText_SkipsBrokenLines_AndToleratesCrLf()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".jsonl");
+        // Escaped slashes in a related URL must still match the unescaped source; unknown fields are ignored.
+        const string first = """{"sources":["https://myanimelist.net/anime/1"],"title":"Café \"One\"","type":"MOVIE","episodes":1,"status":"FINISHED","animeSeason":{"season":"SPRING","year":null},"picture":"p1","thumbnail":"t1","score":null,"synonyms":["Uno"],"studios":["studio a"],"producers":[],"relatedAnime":["https:\/\/myanimelist.net\/anime\/2"],"tags":["drama"],"somethingNew":{"nested":[1,2,3]}}""";
+        const string second = """{"sources":["https://myanimelist.net/anime/2"],"title":"Two","type":"ONA","episodes":3,"status":"FINISHED","animeSeason":{"season":"UNDEFINED"},"picture":"p2","thumbnail":"t2","score":{"arithmeticMean":7.5,"median":7.0},"synonyms":[],"studios":["studio a"],"producers":[],"relatedAnime":["https://myanimelist.net/anime/1","https://myanimelist.net/anime/1"],"tags":["drama"]}""";
+        await File.WriteAllTextAsync(path, string.Join("\r\n", "{}", first, "{\"sources\":[\"https://myanimelist.net/anime/3\"", "", second) + "\r\n");
+
+        try
+        {
+            var animes = await CreateRepository(path).GetAll();
+
+            await Assert.That(animes.Select(a => a.Id)).IsEquivalentTo([1, 2]);
+            var one = animes[0];
+            var two = animes[1];
+            await Assert.That(one.Title).IsEqualTo("Café \"One\"");
+            await Assert.That(one.Format).IsEqualTo(Anime.Format.Movie);
+            await Assert.That(one.Year).IsEqualTo(0);
+            await Assert.That(one.Season).IsEqualTo(AiringSeason.Spring);
+            await Assert.That(one.Score).IsNull();
+            await Assert.That(one.Synonyms).IsEquivalentTo(["Uno"]);
+            await Assert.That(one.Relations.Select(r => r.Related)).IsEquivalentTo([two]);
+            await Assert.That(two.Relations.Select(r => r.Related)).IsEquivalentTo([one]);
+            await Assert.That(two.Score).IsEqualTo(7.5);
+            await Assert.That(two.Top).IsEqualTo(1);
+            await Assert.That(two.Season).IsEqualTo(AiringSeason.Unknown);
+            // Repeated tags and studios are one shared string.
+            await Assert.That(ReferenceEquals(one.Studios[0], two.Studios[0])).IsTrue();
+            await Assert.That(ReferenceEquals(one.Tags[0], two.Tags[0])).IsTrue();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
     public async Task Reload_SwapsInNewData()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".jsonl");
