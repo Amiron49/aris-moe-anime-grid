@@ -386,6 +386,10 @@ export interface CellDto extends AdditionalDataHolder, Parsable {
      */
     isPlaceholder?: boolean | null;
     /**
+     * How many anime fit this cell's row and column (not which ones).
+     */
+    possibleMatches?: number | null;
+    /**
      * The score property
      */
     score?: number | null;
@@ -1045,6 +1049,7 @@ export function deserializeIntoCellDto(cellDto: Partial<CellDto> | undefined = {
         "anime": n => { cellDto.anime = n.getObjectValue<AnimeDto>(createAnimeDtoFromDiscriminatorValue); },
         "index": n => { cellDto.index = n.getNumberValue(); },
         "isPlaceholder": n => { cellDto.isPlaceholder = n.getBooleanValue(); },
+        "possibleMatches": n => { cellDto.possibleMatches = n.getNumberValue(); },
         "score": n => { cellDto.score = n.getNumberValue(); },
         "tier": n => { cellDto.tier = n.getEnumValue<RarityTier>(RarityTierObject); },
     }
@@ -2215,6 +2220,7 @@ export function serializeCellDto(writer: SerializationWriter, cellDto: Partial<C
     writer.writeObjectValue<AnimeDto>("anime", cellDto.anime, serializeAnimeDto);
     writer.writeNumberValue("index", cellDto.index);
     writer.writeBooleanValue("isPlaceholder", cellDto.isPlaceholder);
+    writer.writeNumberValue("possibleMatches", cellDto.possibleMatches);
     writer.writeNumberValue("score", cellDto.score);
     writer.writeEnumValue<RarityTier>("tier", cellDto.tier);
     writer.writeAdditionalData(cellDto.additionalData);

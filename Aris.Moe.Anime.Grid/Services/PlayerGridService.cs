@@ -3,6 +3,7 @@ using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Core.Scoring;
 using Aris.Moe.Anime.Grid.Dtos;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Aris.Moe.Anime.Grid.Services;
 
@@ -14,7 +15,8 @@ public class PlayerGridService(
     IAnimeGridRepository playerGrids,
     IPuzzleClock clock,
     IAnimeRarity rarity,
-    PlayerIdentity player)
+    PlayerIdentity player,
+    IMemoryCache cache)
 {
     public enum DateError
     {
@@ -62,19 +64,20 @@ public class PlayerGridService(
         return (await playerGrids.Get(playerId, definition.Id)).FirstOrDefault();
     }
 
-    public GridStateDto ToDto(DateOnly date, AnimeGrid grid)
+    public async Task<GridStateDto> ToDto(DateOnly date, AnimeGrid grid)
     {
         var definition = grid.GridDefinition;
         var score = grid.Grade();
+        var possible = await PossibleMatches(definition);
 
         var cells = grid.Entries.Select((anime, index) =>
         {
             if (anime == null)
-                return new CellDto(index, null, null, null, false);
+                return new CellDto(index, null, null, null, false, possible[index]);
 
             var isPlaceholder = anime.Id == AnimeInfo.UnresolveAbleAnime.Id;
             var cellScore = score.Cells[index] ?? 0;
-            return new CellDto(index, ToAnimeDto(anime), cellScore, rarity.Tier(cellScore), isPlaceholder);
+            return new CellDto(index, ToAnimeDto(anime), cellScore, rarity.Tier(cellScore), isPlaceholder, possible[index]);
         }).ToArray();
 
         return new GridStateDto(
@@ -93,6 +96,18 @@ public class PlayerGridService(
             clock.Today,
             clock.NextRollover);
     }
+
+    /// <summary>
+    /// How many anime fit each cell. The same for every player of a grid, so it is counted once an hour per grid
+    /// (the anime data changes at most daily).
+    /// </summary>
+    private async Task<int[]> PossibleMatches(GridDefinition definition) =>
+        (await cache.GetOrCreateAsync(("possible-matches", definition.Id), async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
+            entry.Size = 1;
+            return await dailyPuzzle.PossibleMatches(definition);
+        }))!;
 
     public static RestrictionDto ToRestrictionDto(IAnimeRestriction restriction) =>
         new(restriction.Explain(), restriction.Describe());

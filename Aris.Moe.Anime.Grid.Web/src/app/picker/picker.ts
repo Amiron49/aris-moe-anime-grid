@@ -31,6 +31,11 @@ export const minQueryLength = 2;
         </h2>
         <button type="button" class="close" (click)="close.emit()" aria-label="Close">✕</button>
       </div>
+      @if (possible() != null) {
+        <p class="possible">
+          {{ possible() }} possible {{ possible() === 1 ? 'anime fits' : 'anime fit' }} this cell
+        </p>
+      }
       <input
         #search
         type="search"
@@ -83,6 +88,7 @@ export const minQueryLength = 2;
     .head { display: flex; align-items: flex-start; gap: 0.5rem; }
     h2 { font-size: 1rem; margin: 0 0 0.5rem; flex: 1; }
     .x { font-weight: normal; }
+    .possible { margin: -0.25rem 0 0.5rem; font-size: 0.85rem; color: #444; }
     .close { min-width: 44px; min-height: 44px; border: 1px solid #000; background: #fff; cursor: pointer; }
     input { font: inherit; font-size: 1rem; padding: 0.6rem; border: 1px solid #000; width: 100%; box-sizing: border-box; }
     .error { margin: 0.5rem 0 0; font-weight: bold; }
@@ -100,6 +106,8 @@ export class PickerComponent {
 
   readonly column = input.required<RestrictionDto>();
   readonly row = input.required<RestrictionDto>();
+  /** How many anime fit this cell. Doesn't change while typing. */
+  readonly possible = input<number | null>(null);
   readonly date = input<string | undefined>(undefined);
   /** Set by the parent after a wrong guess. */
   readonly error = input<string | null>(null);

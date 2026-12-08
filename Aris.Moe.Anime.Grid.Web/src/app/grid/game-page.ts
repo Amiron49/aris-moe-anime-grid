@@ -74,6 +74,11 @@ export class GamePage {
     () => this.restrictionsFor(this.pickerIndex()).column,
   );
   protected readonly pickerRow = computed<RestrictionDto>(() => this.restrictionsFor(this.pickerIndex()).row);
+  /** How many anime fit the open cell, from the server; shown in the picker the whole time. */
+  protected readonly pickerPossible = computed<number | null>(() => {
+    const index = this.pickerIndex();
+    return index == null ? null : (this.grid()?.cells?.find((c) => c.index === index)?.possibleMatches ?? null);
+  });
 
   constructor() {
     effect(() => {

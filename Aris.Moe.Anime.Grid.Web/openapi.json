@@ -2044,7 +2044,8 @@
           "anime",
           "score",
           "tier",
-          "isPlaceholder"
+          "isPlaceholder",
+          "possibleMatches"
         ],
         "type": "object",
         "properties": {
@@ -2081,6 +2082,11 @@
           },
           "isPlaceholder": {
             "type": "boolean"
+          },
+          "possibleMatches": {
+            "type": "integer",
+            "description": "How many anime fit this cell's row and column (not which ones).",
+            "format": "int32"
           }
         },
         "description": "One cell of the player's grid. Index runs row by row: index = row * size + column."

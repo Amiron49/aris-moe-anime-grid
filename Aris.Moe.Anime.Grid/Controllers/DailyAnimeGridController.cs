@@ -40,7 +40,7 @@ public class DailyAnimeGridController(
             return NotFound(DateErrorDto(error));
 
         var grid = await playerGrids.LoadOrCreate(definition);
-        return Ok(playerGrids.ToDto(target, grid));
+        return Ok(await playerGrids.ToDto(target, grid));
     }
 
     /// <summary>
@@ -60,7 +60,7 @@ public class DailyAnimeGridController(
 
         var anime = await animeRepository.Get(request.AnimeId);
         if (anime == null)
-            return Ok(new SetCellResponse(false, false, "That anime doesn't exist.", playerGrids.ToDto(target, grid)));
+            return Ok(new SetCellResponse(false, false, "That anime doesn't exist.", await playerGrids.ToDto(target, grid)));
 
         // Only correct guesses are scored, so wrong guesses never cause an AniList lookup.
         var check = grid.Check(request.Index, anime);
@@ -81,7 +81,7 @@ public class DailyAnimeGridController(
             outcome.Correct,
             outcome.Counted,
             outcome.Correct ? null : UserMessage(outcome.Result),
-            playerGrids.ToDto(target, grid)));
+            await playerGrids.ToDto(target, grid)));
     }
 
     /// <summary>
@@ -104,7 +104,7 @@ public class DailyAnimeGridController(
                 await finished.Finished(playerId, target);
         }
 
-        return Ok(playerGrids.ToDto(target, grid));
+        return Ok(await playerGrids.ToDto(target, grid));
     }
 
     /// <summary>
