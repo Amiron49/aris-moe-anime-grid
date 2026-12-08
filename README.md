@@ -6,7 +6,7 @@
 
 [![Deploy](https://github.com/Amiron49/aris-moe-anime-grid/actions/workflows/deploy.yml/badge.svg?branch=dev)](https://github.com/Amiron49/aris-moe-anime-grid/actions/workflows/deploy.yml)
 [![Docker image](https://img.shields.io/badge/ghcr.io-amiron49%2Faris--moe--anime--grid-2496ED?logo=docker&logoColor=white)](https://github.com/Amiron49/aris-moe-anime-grid/pkgs/container/aris-moe-anime-grid)
-[![Image tag](https://img.shields.io/badge/tag-latest%20%7C%20sha--%3Ccommit%3E-2496ED?logo=docker&logoColor=white)](https://github.com/Amiron49/aris-moe-anime-grid/pkgs/container/aris-moe-anime-grid)
+[![Image tag](https://img.shields.io/badge/tag-YYYY.MM.DD.N%20%7C%20latest-2496ED?logo=docker&logoColor=white)](https://github.com/Amiron49/aris-moe-anime-grid/pkgs/container/aris-moe-anime-grid)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com)
 [![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)](https://angular.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)

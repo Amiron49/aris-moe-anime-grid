@@ -13,3 +13,4 @@ footer.site a { margin-left: 0.5rem; }
 footer.site app-theme-switch { display: flex; margin-top: 0.75rem; }
 .how { font: inherit; font-size: 0.85rem; min-height: 32px; padding: 0 0.6rem; border: 1px solid var(--fg);
   border-radius: 1rem; background: var(--bg); color: var(--fg); cursor: pointer; align-self: center; }
+footer.site .version { margin-left: 0.5rem; }

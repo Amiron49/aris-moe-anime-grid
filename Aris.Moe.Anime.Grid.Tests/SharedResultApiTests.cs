@@ -151,3 +151,14 @@ public class SharedResultApiTests
         await Assert.That(ShareIds.Decode("!!!!!!!!!!!!!!!!!!!!!!")).IsNull();
     }
 }
+
+public class VersionApiTests
+{
+    [Test]
+    public async Task SaysWhichReleaseIsRunning()
+    {
+        await using var app = new TestApp();
+        var version = await app.CreateClient().GetFromJsonAsync<VersionDto>("/meta/version");
+        await Assert.That(version!.Version).IsEqualTo("dev");
+    }
+}

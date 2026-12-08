@@ -10,6 +10,8 @@ import { ApiService, errorMessage } from '../core/api.service';
   imports: [DatePipe, DecimalPipe],
   template: `
     @if (stats(); as s) {
+      <p class="version">Running version <strong>{{ version() ?? '…' }}</strong></p>
+
       <section>
         <h3>Players</h3>
         <dl class="tiles">
@@ -105,8 +107,10 @@ export class AdminOverview implements OnInit {
 
   readonly stats = signal<AdminStatsDto | null>(null);
   readonly problem = signal<string | null>(null);
+  readonly version = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
+    this.api.version?.().then((v) => this.version.set(v), () => undefined);
     try {
       this.stats.set(await this.api.adminStats());
     } catch (e) {

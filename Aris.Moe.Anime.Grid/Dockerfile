@@ -39,7 +39,9 @@ RUN dotnet build "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false --no-restore /p:OpenApiGenerateDocuments=false
+# The release version (2026.12.08.1), set by the deploy workflow; shown in the footer and the admin overview.
+ARG APP_VERSION=dev
+RUN dotnet publish "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false --no-restore /p:OpenApiGenerateDocuments=false     /p:InformationalVersion=$APP_VERSION /p:IncludeSourceRevisionInInformationalVersion=false
 
 FROM base AS final
 WORKDIR /app

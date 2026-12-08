@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { ApiService } from './core/api.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountStore } from './core/account.store';
 import { ThemeSwitch } from './core/theme-switch';
@@ -13,6 +14,9 @@ import { HowToPlay, HowToPlayDialog } from './help/how-to-play';
 export class App {
   private readonly store = inject(AccountStore);
   protected readonly howToPlay = inject(HowToPlay);
+  private readonly api = inject(ApiService);
+  /** The running release, shown in the footer. */
+  protected readonly version = signal<string | null>(null);
 
   /** The account page once signed in, otherwise the sign-in page. */
   readonly accountLink = computed(() => (this.store.account()?.signedIn ? '/account' : '/signin'));
@@ -26,5 +30,6 @@ export class App {
 
   constructor() {
     void this.store.refresh();
+    this.api.version?.().then((v) => this.version.set(v), () => undefined);
   }
 }

@@ -74,6 +74,11 @@ export class ApiService {
     return result;
   }
 
+  /** The running release, like 2026.12.08.1 ("dev" for local builds). */
+  async version(): Promise<string> {
+    return (await this.client.meta.version.get())?.version ?? 'dev';
+  }
+
   async stats(): Promise<PlayerStatsDto> {
     const stats = await this.client.players.me.stats.get();
     if (!stats) throw new Error('The server sent no stats.');
