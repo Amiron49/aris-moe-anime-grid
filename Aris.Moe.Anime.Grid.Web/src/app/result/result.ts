@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { GridStateDto, RevealDto } from '../api/models';
-import { buildShareText, shareText } from '../core/share';
+import { buildShareText, copyText, shareLink, shareText } from '../core/share';
 import { emojiFor, tierLabel } from '../core/tiers';
 
 /**
@@ -20,7 +20,12 @@ import { emojiFor, tierLabel } from '../core/tiers';
         }
       </p>
       <pre class="emoji" aria-label="Your grid by rarity">{{ emojiRows() }}</pre>
-      <button type="button" class="share" (click)="share()">Share</button>
+      <div class="actions">
+        <button type="button" class="share" (click)="share()">Share</button>
+        @if (grid().shareId) {
+          <button type="button" class="copy" (click)="copyLink()">Copy link</button>
+        }
+      </div>
       @if (shareStatus()) {
         <span class="status" role="status">{{ shareStatus() }}</span>
       }
@@ -63,7 +68,10 @@ import { emojiFor, tierLabel } from '../core/tiers';
     .score strong { font-size: 1.5rem; }
     .emoji { font-size: 1.4rem; line-height: 1.2; margin: 0.5rem 0; font-family: inherit; }
     .share { min-height: 44px; min-width: 8rem; font: inherit; border: 1px solid #000; background: #000; color: #fff; cursor: pointer; }
-    .status { margin-left: 0.5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .copy { min-height: 44px; font: inherit; border: 1px solid #000; background: #fff; color: #000; cursor: pointer;
+      padding: 0 0.75rem; }
+    .status { display: inline-block; margin-top: 0.35rem; }
     .legend { font-size: 0.8rem; color: #444; }
     .reveal ol { list-style: none; padding: 0; margin: 0; }
     .reveal > ol > li { border-top: 1px solid #000; padding: 0.5rem 0; }
@@ -105,5 +113,12 @@ export class ResultComponent {
   protected async share(): Promise<void> {
     const result = await shareText(buildShareText(this.grid()));
     this.shareStatus.set(result === 'copied' ? 'Copied' : result === 'shared' ? '' : 'Could not share');
+  }
+
+  protected async copyLink(): Promise<void> {
+    const id = this.grid().shareId;
+    if (!id) return;
+    const copied = await copyText(shareLink(id));
+    this.shareStatus.set(copied ? 'Link copied. It shows your result without spoilers.' : 'Could not copy');
   }
 }

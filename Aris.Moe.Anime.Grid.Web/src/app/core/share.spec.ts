@@ -65,3 +65,10 @@ describe('buildShareText', () => {
     expect(text).not.toContain('MAPPA');
   });
 });
+
+describe('share link', () => {
+  it('ends the share text with the grid’s own link once it has one', () => {
+    const text = buildShareText(grid(3, Array<RarityTier>(9).fill('Common'), { shareId: 'abcdefghijklmnopqrstuv' }));
+    expect(text.split('\n').at(-1)).toBe('https://anime-grid.aris.moe/r/abcdefghijklmnopqrstuv');
+  });
+});

@@ -37,7 +37,8 @@ public record GridStateDto(
     int MaxScore,
     bool IsDateRelated,
     DateOnly Today,
-    DateTimeOffset NextGridAt);
+    DateTimeOffset NextGridAt,
+    string? ShareId = null);
 
 public record SetCellRequest(int Index, int AnimeId, DateOnly? Date);
 
@@ -60,3 +61,32 @@ public record RevealDto(DateOnly Date, RevealCellDto[] Cells);
 public record AnimeSearchResultDto(int Id, string Title, string? CoverUrl, int? Year);
 
 public record ErrorDto(string Message);
+
+/// <summary>
+/// One cell of a shared result. <paramref name="Anime"/> is only filled in for a viewer who finished that day's grid themselves (or played this one).
+/// </summary>
+public record SharedCellDto(int Index, int? Score, RarityTier? Tier, AnimeDto? Anime);
+
+/// <summary>
+/// A finished grid as anyone with its share link sees it: no anime unless <paramref name="Revealed"/>.
+/// </summary>
+/// <param name="PlayerName">The player's display name if they have an account, otherwise null.</param>
+/// <param name="Revealed">Whether the cells carry the anime: the viewer finished this day's grid or played this one.</param>
+/// <param name="IsMine">Whether the viewer played this grid.</param>
+/// <param name="CanPlay">Whether the viewer can still play this day's grid (they haven't finished it).</param>
+public record SharedResultDto(
+    DateOnly Date,
+    string? PlayerName,
+    int Size,
+    RestrictionDto[] Columns,
+    RestrictionDto[] Rows,
+    SharedCellDto[] Cells,
+    int GuessCount,
+    int MistakeCount,
+    bool GaveUp,
+    int TotalScore,
+    int MaxScore,
+    bool Revealed,
+    bool IsMine,
+    bool CanPlay,
+    bool IsToday);

@@ -133,6 +133,26 @@ public class AnimeGridRepository(
         return result;
     }
 
+    public async Task<SharedGrid?> GetShared(Guid id)
+    {
+        var info = await db.AnimeGrids
+            .Where(g => g.Id == id)
+            .Select(g => new
+            {
+                g.Owner.OwnerId,
+                Date = db.DailyChallenges.Where(d => d.GridDefinitionId == g.GridDefinitionId)
+                    .Select(d => (DateOnly?)d.Date).FirstOrDefault(),
+                Name = db.Players.Where(p => p.Id == g.Owner.OwnerId && db.Users.Any(u => u.Id == p.Id))
+                    .Select(p => p.DisplayName).FirstOrDefault()
+            })
+            .FirstOrDefaultAsync();
+        if (info?.Date is not { } date)
+            return null;
+
+        var grid = await Get(id);
+        return grid is { IsFinished: true } ? new SharedGrid(grid, date, info.OwnerId, info.Name) : null;
+    }
+
     private async Task<AnimeGrid> Map(DbAnimeGrid dbGrid, GridDefinition gridDefinition)
     {
         var entries = new AnimeInfo?[gridDefinition.Slots];

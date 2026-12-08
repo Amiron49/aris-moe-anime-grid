@@ -7,7 +7,10 @@ namespace Aris.Moe.Anime.Grid.Rendering;
 /// <param name="Footer">Shown below the grid, for example "Score 412 · 2 mistakes · anime-grid.aris.moe".</param>
 public record GridImage(string Heading, string[] Columns, string[] Rows, GridImageCell[] Cells, string Footer);
 
-/// <param name="Title">The anime in this cell, or null for an empty cell.</param>
+/// <param name="Title">
+/// The anime in this cell, or null for an empty cell. A cell with no title but a score and tier is a filled cell drawn
+/// without spoiling its anime: just the tier colour and the score.
+/// </param>
 public record GridImageCell(string? Title, string? CoverUrl, int? Score, GridImageTier? Tier);
 
 public enum GridImageTier

@@ -3,8 +3,14 @@ import { animeOf, emojiFor } from './tiers';
 
 export const siteUrl = 'https://anime-grid.aris.moe';
 
+/** The page anyone can open to see a finished grid without spoilers. */
+export function shareLink(shareId: string): string {
+  return `${siteUrl}/r/${shareId}`;
+}
+
 /**
- * A spoiler-free summary of a finished grid: the date, one emoji row per grid row, score, mistakes and guesses.
+ * A spoiler-free summary of a finished grid: the date, one emoji row per grid row, score, mistakes and guesses, and
+ * the grid's share link once it has one.
  */
 export function buildShareText(grid: GridStateDto): string {
   const size = grid.size ?? 0;
@@ -26,7 +32,17 @@ export function buildShareText(grid: GridStateDto): string {
     ` · ${guesses} ${guesses === 1 ? 'guess' : 'guesses'}`;
   if (grid.gaveUp) summary += ' (gave up)';
 
-  return [`Anime Grid ${grid.date?.toString() ?? ''}`, ...rows, summary, siteUrl].join('\n');
+  return [`Anime Grid ${grid.date?.toString() ?? ''}`, ...rows, summary, grid.shareId ? shareLink(grid.shareId) : siteUrl].join('\n');
+}
+
+/** Copies text to the clipboard. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await globalThis.navigator?.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Opens the native share sheet when there is one, otherwise copies. Returns what happened. */
