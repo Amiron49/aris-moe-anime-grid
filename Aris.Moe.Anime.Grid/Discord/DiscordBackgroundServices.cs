@@ -218,7 +218,8 @@ public class DiscordCommandRegistrar(
         var result = await scope.ServiceProvider.GetRequiredService<IDiscordRestClient>()
             .OverwriteCommands(DiscordInteractions.Commands(), stoppingToken);
         if (result.Success)
-            logger.LogInformation("Registered the /{Command} Discord command.", DiscordInteractions.CommandName);
+            logger.LogInformation("Registered the /{Command} and /{Autopost} Discord commands.", DiscordInteractions.CommandName,
+                DiscordInteractions.AutopostCommandName);
         else
             logger.LogWarning("Registering Discord commands failed: {Status} {Error}", result.Status, result.Error);
     }

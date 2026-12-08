@@ -25,6 +25,12 @@ public class DiscordInteractions(
 {
     public const string CommandName = "animegrid";
 
+    /// <summary>
+    /// Autopost is its own command, so server owners can limit who may use it (Server Settings, Integrations) without
+    /// limiting the rest of /animegrid. Discord only lets them set permissions per command, not per subcommand.
+    /// </summary>
+    public const string AutopostCommandName = "animegrid-autopost";
+
     // Discord permission bits
     private const ulong Administrator = 1UL << 3;
     private const ulong ManageGuild = 1UL << 5;
@@ -37,7 +43,7 @@ public class DiscordInteractions(
     private const int Ephemeral = 1 << 6;
 
     /// <summary>
-    /// The command definition registered with Discord.
+    /// The command definitions registered with Discord.
     /// </summary>
     public static JsonArray Commands()
     {
@@ -62,6 +68,15 @@ public class DiscordInteractions(
 
         return new JsonArray(new JsonObject
         {
+            ["name"] = AutopostCommandName,
+            ["description"] = "Post my results in this server when I finish today's grid",
+            ["type"] = 1,
+            ["integration_types"] = new JsonArray(0),
+            // Servers only; open to everyone unless the server limits it.
+            ["contexts"] = new JsonArray(0),
+            ["options"] = new JsonArray(OnOff("Post automatically?"))
+        }, new JsonObject
+        {
             ["name"] = CommandName,
             ["description"] = "The daily anime puzzle",
             ["type"] = 1,
@@ -70,7 +85,6 @@ public class DiscordInteractions(
             ["options"] = new JsonArray(
                 Sub("link", "Link your Discord account to the browser you play in"),
                 Sub("unlink", "Remove the link between Discord and your Anime Grid player"),
-                Sub("autopost", "Post my results in this server when I finish today's grid", OnOff("Post automatically?")),
                 Sub("result", "Post my result in this server once", new JsonObject
                 {
                     ["type"] = 3, ["name"] = "date", ["description"] = "Puzzle date as YYYY-MM-DD (default: today)",
@@ -98,11 +112,13 @@ public class DiscordInteractions(
         var type = interaction["type"]?.GetValue<int>();
         if (type == Ping)
             return new JsonObject { ["type"] = Pong };
-        if (type != ApplicationCommand || interaction["data"]?["name"]?.GetValue<string>() != CommandName)
+        var command = interaction["data"]?["name"]?.GetValue<string>();
+        if (type != ApplicationCommand || (command != CommandName && command != AutopostCommandName))
             return Reply("I don't know that command.");
 
-        var sub = interaction["data"]?["options"]?[0];
-        var name = sub?["name"]?.GetValue<string>() ?? "";
+        // /animegrid-autopost takes its options directly; /animegrid has them inside a subcommand.
+        var sub = command == AutopostCommandName ? interaction["data"] : interaction["data"]?["options"]?[0];
+        var name = command == AutopostCommandName ? "autopost" : sub?["name"]?.GetValue<string>() ?? "";
         var args = (sub?["options"] as JsonArray ?? [])
             .Where(o => o?["name"] != null)
             .ToDictionary(o => o!["name"]!.GetValue<string>(), o => o!["value"]);

@@ -16,7 +16,7 @@ import { ApiService, errorMessage } from '../core/api.service';
     @if (done(); as username) {
       <p role="status">
         <strong>Linked to {{ username }}.</strong> Back in Discord, use <code>/animegrid result</code> to post a grid, or
-        <code>/animegrid autopost</code> to post every daily grid you finish in that server.
+        <code>/animegrid-autopost</code> to post every daily grid you finish in that server.
       </p>
       <p><a routerLink="/">Play today's grid</a></p>
     } @else if (preview(); as p) {

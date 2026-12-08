@@ -119,11 +119,11 @@ public class DiscordApiTests
                 ["options"] = new JsonArray((options ?? []).Select(o => (JsonNode)new JsonObject { ["name"] = o.Key, ["value"] = o.Value }).ToArray())
             };
             var userJson = new JsonObject { ["id"] = user.ToString(), ["username"] = $"user{user}", ["global_name"] = "Mir" };
-            var interaction = new JsonObject
-            {
-                ["type"] = 2,
-                ["data"] = new JsonObject { ["name"] = "animegrid", ["options"] = new JsonArray(subcommand) }
-            };
+            // autopost is its own command, /animegrid-autopost, with the options at the top.
+            var data = sub == "autopost"
+                ? new JsonObject { ["name"] = DiscordInteractions.AutopostCommandName, ["options"] = subcommand["options"]!.DeepClone() }
+                : new JsonObject { ["name"] = "animegrid", ["options"] = new JsonArray(subcommand) };
+            var interaction = new JsonObject { ["type"] = 2, ["data"] = data };
             if (inGuild)
             {
                 interaction["guild_id"] = Guild.ToString();
@@ -207,9 +207,15 @@ public class DiscordApiTests
         for (var i = 0; i < 100 && bot.Discord.Commands == null; i++)
             await Task.Delay(20);
 
-        var options = bot.Discord.Commands![0]!["options"]!.AsArray().Select(o => o!["name"]!.GetValue<string>()).ToList();
+        var options = bot.Discord.Commands!.Single(c => c!["name"]!.GetValue<string>() == "animegrid")!["options"]!.AsArray().Select(o => o!["name"]!.GetValue<string>()).ToList();
         await Assert.That(options).Contains("link");
         await Assert.That(options).Contains("announce-role");
+        await Assert.That(options).DoesNotContain("autopost");
+
+        // Its own command, so a server can limit who uses it without limiting /animegrid.
+        var autopost = bot.Discord.Commands!.Single(c => c!["name"]!.GetValue<string>() == "animegrid-autopost")!;
+        await Assert.That(autopost["options"]![0]!["name"]!.GetValue<string>()).IsEqualTo("state");
+        await Assert.That(autopost["default_member_permissions"]).IsNull();
     }
 
     [Test]
