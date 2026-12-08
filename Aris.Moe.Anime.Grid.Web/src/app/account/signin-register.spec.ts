@@ -62,3 +62,11 @@ describe('RegisterPage', () => {
     expect(links).not.toContain('/register');
   });
 });
+
+describe('LoginOptions', () => {
+  it('explains the MyAnimeList consent screen', async () => {
+    const fixture = setup(SignInPage);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('only reads your user ID and name');
+  });
+});

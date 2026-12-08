@@ -84,8 +84,10 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
       </li>
       <li>
         <strong>AniList or MyAnimeList sign-in:</strong> you're sent to AniList or MyAnimeList (MyAnimeList Co., Ltd.,
-        Japan) to sign in. The site then stores only your user ID and name there, to recognize you next time. It asks for
-        no other permissions and keeps no access tokens. Their own privacy policies apply on their sites.
+        Japan) to sign in. The site then reads only your user ID and name there, once, and stores them to recognize you
+        next time. It keeps no access tokens, so it can't see or change anything else on your account afterwards.
+        MyAnimeList's consent screen lists profile, list and posting access anyway, because MyAnimeList offers no
+        narrower permission; none of that is used. Their own privacy policies apply on their sites.
       </li>
     </ul>
     <p>
