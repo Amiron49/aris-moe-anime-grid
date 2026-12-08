@@ -77,7 +77,7 @@ const periods: { value: LeaderboardPeriod; label: string }[] = [
         <p>Nobody has finished yet. <a routerLink="/">Be the first</a>.</p>
       }
       @if (!signedIn()) {
-        <p class="note">Only players with an account are listed. <a routerLink="/account">Create one</a> to join; your games so far come along.</p>
+        <p class="note">Only players with an account are listed. <a routerLink="/signin">Sign in</a> to join; your games so far come along.</p>
       }
       <p class="note">Higher score is better; ties go to fewer guesses, then to whoever finished first.</p>
     } @else if (error()) {

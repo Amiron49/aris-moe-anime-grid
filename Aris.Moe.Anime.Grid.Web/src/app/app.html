@@ -8,7 +8,7 @@
     @if (isAdmin()) {
       <a routerLink="/admin" routerLinkActive="active">Admin</a>
     }
-    <a routerLink="/account" routerLinkActive="active">{{ accountLabel() }}</a>
+    <a [routerLink]="accountLink()" routerLinkActive="active">{{ accountLabel() }}</a>
   </nav>
 </header>
 <main>

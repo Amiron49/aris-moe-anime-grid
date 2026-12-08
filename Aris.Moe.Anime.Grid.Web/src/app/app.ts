@@ -11,6 +11,8 @@ import { AccountStore } from './core/account.store';
 export class App {
   private readonly store = inject(AccountStore);
 
+  /** The account page once signed in, otherwise the sign-in page. */
+  readonly accountLink = computed(() => (this.store.account()?.signedIn ? '/account' : '/signin'));
   /** The display name once signed in, otherwise an invitation to sign in. */
   readonly accountLabel = computed(() => {
     const account = this.store.account();
