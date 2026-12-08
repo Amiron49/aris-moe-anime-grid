@@ -16,6 +16,11 @@ fi
 # Litestream from LITESTREAM_ACCESS_KEY_ID and LITESTREAM_SECRET_ACCESS_KEY.
 CONFIG=/tmp/litestream.yml
 {
+    # The replica keeps at most a day of history, so deleted players are gone from it within 24 hours (the privacy
+    # page says so). These are Litestream's defaults, written out so they don't change under us.
+    echo "snapshot:"
+    echo "  interval: 24h"
+    echo "  retention: 24h"
     echo "dbs:"
     echo "  - path: $DATABASE_PATH"
     echo "    replica:"

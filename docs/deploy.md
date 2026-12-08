@@ -57,6 +57,8 @@ Add `-timestamp 2026-12-08T12:00:00Z` to go back to a point in time.
 Stop the container, delete `anime-grid.db`, `anime-grid.db-wal`, `anime-grid.db-shm` **and**
 `.anime-grid.db-litestream/` from the volume, and start it again. The entrypoint restores the latest backup.
 
+The replica keeps 24 hours of history (`snapshot.retention` in the entrypoint), so a deleted player is gone from it within a day; the privacy page promises that, so change both together.
+
 ## First start checklist
 
 1. Set `ADMIN_API_KEY`, then sign in on the site, open `/admin` and enter the key to become the first admin.

@@ -100,18 +100,19 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
       other sites.
     </p>
 
-    <h3>Backups</h3>
+    <h3>Replicated copy of the database</h3>
     <p>
-      The database is backed up continuously to object storage, so a broken server doesn't lose
-      everyone's game.
-      <mark class="todo">TODO: name the storage provider and region (keep it in the EU), sign its data processing
-      agreement, and state how long backups are kept; deleted data disappears from backups when they expire.</mark>
+      The database is continuously copied to object storage, so the site can be restored if the server breaks. This is
+      a replica, not an archive: changes, deletions included, are streamed to it within seconds, and it keeps at most
+      24 hours of history. Data you delete is therefore gone from the copy within 24 hours.
+      <mark class="todo">TODO: name the storage provider and region (keep it in the EU) and sign its data processing
+      agreement.</mark>
     </p>
 
     <h3>How long</h3>
     <p>
       Until you delete it. Players who haven't visited for two years are deleted automatically with all their data.
-      Backups keep a copy until they expire (see above).
+      The replicated copy follows within 24 hours.
     </p>
 
     <h3>Your rights</h3>
