@@ -77,6 +77,9 @@ jobs:
   deploy:
     needs: image
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     env:
       TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
       # Folder on the server that holds .env; relative paths are inside the deploy user's home.
@@ -102,7 +105,10 @@ jobs:
           if [ -n "$ENV_FILE" ]; then
             printf '%s\n' "$ENV_FILE" | ssh "$TARGET" "umask 077 && cat > '$DEPLOY_PATH/.env'"
           fi
+      # The job's own token may read the package; it expires when the job ends, so the server needs no lasting secret.
       - name: Pull and restart
-        run: >
-          ssh "$TARGET"
-          "cd '$DEPLOY_PATH' && docker compose pull app caddy && docker compose up -d --remove-orphans && docker image prune -f"
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | ssh "$TARGET" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          ssh "$TARGET" "cd '$DEPLOY_PATH' && docker compose pull app caddy && docker compose up -d --remove-orphans && docker image prune -f; status=\$?; docker logout ghcr.io; exit \$status"
