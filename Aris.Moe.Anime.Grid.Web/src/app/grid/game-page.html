@@ -71,7 +71,10 @@
         <button type="button" (click)="confirmingGiveUp.set(true)">Give up</button>
       }
     </div>
-    <p class="hint">Tap a cell and pick an anime that fits both its column and its row. Rarer picks score more.</p>
+    <p class="hint">
+      Tap a cell and pick an anime that fits both its column and its row. Rarer picks score more.
+      <button type="button" class="link" (click)="howToPlay.show()">How to play</button>
+    </p>
   } @else {
     <app-result [grid]="grid" [reveal]="reveal()" [revealError]="revealError()" />
   }
