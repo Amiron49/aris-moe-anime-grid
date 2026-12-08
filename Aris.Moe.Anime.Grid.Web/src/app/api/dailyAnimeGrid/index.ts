@@ -4,6 +4,8 @@
 // @ts-ignore
 import { createErrorDtoFromDiscriminatorValue, createGridStateDtoFromDiscriminatorValue, type ErrorDto, type GridStateDto } from '../models/index.js';
 // @ts-ignore
+import { ArchiveRequestBuilderRequestsMetadata, type ArchiveRequestBuilder } from './archive/index.js';
+// @ts-ignore
 import { GiveUpRequestBuilderRequestsMetadata, type GiveUpRequestBuilder } from './giveUp/index.js';
 // @ts-ignore
 import { RevealRequestBuilderRequestsMetadata, type RevealRequestBuilder } from './reveal/index.js';
@@ -16,6 +18,10 @@ import { type BaseRequestBuilder, type DateOnly, type KeysToExcludeForNavigation
  * Builds and executes requests for operations under /DailyAnimeGrid
  */
 export interface DailyAnimeGridRequestBuilder extends BaseRequestBuilder<DailyAnimeGridRequestBuilder> {
+    /**
+     * The Archive property
+     */
+    get archive(): ArchiveRequestBuilder;
     /**
      * The GiveUp property
      */
@@ -56,6 +62,9 @@ export const DailyAnimeGridRequestBuilderUriTemplate = "{+baseurl}/DailyAnimeGri
  * Metadata for all the navigation properties in the request builder.
  */
 export const DailyAnimeGridRequestBuilderNavigationMetadata: Record<Exclude<keyof DailyAnimeGridRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
+    archive: {
+        requestsMetadata: ArchiveRequestBuilderRequestsMetadata,
+    },
     giveUp: {
         requestsMetadata: GiveUpRequestBuilderRequestsMetadata,
     },

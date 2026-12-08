@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Aris.Moe.Anime.Grid.Controllers;
 
 [ApiController]
-[Route("archive")]
+// Under DailyAnimeGrid so it never collides with the /archive page of the frontend.
+[Route("DailyAnimeGrid/Archive")]
 [Produces("application/json")]
 public class ArchiveController(
     IGridRepository gridRepository,

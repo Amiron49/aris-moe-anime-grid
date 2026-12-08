@@ -230,7 +230,7 @@
         }
       }
     },
-    "/archive": {
+    "/DailyAnimeGrid/Archive": {
       "get": {
         "tags": [
           "Archive"

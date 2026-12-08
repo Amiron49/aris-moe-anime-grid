@@ -6,8 +6,6 @@ import { AdminRequestBuilderNavigationMetadata, type AdminRequestBuilder } from 
 // @ts-ignore
 import { AnimeRequestBuilderNavigationMetadata, type AnimeRequestBuilder } from './anime/index.js';
 // @ts-ignore
-import { ArchiveRequestBuilderRequestsMetadata, type ArchiveRequestBuilder } from './archive/index.js';
-// @ts-ignore
 import { DailyAnimeGridRequestBuilderNavigationMetadata, DailyAnimeGridRequestBuilderRequestsMetadata, type DailyAnimeGridRequestBuilder } from './dailyAnimeGrid/index.js';
 // @ts-ignore
 import { GridDefinitionRequestBuilderNavigationMetadata, type GridDefinitionRequestBuilder } from './gridDefinition/index.js';
@@ -36,10 +34,6 @@ export interface AnimeGridClient extends BaseRequestBuilder<AnimeGridClient> {
      * The anime property
      */
     get anime(): AnimeRequestBuilder;
-    /**
-     * The archive property
-     */
-    get archive(): ArchiveRequestBuilder;
     /**
      * The DailyAnimeGrid property
      */
@@ -97,9 +91,6 @@ export const AnimeGridClientNavigationMetadata: Record<Exclude<keyof AnimeGridCl
     },
     anime: {
         navigationMetadata: AnimeRequestBuilderNavigationMetadata,
-    },
-    archive: {
-        requestsMetadata: ArchiveRequestBuilderRequestsMetadata,
     },
     dailyAnimeGrid: {
         requestsMetadata: DailyAnimeGridRequestBuilderRequestsMetadata,

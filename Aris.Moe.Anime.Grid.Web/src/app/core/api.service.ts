@@ -64,7 +64,7 @@ export class ApiService {
   }
 
   async archive(from?: string, to?: string): Promise<ArchiveDto> {
-    const archive = await this.client.archive.get({
+    const archive = await this.client.dailyAnimeGrid.archive.get({
       queryParameters: { from: toDateOnly(from), to: toDateOnly(to) },
     });
     if (!archive) throw new Error('The server sent no archive.');

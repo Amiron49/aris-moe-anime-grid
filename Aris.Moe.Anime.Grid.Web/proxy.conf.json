@@ -19,10 +19,6 @@
     "target": "http://localhost:5030",
     "secure": false
   },
-  "/archive": {
-    "target": "http://localhost:5030",
-    "secure": false
-  },
   "/health": {
     "target": "http://localhost:5030",
     "secure": false

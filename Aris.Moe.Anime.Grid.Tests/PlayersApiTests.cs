@@ -63,19 +63,19 @@ public class PlayersApiTests
         await using var app = new TestApp();
         var client = app.CreateClient();
 
-        var before = await client.GetFromJsonAsync<ArchiveDto>("/archive", Json);
+        var before = await client.GetFromJsonAsync<ArchiveDto>("/DailyAnimeGrid/Archive", Json);
         var today = before!.To;
         await Assert.That(before.Entries.Single(e => e.Date == today).Status).IsEqualTo(ArchiveStatus.NotStarted);
         await Assert.That(before.Entries.All(e => e.Date <= today)).IsTrue();
 
         await PlayAndGiveUp(client);
-        var after = await client.GetFromJsonAsync<ArchiveDto>("/archive", Json);
+        var after = await client.GetFromJsonAsync<ArchiveDto>("/DailyAnimeGrid/Archive", Json);
         var entry = after!.Entries.Single(e => e.Date == today);
         await Assert.That(entry.Status).IsEqualTo(ArchiveStatus.Finished);
         await Assert.That(entry.GaveUp).IsTrue();
         await Assert.That(entry.MaxScore).IsEqualTo(900);
 
-        var bad = await client.GetAsync($"/archive?from={today:yyyy-MM-dd}&to={today.AddDays(-1):yyyy-MM-dd}");
+        var bad = await client.GetAsync($"/DailyAnimeGrid/Archive?from={today:yyyy-MM-dd}&to={today.AddDays(-1):yyyy-MM-dd}");
         await Assert.That(bad.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 
