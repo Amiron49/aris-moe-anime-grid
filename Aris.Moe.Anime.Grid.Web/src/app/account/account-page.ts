@@ -147,7 +147,7 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
           } @else {
             <p class="note">
               Not linked. Run <code>/animegrid link</code> in a Discord server that has the Anime Grid bot, then open
-              the link it gives you on this device.
+              the link it gives you on this device. <a routerLink="/discord">How the bot works</a>
             </p>
           }
         </section>

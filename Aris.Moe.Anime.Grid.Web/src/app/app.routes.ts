@@ -50,6 +50,11 @@ export const routes: Routes = [
     title: 'Impressum · Anime Grid',
   },
   {
+    path: 'discord',
+    loadComponent: () => import('./discord/discord-page').then((m) => m.DiscordPage),
+    title: 'Discord bot · Anime Grid',
+  },
+  {
     path: 'terms',
     loadComponent: () => import('./terms/terms-page').then((m) => m.TermsPage),
     title: 'Terms · Anime Grid',

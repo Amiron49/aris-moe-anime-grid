@@ -7,6 +7,7 @@ import { PrivacyPage } from './privacy/privacy-page';
 import { AboutPage } from './about/about-page';
 import { ImprintPage } from './imprint/imprint-page';
 import { TermsPage } from './terms/terms-page';
+import { DiscordPage } from './discord/discord-page';
 import { StatsPage } from './stats/stats-page';
 
 const day = (d: number) => new DateOnly({ year: 2026, month: 12, day: d });
@@ -115,5 +116,35 @@ describe('TermsPage', () => {
     const links = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(links).toContain('/imprint');
     expect(links).toContain('/privacy');
+  });
+});
+
+describe('DiscordPage', () => {
+  it('explains the commands and offers the invite link when the bot is on', async () => {
+    const invite = 'https://discord.com/oauth2/authorize?client_id=42&scope=bot+applications.commands&permissions=52224';
+    const discordStatus = vi.fn().mockResolvedValue({ enabled: true, username: null, autopostServers: 0, inviteUrl: invite });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: { discordStatus } }] });
+    const fixture = TestBed.createComponent(DiscordPage);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('/animegrid link');
+    expect(el.textContent).toContain('/animegrid-autopost state:on');
+    expect(el.textContent).toContain('/animegrid results state:off');
+    expect(el.querySelector<HTMLAnchorElement>('a.button')?.href).toBe(invite);
+  });
+
+  it('still explains the commands when the bot is off', async () => {
+    const discordStatus = vi.fn().mockResolvedValue({ enabled: false, username: null, autopostServers: 0 });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: { discordStatus } }] });
+    const fixture = TestBed.createComponent(DiscordPage);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('a.button')).toBeNull();
+    expect(el.textContent).toContain("isn't available");
+    expect(el.textContent).toContain('/animegrid result');
   });
 });

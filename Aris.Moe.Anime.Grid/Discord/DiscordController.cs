@@ -18,7 +18,8 @@ public record DiscordLinkPreviewDto(string Username, DateTimeOffset ExpiresAt, b
 public record DiscordLinkRequest(string Token);
 
 /// <param name="Username">The linked Discord user, or null if this player has none.</param>
-public record DiscordStatusDto(bool Enabled, string? Username, int AutopostServers);
+/// <param name="InviteUrl">Adds the bot to a Discord server; null while the bot is off.</param>
+public record DiscordStatusDto(bool Enabled, string? Username, int AutopostServers, string? InviteUrl = null);
 
 /// <summary>
 /// Discord's interactions and webhook-events endpoints, and the "link Discord to this browser" flow. Everything here
@@ -171,7 +172,7 @@ public class DiscordController(
     {
         if (!options.CurrentValue.Enabled)
             return Ok(new DiscordStatusDto(false, null, 0));
-        return Ok(identity.CurrentPlayerId is { } id ? await StatusFor(id, ct) : new DiscordStatusDto(true, null, 0));
+        return Ok(identity.CurrentPlayerId is { } id ? await StatusFor(id, ct) : new DiscordStatusDto(true, null, 0, InviteUrl));
     }
 
     /// <summary>
@@ -189,15 +190,23 @@ public class DiscordController(
             await db.DiscordLinks.Where(l => l.PlayerId == id).ExecuteDeleteAsync(ct);
         }
 
-        return Ok(new DiscordStatusDto(true, null, 0));
+        return Ok(new DiscordStatusDto(true, null, 0, InviteUrl));
     }
 
     private async Task<DiscordStatusDto> StatusFor(Guid playerId, CancellationToken ct)
     {
         var link = await db.DiscordLinks.AsNoTracking().FirstOrDefaultAsync(l => l.PlayerId == playerId, ct);
         var servers = link == null ? 0 : await db.DiscordAutoposts.CountAsync(a => a.PlayerId == playerId, ct);
-        return new DiscordStatusDto(true, link?.Username, servers);
+        return new DiscordStatusDto(true, link?.Username, servers, InviteUrl);
     }
+
+    // View Channel, Send Messages, Embed Links and Attach Files: all the bot needs.
+    internal const long BotPermissions = (1L << 10) | (1L << 11) | (1L << 14) | (1L << 15);
+
+    private string? InviteUrl => string.IsNullOrEmpty(options.CurrentValue.ApplicationId)
+        ? null
+        : $"https://discord.com/oauth2/authorize?client_id={Uri.EscapeDataString(options.CurrentValue.ApplicationId)}" +
+          $"&scope=bot+applications.commands&permissions={BotPermissions}";
 
     private BadRequestObjectResult Expired() => BadRequest(new ProblemDetails
     {

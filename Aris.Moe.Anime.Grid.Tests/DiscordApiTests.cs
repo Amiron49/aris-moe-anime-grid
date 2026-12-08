@@ -243,6 +243,9 @@ public class DiscordApiTests
         await Assert.That(linked!.Username).IsEqualTo("Mir");
         var status = await browser.GetFromJsonAsync<DiscordStatusDto>("/discord/me", Json);
         await Assert.That(status!.Username).IsEqualTo("Mir");
+        // View Channel, Send Messages, Embed Links, Attach Files.
+        await Assert.That(status.InviteUrl).IsEqualTo(
+            "https://discord.com/oauth2/authorize?client_id=42&scope=bot+applications.commands&permissions=52224");
     }
 
     [Test]

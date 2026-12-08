@@ -1083,6 +1083,7 @@ export function deserializeIntoDiscordStatusDto(discordStatusDto: Partial<Discor
     return {
         "autopostServers": n => { discordStatusDto.autopostServers = n.getNumberValue(); },
         "enabled": n => { discordStatusDto.enabled = n.getBooleanValue(); },
+        "inviteUrl": n => { discordStatusDto.inviteUrl = n.getStringValue(); },
         "username": n => { discordStatusDto.username = n.getStringValue(); },
     }
 }
@@ -1519,6 +1520,10 @@ export interface DiscordStatusDto extends AdditionalDataHolder, Parsable {
      * The enabled property
      */
     enabled?: boolean | null;
+    /**
+     * Adds the bot to a Discord server; null while the bot is off.
+     */
+    inviteUrl?: string | null;
     /**
      * The linked Discord user, or null if this player has none.
      */
@@ -2251,6 +2256,7 @@ export function serializeDiscordStatusDto(writer: SerializationWriter, discordSt
     if (!discordStatusDto || isSerializingDerivedType) { return; }
     writer.writeNumberValue("autopostServers", discordStatusDto.autopostServers);
     writer.writeBooleanValue("enabled", discordStatusDto.enabled);
+    writer.writeStringValue("inviteUrl", discordStatusDto.inviteUrl);
     writer.writeStringValue("username", discordStatusDto.username);
     writer.writeAdditionalData(discordStatusDto.additionalData);
 }
