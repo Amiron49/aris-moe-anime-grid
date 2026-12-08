@@ -43,6 +43,12 @@ export function providerLabel(provider: string): string {
         <span>{{ verb() }} {{ label(p) }}</span>
       </a>
     }
+    @if (providers().includes('MyAnimeList')) {
+      <p class="note">
+        MyAnimeList always asks to allow access to your profile, list and posting; it has no narrower option. This site
+        only reads your user ID and name once, and keeps no access to your account.
+      </p>
+    }
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -50,6 +56,7 @@ export function providerLabel(provider: string): string {
       border: 1px solid var(--fg); background: var(--bg); color: var(--fg); text-decoration: none; box-sizing: border-box; }
     .provider:hover { background: var(--surface); }
     svg { width: 22px; height: 22px; flex: none; }
+    .note { margin: 0; font-size: 0.8rem; color: var(--muted); }
   `,
 })
 export class LoginOptions {
