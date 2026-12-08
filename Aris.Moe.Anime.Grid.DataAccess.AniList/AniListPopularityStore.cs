@@ -17,6 +17,8 @@ public class AniListPopularityStore : IAnimePopularity
     public int? LowestPopularity => _current?.LowestPopularity;
     public AniListPopularitySnapshot? Snapshot => _current?.Snapshot;
 
+    public event Action? Changed;
+
     public PopularityEntry? Get(AnimeInfo anime)
     {
         var current = _current;
@@ -50,6 +52,7 @@ public class AniListPopularityStore : IAnimePopularity
 
         int? lowest = snapshot.Entries.Count > 0 ? snapshot.Entries.Min(e => e.Popularity) : null;
         _current = new PopularityIndex(snapshot, byMal, byAniList, lowest);
+        Changed?.Invoke();
     }
 
     private sealed record PopularityIndex(

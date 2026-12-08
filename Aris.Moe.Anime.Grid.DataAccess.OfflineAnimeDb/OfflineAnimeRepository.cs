@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Aris.Moe.Anime.Grid.Core;
 using Aris.Moe.Anime.Grid.Core.Anime;
+using Aris.Moe.Anime.Grid.Core.Popularity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -24,13 +25,35 @@ public class OfflineAnimeRepository : IAnimeRepository
 
     private readonly string _filePath;
     private readonly ILogger<OfflineAnimeRepository> _logger;
+    private readonly IAnimePopularity? _popularity;
     private readonly SemaphoreSlim _loadLock = new(1, 1);
     private volatile Snapshot? _snapshot;
 
-    public OfflineAnimeRepository(IOptions<OfflineAnimeOptions> options, ILogger<OfflineAnimeRepository>? logger = null)
+    public OfflineAnimeRepository(IOptions<OfflineAnimeOptions> options, ILogger<OfflineAnimeRepository>? logger = null,
+        IAnimePopularity? popularity = null)
     {
         _filePath = options.Value.FilePath;
         _logger = logger ?? NullLogger<OfflineAnimeRepository>.Instance;
+        _popularity = popularity;
+
+        if (_popularity != null)
+            _popularity.Changed += () =>
+            {
+                if (_snapshot is { } current)
+                    AnnotatePopularity(current.All);
+            };
+    }
+
+    /// <summary>
+    /// Copies the AniList popularity rank onto the anime, so restrictions can match on it without a lookup.
+    /// </summary>
+    private void AnnotatePopularity(AnimeInfo[] all)
+    {
+        if (_popularity == null)
+            return;
+
+        foreach (var anime in all)
+            anime.PopularityRank = _popularity.Rank(anime);
     }
 
     public bool IsLoaded => _snapshot is { All.Length: > 0 };
@@ -161,6 +184,7 @@ public class OfflineAnimeRepository : IAnimeRepository
             ranked[i].Top = i + 1;
 
         var all = temp.Select(t => t.core).ToArray();
+        AnnotatePopularity(all);
         _logger.LogInformation("Loaded {Count} anime from {Path}.", all.Length, _filePath);
         return new Snapshot(all, all.ToDictionary(a => a.Id));
     }

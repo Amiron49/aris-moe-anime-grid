@@ -17,7 +17,7 @@ public class ServiceCollectionExtensionsTests
         
         await Assert.That(serializers).IsNotEmpty();
         
-        string[] expectedRestrictions = ["Format", "Tag", "Studio", "ReleaseDecade", "Score", "Top", "BasedOn"];
+        string[] expectedRestrictions = ["Format", "Tag", "Studio", "ReleaseDecade", "Score", "Top", "BasedOn", "Popular"];
         
         foreach (var name in expectedRestrictions)
         {
@@ -40,7 +40,7 @@ public class ServiceCollectionExtensionsTests
         
         await Assert.That(rangeProviders.Count + specificProviders.Count).IsGreaterThan(0);
         
-        string[] expectedRestrictions = ["Format", "Tag", "Studio", "ReleaseDecade", "Score", "Top", "BasedOn"];
+        string[] expectedRestrictions = ["Format", "Tag", "Studio", "ReleaseDecade", "Score", "Top", "BasedOn", "Popular"];
         
         foreach (var name in expectedRestrictions)
         {

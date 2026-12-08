@@ -41,6 +41,12 @@ public class AnimeInfo
     /// How many anime databases list this anime. A rough signal of how well-known it is.
     /// </summary>
     public int SourceCount { get; set; }
+
+    /// <summary>
+    /// Rank in the AniList popularity list (1 = most popular), if the anime is in the currently loaded list.
+    /// Kept in memory only and refreshed whenever the popularity list changes.
+    /// </summary>
+    public int? PopularityRank { get; set; }
     public required string[] Tags { get; set; }
     public required string[] Studios { get; set; }
     public required Relation[] Relations { get; set; }

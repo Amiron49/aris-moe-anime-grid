@@ -8,7 +8,9 @@ public class Tag(string tag) : IAnimeRestriction<string, Tag.Definition, Tag>
 
     public bool Matches(AnimeInfo animeInfo) => animeInfo.Tags.Contains(Config, StringComparer.OrdinalIgnoreCase);
 
-    public string Explain() => $"{Config}";
+    public string Explain() => $"Tag: {Labels.TitleCase(Config)}";
+
+    public string Describe() => $"Tagged '{Config.ToLowerInvariant()}' on anime databases.";
 
     public static Tag Create(string value) => new(value);
 
@@ -16,6 +18,7 @@ public class Tag(string tag) : IAnimeRestriction<string, Tag.Definition, Tag>
     {
         public string Name => "Tag";
         public RestrictionValueType RestrictionValueType => RestrictionValueType.Specific;
+        public RestrictionFamily Family => RestrictionFamily.Tag;
     }
 
     public class ValueProvider : RestrictionSpecificValueProvider<Definition>

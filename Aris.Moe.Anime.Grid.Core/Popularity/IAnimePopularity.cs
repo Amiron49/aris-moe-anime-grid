@@ -44,4 +44,9 @@ public interface IAnimePopularity
     /// Shortcut for <c>Get(anime)?.Rank</c>.
     /// </summary>
     int? Rank(AnimeInfo anime) => Get(anime)?.Rank;
+
+    /// <summary>
+    /// Raised after a new list has been loaded.
+    /// </summary>
+    event Action? Changed;
 }

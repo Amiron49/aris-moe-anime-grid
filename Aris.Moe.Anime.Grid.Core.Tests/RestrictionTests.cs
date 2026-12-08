@@ -97,10 +97,16 @@ public class RestrictionTests
     [Test]
     public async Task Explain_ReturnsCorrectExplanations()
     {
-        await Assert.That(new Format(Anime.Format.TV).Explain()).IsEqualTo("TV");
-        await Assert.That(new Tag("Magic").Explain()).IsEqualTo("Magic");
-        await Assert.That(new Studio("Bones").Explain()).IsEqualTo("Studio: Bones");
-        await Assert.That(new ReleaseDecade(2020).Explain()).IsEqualTo("2020s");
+        await Assert.That(new Format(Anime.Format.TV).Explain()).IsEqualTo("TV series");
+        await Assert.That(new Format(Anime.Format.Movie).Describe()).IsEqualTo("Released as a movie.");
+        await Assert.That(new Tag("isekai").Explain()).IsEqualTo("Tag: Isekai");
+        await Assert.That(new Tag("boys love").Explain()).IsEqualTo("Tag: Boys Love");
+        await Assert.That(new Tag("Isekai").Describe()).IsEqualTo("Tagged 'isekai' on anime databases.");
+        await Assert.That(new Studio("bones").Explain()).IsEqualTo("Studio: Bones");
+        await Assert.That(new Studio("mappa").Explain()).IsEqualTo("Studio: MAPPA");
+        await Assert.That(new Studio("mappa").Describe()).IsEqualTo("Animated by MAPPA.");
+        await Assert.That(new ReleaseDecade(2010).Explain()).IsEqualTo("Released in the 2010s");
+        await Assert.That(new ReleaseDecade(2010).Describe()).IsEqualTo("First aired between 2010 and 2019.");
     }
 
     [Test]
@@ -159,11 +165,16 @@ public class RestrictionTests
     [Test]
     public async Task NewRestrictions_Explain_ReturnsCorrectExplanations()
     {
-        await Assert.That(new Score(8.5).Explain()).IsEqualTo("Score >= 8.5");
-        await Assert.That(new Top(1000).Explain()).IsEqualTo("Top 1000");
-        await Assert.That(new BasedOn(SourceMaterial.Original).Explain()).IsEqualTo("Original Work");
-        await Assert.That(new BasedOn(SourceMaterial.Manga).Explain()).IsEqualTo("Based on a Manga");
-        await Assert.That(new BasedOn(SourceMaterial.LightNovel).Explain()).IsEqualTo("Based on a Light Novel");
+        await Assert.That(new Score(8.0).Explain()).IsEqualTo("Rated 8.0+");
+        await Assert.That(new Score(8.0).Describe()).IsEqualTo("Average rating of 8.0 or higher across anime databases.");
+        await Assert.That(new Top(100).Explain()).IsEqualTo("Top 100 rated");
+        await Assert.That(new Top(100).Describe()).IsEqualTo("Among the 100 highest-rated anime.");
+        await Assert.That(new Popular(100).Explain()).IsEqualTo("Top 100 most popular");
+        await Assert.That(new Popular(100).Describe()).IsEqualTo("Among the 100 most popular anime on AniList.");
+        await Assert.That(new BasedOn(SourceMaterial.Original).Explain()).IsEqualTo("Original work");
+        await Assert.That(new BasedOn(SourceMaterial.Manga).Explain()).IsEqualTo("Based on a manga");
+        await Assert.That(new BasedOn(SourceMaterial.LightNovel).Explain()).IsEqualTo("Based on a light novel");
+        await Assert.That(new BasedOn(SourceMaterial.Manga).Describe()).IsEqualTo("Adapted from a manga.");
     }
 
     [Test]
@@ -177,7 +188,12 @@ public class RestrictionTests
         IAnimeRestriction[] restrictions = [
             new Score(8.5),
             new Top(1000),
-            new BasedOn(SourceMaterial.Manga)
+            new BasedOn(SourceMaterial.Manga),
+            new Popular(250),
+            new Tag("isekai"),
+            new Studio("mappa"),
+            new ReleaseDecade(1990),
+            new Format(Anime.Format.Movie)
         ];
 
         foreach (var restriction in restrictions)
@@ -187,6 +203,46 @@ public class RestrictionTests
 
             await Assert.That(deserialized.RestrictionDefinition.Name).IsEqualTo(restriction.RestrictionDefinition.Name);
             await Assert.That(deserialized.Explain()).IsEqualTo(restriction.Explain());
+            await Assert.That(deserialized.Identity).IsEqualTo(restriction.Identity);
         }
     }
+
+    [Test]
+    public async Task PopularRestriction_MatchesByPopularityRank()
+    {
+        var anime = new AnimeInfo
+        {
+            Id = 9, Title = "", Synonyms = [], Year = 2020, Format = Anime.Format.TV,
+            ImageUrl = "", Tags = [], Studios = [], Relations = [], PopularityRank = 120
+        };
+
+        await Assert.That(new Popular(250).Matches(anime)).IsTrue();
+        await Assert.That(new Popular(100).Matches(anime)).IsFalse();
+
+        anime.PopularityRank = null;
+        await Assert.That(new Popular(500).Matches(anime)).IsFalse();
+    }
+
+    [Test]
+    public async Task Identity_IsCaseInsensitiveAndTypeSpecific()
+    {
+        await Assert.That(((IAnimeRestriction)new Tag("Isekai")).Identity).IsEqualTo(((IAnimeRestriction)new Tag("isekai")).Identity);
+        await Assert.That(((IAnimeRestriction)new Tag("mappa")).Identity).IsNotEqualTo(((IAnimeRestriction)new Studio("mappa")).Identity);
+    }
+
+    [Test]
+    public async Task Families_AndDateFlag_AreSet()
+    {
+        await Assert.That(new Score(8).RestrictionDefinitionOf().Family).IsEqualTo(RestrictionFamily.Rating);
+        await Assert.That(new Top(8).RestrictionDefinitionOf().Family).IsEqualTo(RestrictionFamily.Rating);
+        await Assert.That(new Popular(8).RestrictionDefinitionOf().Family).IsEqualTo(RestrictionFamily.Popularity);
+        await Assert.That(new BasedOn(SourceMaterial.Manga).RestrictionDefinitionOf().Family).IsEqualTo(RestrictionFamily.Source);
+        await Assert.That(new ReleaseDecade(1990).RestrictionDefinitionOf().IsDateRelated).IsTrue();
+        await Assert.That(new Tag("x").RestrictionDefinitionOf().IsDateRelated).IsFalse();
+    }
+}
+
+internal static class RestrictionTestExtensions
+{
+    public static IAnimeRestrictionDefinition RestrictionDefinitionOf(this IAnimeRestriction restriction) => restriction.RestrictionDefinition;
 }
