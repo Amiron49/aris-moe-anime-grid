@@ -67,3 +67,13 @@ Stop the container, delete `anime-grid.db`, `anime-grid.db-wal`, `anime-grid.db-
 
 The Litestream binary comes from the `litestream/litestream:0.5.19` image. Check that the image is published for your
 server's architecture before deploying on ARM.
+
+## Server dashboard
+
+Admin > Server shows CPU, memory and disk IO live, a sample every 2 seconds, streamed as server-sent events from
+`/admin/metrics/stream`. "This app" is the .NET process; "container" comes from the cgroup v2 files in
+`/sys/fs/cgroup` (so Litestream counts too) and "host" from `/proc`. Docker provides both by default. Outside Linux
+only the app's own CPU and memory and the free space on the data volume are shown.
+
+Behind nginx, the stream sets `X-Accel-Buffering: no`; other proxies must not buffer `text/event-stream` responses.
+Settings live under `ServerMetrics__*` (`Interval`, `History`, `StreamDuration`, `Enabled`).

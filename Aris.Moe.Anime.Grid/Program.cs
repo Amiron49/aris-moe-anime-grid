@@ -10,6 +10,7 @@ using Aris.Moe.Anime.Grid.DataAccess.AniList;
 using Aris.Moe.Anime.Grid.DataAccess.Models;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 using Aris.Moe.Anime.Grid.DataAccess.Sqlite;
+using Aris.Moe.Anime.Grid.Metrics;
 using Aris.Moe.Anime.Grid.Discord;
 using Aris.Moe.Anime.Grid.RateLimiting;
 using Aris.Moe.Anime.Grid.Services;
@@ -109,6 +110,17 @@ builder.Services.AddHealthChecks()
     .AddCheck<AnimeDataHealthCheck>("anime-data")
     .AddCheck<PopularityHealthCheck>("anilist-popularity");
 builder.Services.AddHostedService<DailyGridScheduler>();
+
+// The live server dashboard in the admin area.
+builder.Services.AddOptions<ServerMetricsOptions>().BindConfiguration(ServerMetricsOptions.SectionName)
+    .PostConfigure(o =>
+    {
+        o.DatabaseFile ??= databaseFile is null ? null : Path.GetFullPath(databaseFile);
+        o.DataDirectory ??= builder.Environment.ContentRootPath;
+    });
+builder.Services.AddSingleton<ServerMetrics>();
+if (builder.Configuration.GetValue($"{ServerMetricsOptions.SectionName}:Enabled", true))
+    builder.Services.AddHostedService<ServerMetricsSampler>();
 
 if (inMemoryDatabase)
 {

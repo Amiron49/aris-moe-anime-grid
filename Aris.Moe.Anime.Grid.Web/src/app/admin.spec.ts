@@ -4,6 +4,8 @@ import { DateOnly } from '@microsoft/kiota-abstractions';
 import { AdminPage } from './admin/admin-page';
 import { AdminPlayers } from './admin/admin-players';
 import { AdminPuzzles, addDays } from './admin/admin-puzzles';
+import { AdminServer, METRICS_SOURCE, MetricsSource, ServerSample, bytes } from './admin/admin-server';
+import { niceCeiling } from './admin/metric-chart';
 import { AccountStore } from './core/account.store';
 import { ApiService } from './core/api.service';
 
@@ -135,5 +137,96 @@ describe('AdminPuzzles', () => {
   it('adds days across month ends', () => {
     expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+});
+
+describe('AdminServer', () => {
+  const sample = (seconds: number, overrides: Partial<ServerSample> = {}): ServerSample => ({
+    time: new Date(Date.UTC(2026, 11, 8, 12, 0, seconds)).toISOString(),
+    cores: 4,
+    uptimeSeconds: 3700 + seconds,
+    processCpu: 12.5,
+    processMemory: 180_000_000,
+    gcHeap: 60_000_000,
+    threadPoolThreads: 9,
+    containerCpu: 20,
+    cpuLimitCores: 2,
+    containerMemory: 250_000_000,
+    containerMemoryLimit: null,
+    hostCpu: null,
+    hostMemoryUsed: null,
+    hostMemoryTotal: null,
+    processReadBytesPerSecond: 0,
+    processWriteBytesPerSecond: 1_500_000,
+    containerReadBytesPerSecond: 0,
+    containerWriteBytesPerSecond: 2_000_000,
+    diskFree: 5_000_000_000,
+    diskTotal: 100_000_000_000,
+    databaseBytes: 42_000_000,
+    walBytes: 1_200_000,
+    ...overrides,
+  });
+
+  class FakeSource implements MetricsSource {
+    readonly listeners = new Map<string, (event: MessageEvent<string>) => void>();
+    onopen: ((event: Event) => void) | null = null;
+    onerror: ((event: Event) => void) | null = null;
+    readyState = 1;
+    closed = false;
+    addEventListener(type: string, listener: (event: MessageEvent<string>) => void): void {
+      this.listeners.set(type, listener);
+    }
+    send(type: string, data: unknown): void {
+      this.listeners.get(type)!(new MessageEvent(type, { data: JSON.stringify(data) }));
+    }
+    close(): void {
+      this.closed = true;
+    }
+  }
+
+  it('shows the history and each new sample, and closes the stream when it goes', async () => {
+    const source = new FakeSource();
+    TestBed.configureTestingModule({ providers: [{ provide: METRICS_SOURCE, useValue: () => source }] });
+    const fixture = TestBed.createComponent(AdminServer);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(text(el)).toContain('Connecting');
+
+    source.send('history', [sample(0), sample(2)]);
+    source.send('sample', sample(4, { processCpu: 33.3, processWriteBytesPerSecond: 3_400_000 }));
+    await fixture.whenStable();
+
+    expect(text(el)).toContain('Live, a new sample every 2 seconds');
+    const tiles = [...el.querySelectorAll('.tiles > div')].map((d) =>
+      [...d.children].map((c) => c.textContent?.trim()).join(' '),
+    );
+    expect(tiles).toContain('CPU, this app 33.3 % of 4 cores');
+    expect(tiles).toContain('CPU, container 20.0 % of a 2 core limit');
+    expect(tiles).toContain('Disk IO, this app 3.4 MB/s written, 0 B/s read');
+    expect(tiles).toContain('Database 42.0 MB 1.2 MB in the WAL');
+    expect(tiles).toContain('Uptime 1 h 1 min 9 pool threads');
+    // Host numbers aren't there, so neither are their tiles or chart lines; the low free space is flagged.
+    expect(tiles.some((t) => t.startsWith('CPU, host'))).toBe(false);
+    expect(el.querySelector('.tiles .warn')?.textContent).toContain('Data volume');
+    const cpuChart = el.querySelector('app-metric-chart')!;
+    expect(cpuChart.querySelectorAll('path').length).toBe(2);
+    expect(text(cpuChart)).toContain('This app 33.3 %');
+
+    source.readyState = 0;
+    source.onerror!(new Event('error'));
+    await fixture.whenStable();
+    expect(text(el)).toContain('Connection lost');
+
+    fixture.destroy();
+    expect(source.closed).toBe(true);
+  });
+
+  it('formats sizes and rounds the chart scale', () => {
+    expect(bytes(999)).toBe('999 B');
+    expect(bytes(1_234_567)).toBe('1.2 MB');
+    expect(bytes(345_000_000)).toBe('345 MB');
+    expect(niceCeiling(340)).toBe(500);
+    expect(niceCeiling(0)).toBe(1);
+    expect(niceCeiling(2_000_000)).toBe(2_000_000);
   });
 });

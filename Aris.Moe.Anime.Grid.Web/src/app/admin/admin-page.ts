@@ -5,7 +5,7 @@ import { AccountStore } from '../core/account.store';
 import { ApiService, errorMessage } from '../core/api.service';
 
 /**
- * The admin area: tabs for the overview, puzzles and players. An account that isn't an admin yet can claim the role
+ * The admin area: tabs for the overview, puzzles, players and the live server dashboard. An account that isn't an admin yet can claim the role
  * with the server's admin key, which is how the first admin gets in.
  */
 @Component({
@@ -20,6 +20,7 @@ import { ApiService, errorMessage } from '../core/api.service';
           <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
           <a routerLink="/admin/puzzles" routerLinkActive="active">Puzzles</a>
           <a routerLink="/admin/players" routerLinkActive="active">Players</a>
+          <a routerLink="/admin/server" routerLinkActive="active">Server</a>
         </nav>
         <router-outlet />
       } @else if (a.signedIn) {
