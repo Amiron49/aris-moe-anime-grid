@@ -9,7 +9,8 @@ using Microsoft.Extensions.Options;
 namespace Aris.Moe.Anime.Grid.Services;
 
 /// <summary>
-/// Identifies the player of the current request through the anonymous player cookie.
+/// Identifies the player of the current request through the player cookie. The cookie holds the player ID, and for a
+/// player who signed in to an account, an account claim and the admin role if they are an admin.
 /// </summary>
 public class PlayerIdentity(
     IHttpContextAccessor accessor,
@@ -19,6 +20,7 @@ public class PlayerIdentity(
     TimeProvider timeProvider)
 {
     public const string CookieName = "ag_player";
+    public const string AccountClaim = "account";
 
     /// <summary>
     /// <c>LastSeenAt</c> is updated at most this often.
@@ -81,12 +83,34 @@ public class PlayerIdentity(
     /// </summary>
     public void ForgetTouch(Guid id) => cache.Remove($"player-touched:{id}");
 
+    /// <summary>
+    /// Whether the cookie belongs to a signed-in account (as opposed to an anonymous player).
+    /// </summary>
+    public bool IsSignedIn => Context.User.HasClaim(c => c.Type == AccountClaim);
+
+    /// <summary>
+    /// Replaces the player cookie with one for the given account.
+    /// </summary>
+    public async Task SignIn(Guid accountId, bool isAdmin)
+    {
+        List<Claim> claims = [new(ClaimTypes.NameIdentifier, accountId.ToString()), new(AccountClaim, "1")];
+        if (isAdmin)
+            claims.Add(new Claim(ClaimTypes.Role, AdminKey.Role));
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await Context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
+            new AuthenticationProperties { IsPersistent = true });
+        Context.User = new ClaimsPrincipal(identity);
+        await Touch();
+    }
+
     public Task SignOut() => Context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
     /// <summary>
-    /// Whether the request carries a valid admin key.
+    /// Whether the request comes from a signed-in admin, or carries a valid admin key.
     /// </summary>
     public bool IsAdmin =>
+        Context.User.IsInRole(AdminKey.Role) ||
         Context.Request.Headers.TryGetValue(AdminKey.HeaderName, out var provided) &&
         AdminKey.Matches(adminOptions.CurrentValue.ApiKey, provided.ToString());
 }

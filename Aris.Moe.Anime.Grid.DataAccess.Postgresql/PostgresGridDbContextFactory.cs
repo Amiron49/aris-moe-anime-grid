@@ -10,6 +10,7 @@ public class PostgresGridDbContextFactory : IDesignTimeDbContextFactory<Postgres
         var optionsBuilder = new DbContextOptionsBuilder<PostgresGridDbContext>();
         
         optionsBuilder.UseNpgsql();
+        optionsBuilder.UseIdentitySchema();
 
         return new PostgresGridDbContext(optionsBuilder.Options);
     }

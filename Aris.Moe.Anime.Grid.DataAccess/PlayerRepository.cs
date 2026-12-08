@@ -116,16 +116,83 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
         var grids = await DeleteGrids(db.AnimeGrids.Where(g => g.Owner.OwnerId == id));
+        var accounts = await DeleteAccount(id);
         var players = await db.Players.Where(p => p.Id == id).ExecuteDeleteAsync();
         await transaction.CommitAsync();
-        return grids + players > 0;
+        return grids + accounts + players > 0;
+    }
+
+    public async Task<MergeResult> Merge(Guid from, Guid into)
+    {
+        if (from == into)
+            return new MergeResult(0, 0);
+
+        var source = await GetGrids(from);
+        var target = (await GetGrids(into))
+            .GroupBy(g => g.GridDefinitionId)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var move = new List<Guid>();
+        var drop = new List<Guid>();
+        foreach (var grid in source)
+        {
+            if (!target.TryGetValue(grid.GridDefinitionId, out var existing))
+            {
+                move.Add(grid.GridId);
+                target[grid.GridDefinitionId] = grid;
+            }
+            else if (MergeRules.Replaces(grid, existing))
+            {
+                move.Add(grid.GridId);
+                drop.Add(existing.GridId);
+                target[grid.GridDefinitionId] = grid;
+            }
+            else
+            {
+                drop.Add(grid.GridId);
+            }
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await DeleteGrids(db.AnimeGrids.Where(g => drop.Contains(g.Id)));
+        if (move.Count > 0)
+            await db.AnimeGridOwners.Where(o => move.Contains(o.AnimeGridId))
+                .ExecuteUpdateAsync(o => o.SetProperty(x => x.OwnerId, into));
+
+        // The account keeps the older "player since" date.
+        var fromPlayer = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == from);
+        var intoPlayer = await db.Players.FirstOrDefaultAsync(p => p.Id == into);
+        if (fromPlayer != null && intoPlayer != null && fromPlayer.CreatedAt < intoPlayer.CreatedAt)
+        {
+            intoPlayer.CreatedAt = fromPlayer.CreatedAt;
+            await db.SaveChangesAsync();
+        }
+
+        await DeleteAccount(from);
+        await db.Players.Where(p => p.Id == from).ExecuteDeleteAsync();
+        await transaction.CommitAsync();
+        db.ChangeTracker.Clear();
+
+        return new MergeResult(move.Count, source.Count - move.Count);
+    }
+
+    public async Task SetDisplayName(Guid id, string? displayName)
+    {
+        await db.Players.Where(p => p.Id == id)
+            .ExecuteUpdateAsync(p => p.SetProperty(x => x.DisplayName, displayName));
+    }
+
+    public async Task<bool> IsDisplayNameTaken(string displayName, Guid except)
+    {
+        var lower = displayName.ToLower();
+        return await db.Players.AnyAsync(p => p.Id != except && p.DisplayName != null && p.DisplayName.ToLower() == lower);
     }
 
     public async Task<int> DeleteInactive(DateTimeOffset cutoff, CancellationToken ct = default)
     {
         // SQLite can't compare DateTimeOffset in queries, so the cutoff check runs on the loaded rows.
         var candidates = await db.Players.AsNoTracking()
-            .Where(p => !p.IsAdmin)
+            .Where(p => !p.IsAdmin && !db.Users.Any(u => u.Id == p.Id))
             .Select(p => new { p.Id, p.LastSeenAt })
             .ToListAsync(ct);
 
@@ -139,6 +206,18 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
         }
 
         return inactive.Count;
+    }
+
+    /// <summary>
+    /// Deletes the account of a player with its passkeys and external logins.
+    /// </summary>
+    private async Task<int> DeleteAccount(Guid id)
+    {
+        await db.UserPasskeys.Where(p => p.UserId == id).ExecuteDeleteAsync();
+        await db.UserLogins.Where(l => l.UserId == id).ExecuteDeleteAsync();
+        await db.UserClaims.Where(c => c.UserId == id).ExecuteDeleteAsync();
+        await db.UserTokens.Where(t => t.UserId == id).ExecuteDeleteAsync();
+        return await db.Users.Where(u => u.Id == id).ExecuteDeleteAsync();
     }
 
     /// <summary>

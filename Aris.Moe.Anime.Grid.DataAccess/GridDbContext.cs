@@ -1,10 +1,16 @@
-using Microsoft.EntityFrameworkCore;
-
 using Aris.Moe.Anime.Grid.DataAccess.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Aris.Moe.Anime.Grid.DataAccess;
 
-public abstract class GridDbContext : DbContext
+/// <summary>
+/// The game data plus the ASP.NET Identity tables for accounts. Passkeys need Identity schema version 3, which Identity
+/// reads from <c>IdentityOptions.Stores.SchemaVersion</c> in the application's services (see
+/// <see cref="IdentitySchema"/> for contexts created without them).
+/// </summary>
+public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>
 {
     protected GridDbContext(DbContextOptions options) : base(options)
     {
@@ -56,6 +62,15 @@ public abstract class GridDbContext : DbContext
 
         modelBuilder.Entity<DbPlayer>()
             .HasIndex(p => p.LastSeenAt);
+
+        modelBuilder.Entity<DbPlayer>()
+            .HasIndex(p => p.DisplayName);
+
+        modelBuilder.Entity<DbAccount>().ToTable("Accounts");
+        modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("ExternalLogins");
+        modelBuilder.Entity<IdentityUserPasskey<Guid>>().ToTable("Passkeys");
+        modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("AccountClaims");
+        modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("AccountTokens");
 
         modelBuilder.Entity<DbAnimeGridOwner>()
             .HasOne(o => o.AnimeGrid)

@@ -13,10 +13,12 @@ public class TestApp : WebApplicationFactory<Program>
 
     private readonly string _animeFile = Path.Combine(Path.GetTempPath(), $"anime-grid-test-{Guid.NewGuid()}.jsonl");
     private readonly string? _adminKey;
+    private readonly IReadOnlyDictionary<string, string> _settings;
 
-    public TestApp(string? adminKey = AdminKey)
+    public TestApp(string? adminKey = AdminKey, IReadOnlyDictionary<string, string>? settings = null)
     {
         _adminKey = adminKey;
+        _settings = settings ?? new Dictionary<string, string>();
         WriteAnimeFile(_animeFile);
     }
 
@@ -34,6 +36,8 @@ public class TestApp : WebApplicationFactory<Program>
         builder.UseSetting("DailyPuzzle:MaxMatchesPerCell", "600");
         builder.UseSetting("DailyPuzzle:ScheduleDaysAhead", "2");
         builder.UseSetting("Restrictions:MinWellKnownMatches", "0");
+        foreach (var (key, value) in _settings)
+            builder.UseSetting(key, value);
     }
 
     protected override void Dispose(bool disposing)

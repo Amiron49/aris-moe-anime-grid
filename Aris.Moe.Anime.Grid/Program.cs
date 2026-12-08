@@ -7,11 +7,13 @@ using Aris.Moe.Anime.Grid.Core.Scoring;
 using Aris.Moe.Anime.Grid.Core.Search;
 using Aris.Moe.Anime.Grid.DataAccess;
 using Aris.Moe.Anime.Grid.DataAccess.AniList;
+using Aris.Moe.Anime.Grid.DataAccess.Models;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 using Aris.Moe.Anime.Grid.DataAccess.Postgresql;
 using Aris.Moe.Anime.Grid.DataAccess.Sqlite;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -42,9 +44,24 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AdminKeyAuthenticationHandler>(
         AdminKeyAuthenticationHandler.SchemeName, null);
 
+builder.Services.AddExternalLogins(builder.Configuration);
+
+// Admins are signed-in players with IsAdmin set, or requests with the admin key.
 builder.Services.AddAuthorization(o => o.AddPolicy(AdminKey.Policy, p => p
-    .AddAuthenticationSchemes(AdminKeyAuthenticationHandler.SchemeName)
+    .AddAuthenticationSchemes(AdminKeyAuthenticationHandler.SchemeName, CookieAuthenticationDefaults.AuthenticationScheme)
     .RequireRole(AdminKey.Role)));
+
+// Accounts: ASP.NET Identity with passkeys only (no passwords), on the same IDs as players.
+builder.Services.AddIdentityCore<DbAccount>(o =>
+    {
+        o.Stores.SchemaVersion = IdentitySchema.Version;
+        o.User.RequireUniqueEmail = false;
+    })
+    .AddEntityFrameworkStores<GridDbContext>();
+builder.Services.AddOptions<IdentityPasskeyOptions>().BindConfiguration("Accounts:Passkeys");
+builder.Services.TryAddScoped<IPasskeyHandler<DbAccount>, PasskeyHandler<DbAccount>>();
+builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<AccountDtoFactory>();
 
 builder.Services.AddOptions<AdminOptions>().BindConfiguration(AdminOptions.SectionName);
 builder.Services.AddOptions<DailyPuzzleOptions>().BindConfiguration(DailyPuzzleOptions.SectionName)

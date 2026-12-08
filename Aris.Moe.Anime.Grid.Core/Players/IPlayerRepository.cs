@@ -1,7 +1,7 @@
 namespace Aris.Moe.Anime.Grid.Core.Players;
 
 /// <summary>
-/// A player. Anonymous for now: identified only by the ID in their cookie.
+/// A player, identified by the ID in their cookie. A player with an account can sign in again on another device.
 /// </summary>
 public record Player(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, bool IsAdmin, string? DisplayName);
 
@@ -43,6 +43,13 @@ public record PlayerExportEntry(int CellIndex, int AnimeId, string AnimeTitle, i
 
 public record PlayerExportGuess(int CellIndex, int AnimeId, bool IsCorrect, DateTimeOffset At);
 
+/// <summary>
+/// What happened to the grids of a player that was merged into an account.
+/// </summary>
+/// <param name="Moved">Grids now owned by the account.</param>
+/// <param name="Dropped">Grids deleted because the account already had a better grid for the same puzzle.</param>
+public record MergeResult(int Moved, int Dropped);
+
 public interface IPlayerRepository
 {
     /// <summary>
@@ -58,9 +65,25 @@ public interface IPlayerRepository
     Task<PlayerExport?> Export(Guid id);
 
     /// <summary>
-    /// Deletes the player with all their grids, entries and guesses. False if there was nothing to delete.
+    /// Deletes the player with all their grids, entries, guesses and their account. False if there was nothing to delete.
     /// </summary>
     Task<bool> Delete(Guid id);
+
+    /// <summary>
+    /// Moves the grids of <paramref name="from"/> to <paramref name="into"/> and deletes <paramref name="from"/>. Where
+    /// both have a grid for the same puzzle, the finished one is kept, or the higher score if both are finished.
+    /// </summary>
+    Task<MergeResult> Merge(Guid from, Guid into);
+
+    /// <summary>
+    /// Sets the name shown on leaderboards. Null removes it.
+    /// </summary>
+    Task SetDisplayName(Guid id, string? displayName);
+
+    /// <summary>
+    /// Whether another player already uses this display name (ignoring case).
+    /// </summary>
+    Task<bool> IsDisplayNameTaken(string displayName, Guid except);
 
     /// <summary>
     /// Deletes anonymous players (and their data) not seen since <paramref name="cutoff"/>. Returns how many.
