@@ -277,6 +277,33 @@ export function createCellDtoFromDiscriminatorValue(parseNode: ParseNode | undef
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {DiscordLinkPreviewDto}
+ */
+// @ts-ignore
+export function createDiscordLinkPreviewDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoDiscordLinkPreviewDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {DiscordLinkRequest}
+ */
+// @ts-ignore
+export function createDiscordLinkRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoDiscordLinkRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {DiscordStatusDto}
+ */
+// @ts-ignore
+export function createDiscordStatusDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoDiscordStatusDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {DisplayNameRequest}
  */
 // @ts-ignore
@@ -372,6 +399,15 @@ export function createPasskeyLoginRequestFromDiscriminatorValue(parseNode: Parse
 // @ts-ignore
 export function createPasskeyRegisterRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoPasskeyRegisterRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PlayerExportDiscord}
+ */
+// @ts-ignore
+export function createPlayerExportDiscordFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlayerExportDiscord;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -656,6 +692,43 @@ export function deserializeIntoCellDto(cellDto: Partial<CellDto> | undefined = {
 }
 /**
  * The deserialization information for the current model
+ * @param DiscordLinkPreviewDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoDiscordLinkPreviewDto(discordLinkPreviewDto: Partial<DiscordLinkPreviewDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "alreadyLinked": n => { discordLinkPreviewDto.alreadyLinked = n.getBooleanValue(); },
+        "expiresAt": n => { discordLinkPreviewDto.expiresAt = n.getDateValue(); },
+        "username": n => { discordLinkPreviewDto.username = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param DiscordLinkRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoDiscordLinkRequest(discordLinkRequest: Partial<DiscordLinkRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "token": n => { discordLinkRequest.token = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param DiscordStatusDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoDiscordStatusDto(discordStatusDto: Partial<DiscordStatusDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "autopostServers": n => { discordStatusDto.autopostServers = n.getNumberValue(); },
+        "enabled": n => { discordStatusDto.enabled = n.getBooleanValue(); },
+        "username": n => { discordStatusDto.username = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param DisplayNameRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -718,6 +791,7 @@ export function deserializeIntoGridStateDto(gridStateDto: Partial<GridStateDto> 
         "isDateRelated": n => { gridStateDto.isDateRelated = n.getBooleanValue(); },
         "isFinished": n => { gridStateDto.isFinished = n.getBooleanValue(); },
         "maxScore": n => { gridStateDto.maxScore = n.getNumberValue(); },
+        "mistakeCount": n => { gridStateDto.mistakeCount = n.getNumberValue(); },
         "nextGridAt": n => { gridStateDto.nextGridAt = n.getDateValue(); },
         "rows": n => { gridStateDto.rows = n.getCollectionOfObjectValues<RestrictionDto>(createRestrictionDtoFromDiscriminatorValue); },
         "size": n => { gridStateDto.size = n.getNumberValue(); },
@@ -827,8 +901,23 @@ export function deserializeIntoPlayer(player: Partial<Player> | undefined = {}) 
 // @ts-ignore
 export function deserializeIntoPlayerExport(playerExport: Partial<PlayerExport> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+        "discord": n => { playerExport.discord = n.getObjectValue<PlayerExportDiscord>(createPlayerExportDiscordFromDiscriminatorValue); },
         "grids": n => { playerExport.grids = n.getCollectionOfObjectValues<PlayerExportGrid>(createPlayerExportGridFromDiscriminatorValue); },
         "player": n => { playerExport.player = n.getObjectValue<Player>(createPlayerFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PlayerExportDiscord The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlayerExportDiscord(playerExportDiscord: Partial<PlayerExportDiscord> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "autopostServerIds": n => { playerExportDiscord.autopostServerIds = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "linkedAt": n => { playerExportDiscord.linkedAt = n.getDateValue(); },
+        "userId": n => { playerExportDiscord.userId = n.getStringValue(); },
+        "username": n => { playerExportDiscord.username = n.getStringValue(); },
     }
 }
 /**
@@ -1042,6 +1131,40 @@ export function deserializeIntoValidationProblemDetails_errors(validationProblem
     return {
     }
 }
+export interface DiscordLinkPreviewDto extends AdditionalDataHolder, Parsable {
+    /**
+     * This browser's player is already linked to that Discord user.
+     */
+    alreadyLinked?: boolean | null;
+    /**
+     * The expiresAt property
+     */
+    expiresAt?: Date | null;
+    /**
+     * The Discord user the link is for.
+     */
+    username?: string | null;
+}
+export interface DiscordLinkRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The token property
+     */
+    token?: string | null;
+}
+export interface DiscordStatusDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The autopostServers property
+     */
+    autopostServers?: number | null;
+    /**
+     * The enabled property
+     */
+    enabled?: boolean | null;
+    /**
+     * The linked Discord user, or null if this player has none.
+     */
+    username?: string | null;
+}
 export interface DisplayNameRequest extends AdditionalDataHolder, Parsable {
     /**
      * The displayName property
@@ -1103,7 +1226,7 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      */
     gaveUp?: boolean | null;
     /**
-     * The guessCount property
+     * Every counted guess, right or wrong.
      */
     guessCount?: number | null;
     /**
@@ -1118,6 +1241,10 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      * The maxScore property
      */
     maxScore?: number | null;
+    /**
+     * Wrong guesses: GuessCount minus the filled cells.
+     */
+    mistakeCount?: number | null;
     /**
      * The nextGridAt property
      */
@@ -1255,6 +1382,10 @@ export interface Player extends AdditionalDataHolder, Parsable {
 }
 export interface PlayerExport extends AdditionalDataHolder, Parsable {
     /**
+     * The discord property
+     */
+    discord?: PlayerExportDiscord | null;
+    /**
      * The grids property
      */
     grids?: PlayerExportGrid[] | null;
@@ -1262,6 +1393,24 @@ export interface PlayerExport extends AdditionalDataHolder, Parsable {
      * The player property
      */
     player?: Player | null;
+}
+export interface PlayerExportDiscord extends AdditionalDataHolder, Parsable {
+    /**
+     * The autopostServerIds property
+     */
+    autopostServerIds?: string[] | null;
+    /**
+     * The linkedAt property
+     */
+    linkedAt?: Date | null;
+    /**
+     * The userId property
+     */
+    userId?: string | null;
+    /**
+     * The username property
+     */
+    username?: string | null;
 }
 export interface PlayerExportEntry extends AdditionalDataHolder, Parsable {
     /**
@@ -1598,6 +1747,46 @@ export function serializeCellDto(writer: SerializationWriter, cellDto: Partial<C
 }
 /**
  * Serializes information the current object
+ * @param DiscordLinkPreviewDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeDiscordLinkPreviewDto(writer: SerializationWriter, discordLinkPreviewDto: Partial<DiscordLinkPreviewDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!discordLinkPreviewDto || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("alreadyLinked", discordLinkPreviewDto.alreadyLinked);
+    writer.writeDateValue("expiresAt", discordLinkPreviewDto.expiresAt);
+    writer.writeStringValue("username", discordLinkPreviewDto.username);
+    writer.writeAdditionalData(discordLinkPreviewDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param DiscordLinkRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeDiscordLinkRequest(writer: SerializationWriter, discordLinkRequest: Partial<DiscordLinkRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!discordLinkRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("token", discordLinkRequest.token);
+    writer.writeAdditionalData(discordLinkRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param DiscordStatusDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeDiscordStatusDto(writer: SerializationWriter, discordStatusDto: Partial<DiscordStatusDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!discordStatusDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("autopostServers", discordStatusDto.autopostServers);
+    writer.writeBooleanValue("enabled", discordStatusDto.enabled);
+    writer.writeStringValue("username", discordStatusDto.username);
+    writer.writeAdditionalData(discordStatusDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param DisplayNameRequest The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -1665,6 +1854,7 @@ export function serializeGridStateDto(writer: SerializationWriter, gridStateDto:
     writer.writeBooleanValue("isDateRelated", gridStateDto.isDateRelated);
     writer.writeBooleanValue("isFinished", gridStateDto.isFinished);
     writer.writeNumberValue("maxScore", gridStateDto.maxScore);
+    writer.writeNumberValue("mistakeCount", gridStateDto.mistakeCount);
     writer.writeDateValue("nextGridAt", gridStateDto.nextGridAt);
     writer.writeCollectionOfObjectValues<RestrictionDto>("rows", gridStateDto.rows, serializeRestrictionDto);
     writer.writeNumberValue("size", gridStateDto.size);
@@ -1782,9 +1972,25 @@ export function serializePlayer(writer: SerializationWriter, player: Partial<Pla
 // @ts-ignore
 export function serializePlayerExport(writer: SerializationWriter, playerExport: Partial<PlayerExport> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!playerExport || isSerializingDerivedType) { return; }
+    writer.writeObjectValue<PlayerExportDiscord>("discord", playerExport.discord, serializePlayerExportDiscord);
     writer.writeCollectionOfObjectValues<PlayerExportGrid>("grids", playerExport.grids, serializePlayerExportGrid);
     writer.writeObjectValue<Player>("player", playerExport.player, serializePlayer);
     writer.writeAdditionalData(playerExport.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PlayerExportDiscord The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlayerExportDiscord(writer: SerializationWriter, playerExportDiscord: Partial<PlayerExportDiscord> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!playerExportDiscord || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfPrimitiveValues<string>("autopostServerIds", playerExportDiscord.autopostServerIds);
+    writer.writeDateValue("linkedAt", playerExportDiscord.linkedAt);
+    writer.writeStringValue("userId", playerExportDiscord.userId);
+    writer.writeStringValue("username", playerExportDiscord.username);
+    writer.writeAdditionalData(playerExportDiscord.additionalData);
 }
 /**
  * Serializes information the current object

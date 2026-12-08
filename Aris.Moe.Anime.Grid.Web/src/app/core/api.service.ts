@@ -5,6 +5,8 @@ import { AnimeGridClient, createAnimeGridClient } from '../api/animeGridClient';
 import {
   AccountDto,
   AnimeSearchResultDto,
+  DiscordLinkPreviewDto,
+  DiscordStatusDto,
   ArchiveDto,
   LeaderboardDto,
   LeaderboardPeriod,
@@ -108,6 +110,30 @@ export class ApiService {
     });
     if (!board) throw new Error('The server sent no leaderboard.');
     return board;
+  }
+
+  async discordLinkPreview(token: string): Promise<DiscordLinkPreviewDto> {
+    const preview = await this.client.discord.link.get({ queryParameters: { token } });
+    if (!preview) throw new Error('The server sent no link.');
+    return preview;
+  }
+
+  async linkDiscord(token: string): Promise<DiscordStatusDto> {
+    const status = await this.client.discord.link.post({ token });
+    if (!status) throw new Error('The server sent no answer.');
+    return status;
+  }
+
+  async discordStatus(): Promise<DiscordStatusDto> {
+    const status = await this.client.discord.me.get();
+    if (!status) throw new Error('The server sent no answer.');
+    return status;
+  }
+
+  async unlinkDiscord(): Promise<DiscordStatusDto> {
+    const status = await this.client.discord.me.delete();
+    if (!status) throw new Error('The server sent no answer.');
+    return status;
   }
 
   /** Deletes the player and all their data; the server also removes the cookie. */

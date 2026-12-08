@@ -20,6 +20,11 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
       <li><strong>Your player record:</strong> the random ID, when you first and last visited.</li>
       <li><strong>Your grids:</strong> which puzzles you opened, the anime you placed, your scores and when you finished.</li>
       <li><strong>Your guesses</strong>, right and wrong, with the time of each.</li>
+      <li>
+        <strong>If you link Discord:</strong> your Discord user ID and username, and which servers you asked the bot to
+        post your results in. Results the bot posts are Discord messages; deleting your data here unlinks Discord but
+        doesn't remove messages already posted, so delete those in Discord.
+      </li>
     </ul>
     <p>No name, email address, IP address log or device fingerprint is stored with your player record.</p>
 
@@ -31,7 +36,7 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
 
     <h3>Who sees it</h3>
     <p>
-      Only the site itself. Anime data comes from anime-offline-database and AniList; the site asks AniList about
+      Only the site itself, and the Discord servers you post results in. Anime data comes from anime-offline-database and AniList; the site asks AniList about
       anime, never about you.
     </p>
 

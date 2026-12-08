@@ -4,6 +4,7 @@ import { DateOnly } from '@microsoft/kiota-abstractions';
 import { AccountPage } from './account/account-page';
 import { ApiService } from './core/api.service';
 import { fromBase64Url, toBase64Url } from './core/passkeys';
+import { DiscordLinkPage } from './discord/discord-link-page';
 import { LeaderboardPage } from './leaderboard/leaderboard-page';
 
 const day = (d: number) => new DateOnly({ year: 2026, month: 12, day: d });
@@ -64,6 +65,77 @@ describe('AccountPage', () => {
 
     expect(logout).toHaveBeenCalled();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('playing anonymously');
+  });
+});
+
+describe('AccountPage Discord section', () => {
+  it('shows the linked Discord user and unlinks it', async () => {
+    const account = vi.fn().mockResolvedValue(anonymous);
+    const discordStatus = vi.fn().mockResolvedValue({ enabled: true, username: 'aris', autopostServers: 2 });
+    const unlinkDiscord = vi.fn().mockResolvedValue({ enabled: true, username: null, autopostServers: 0 });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { account, discordStatus, unlinkDiscord } }],
+    });
+    const fixture = TestBed.createComponent(AccountPage);
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent?.replace(/\s+/g, ' ')).toContain('aris autoposts in 2 servers');
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Unlink')!.click();
+    await fixture.whenStable();
+
+    expect(unlinkDiscord).toHaveBeenCalled();
+    expect(el.textContent).toContain('Discord unlinked.');
+    expect(el.textContent).toContain('Not linked.');
+  });
+
+  it('hides the section when the bot is off', async () => {
+    const account = vi.fn().mockResolvedValue(anonymous);
+    const discordStatus = vi.fn().mockResolvedValue({ enabled: false, username: null, autopostServers: 0 });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { account, discordStatus } }],
+    });
+    const fixture = TestBed.createComponent(AccountPage);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Discord');
+  });
+});
+
+describe('DiscordLinkPage', () => {
+  it('shows who the link is for and links on confirm', async () => {
+    const discordLinkPreview = vi.fn().mockResolvedValue({ username: 'aris', alreadyLinked: false });
+    const linkDiscord = vi.fn().mockResolvedValue({ enabled: true, username: 'aris', autopostServers: 0 });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { discordLinkPreview, linkDiscord } }],
+    });
+    const fixture = TestBed.createComponent(DiscordLinkPage);
+    fixture.componentRef.setInput('token', 'abc');
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(discordLinkPreview).toHaveBeenCalledWith('abc');
+    const button = el.querySelector('button')!;
+    expect(button.textContent?.trim()).toBe('Link aris');
+    button.click();
+    await fixture.whenStable();
+
+    expect(linkDiscord).toHaveBeenCalledWith('abc');
+    expect(el.querySelector('[role=status]')?.textContent).toContain('Linked to aris.');
+  });
+
+  it('explains an expired link', async () => {
+    const discordLinkPreview = vi.fn().mockRejectedValue({ responseStatusCode: 400, detail: 'Run /animegrid link again.' });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { discordLinkPreview } }],
+    });
+    const fixture = TestBed.createComponent(DiscordLinkPage);
+    fixture.componentRef.setInput('token', 'old');
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[role=alert]')?.textContent).toContain("This link has expired or isn't valid.");
+    expect(el.textContent).toContain('/animegrid link');
   });
 });
 

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { DiscordStatusDto } from '../api/models';
 import { AccountStore } from '../core/account.store';
 import { ApiService, errorMessage, externalLoginUrl } from '../core/api.service';
 import { createPasskey, passkeysSupported, signInWithPasskey } from '../core/passkeys';
@@ -109,6 +110,34 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
           </section>
         }
       }
+
+      @if (discord()?.enabled) {
+        <section>
+          <h3>Discord</h3>
+          @if (discord()!.username; as username) {
+            <ul class="items">
+              <li>
+                <span>
+                  {{ username }}
+                  <span class="note">
+                    @switch (discord()!.autopostServers ?? 0) {
+                      @case (0) { posts only when you ask }
+                      @case (1) { autoposts in 1 server }
+                      @default { autoposts in {{ discord()!.autopostServers }} servers }
+                    }
+                  </span>
+                </span>
+                <button type="button" (click)="unlinkDiscord()" [disabled]="busy()">Unlink</button>
+              </li>
+            </ul>
+          } @else {
+            <p class="note">
+              Not linked. Run <code>/animegrid link</code> in a Discord server that has the Anime Grid bot, then open
+              the link it gives you on this device.
+            </p>
+          }
+        </section>
+      }
     } @else if (loadError()) {
       <p role="alert">{{ loadError() }}</p>
     } @else {
@@ -146,12 +175,15 @@ export class AccountPage implements OnInit {
   readonly message = signal<string | null>(null);
   readonly problem = signal<string | null>(null);
   readonly loadError = signal<string | null>(null);
+  readonly discord = signal<DiscordStatusDto | null>(null);
   readonly supported = passkeysSupported();
   nameInput = '';
 
   async ngOnInit(): Promise<void> {
     if (this.error()) this.problem.set(this.error()!);
     if (this.signedIn()) this.message.set(signedInMessage(this.label(this.signedIn()!), Number(this.merged() ?? 0)));
+
+    void this.loadDiscord();
 
     const account = await this.store.refresh();
     if (!account) this.loadError.set('Could not reach the server.');
@@ -185,6 +217,7 @@ export class AccountPage implements OnInit {
       const result = await signInWithPasskey();
       this.store.set(result.account);
       this.nameInput = result.account?.displayName ?? '';
+      await this.loadDiscord();
       this.message.set(signedInMessage('your passkey', result.mergedGrids ?? 0));
     });
   }
@@ -211,13 +244,30 @@ export class AccountPage implements OnInit {
     });
   }
 
+  unlinkDiscord(): Promise<void> {
+    return this.run(async () => {
+      this.discord.set(await this.api.unlinkDiscord());
+      this.message.set('Discord unlinked.');
+    });
+  }
+
   signOut(): Promise<void> {
     return this.run(async () => {
       await this.api.logout();
       await this.store.refresh();
       this.nameInput = '';
+      await this.loadDiscord();
       this.message.set('Signed out. You are now playing anonymously on this device.');
     });
+  }
+
+  /** Discord is optional: if it is off or can't be reached, the section just doesn't show. */
+  private async loadDiscord(): Promise<void> {
+    try {
+      this.discord.set(await this.api.discordStatus());
+    } catch {
+      this.discord.set(null);
+    }
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

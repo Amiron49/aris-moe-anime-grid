@@ -17,6 +17,7 @@ function grid(size: number, tiers: (RarityTier | null)[], extra: Partial<GridSta
     columns: [],
     rows: [],
     guessCount: 11,
+    mistakeCount: 2,
     isFinished: true,
     gaveUp: false,
     totalScore: 412,
@@ -32,7 +33,7 @@ describe('buildShareText', () => {
     );
 
     expect(text).toBe(
-      ['Anime Grid 2026-12-08', '🟥🟩🟨', '🟩💎🟩', '🟨🟨🟩', 'Score 412 · 11 guesses', 'https://anime-grid.aris.moe'].join(
+      ['Anime Grid 2026-12-08', '🟥🟩🟨', '🟩💎🟩', '🟨🟨🟩', 'Score 412 · 2 mistakes · 11 guesses', 'https://anime-grid.aris.moe'].join(
         '\n',
       ),
     );
@@ -40,12 +41,12 @@ describe('buildShareText', () => {
 
   it('marks empty cells and notes when the player gave up', () => {
     const text = buildShareText(
-      grid(3, [null, 'Common', 'Uncommon', 'Common', null, null, null, null, 'Rare'], { gaveUp: true, guessCount: 1 }),
+      grid(3, [null, 'Common', 'Uncommon', 'Common', null, null, null, null, 'Rare'], { gaveUp: true, guessCount: 1, mistakeCount: 1 }),
     );
 
     const lines = text.split('\n');
     expect(lines.slice(1, 4)).toEqual(['⬜🟩🟨', '🟩⬜⬜', '⬜⬜🟥']);
-    expect(lines[4]).toBe('Score 412 · 1 guess (gave up)');
+    expect(lines[4]).toBe('Score 412 · 1 mistake · 1 guess (gave up)');
   });
 
   it('handles 4x4 grids and cells sent out of order', () => {

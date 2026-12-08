@@ -24,6 +24,11 @@ export const routes: Routes = [
     title: 'Account · Anime Grid',
   },
   {
+    path: 'link/discord',
+    loadComponent: () => import('./discord/discord-link-page').then((m) => m.DiscordLinkPage),
+    title: 'Link Discord · Anime Grid',
+  },
+  {
     path: 'privacy',
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
     title: 'Privacy · Anime Grid',

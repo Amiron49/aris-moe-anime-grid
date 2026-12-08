@@ -4,7 +4,7 @@ import { animeOf, emojiFor } from './tiers';
 export const siteUrl = 'https://anime-grid.aris.moe';
 
 /**
- * A spoiler-free summary of a finished grid: the date, one emoji row per grid row, score and guesses.
+ * A spoiler-free summary of a finished grid: the date, one emoji row per grid row, score, mistakes and guesses.
  */
 export function buildShareText(grid: GridStateDto): string {
   const size = grid.size ?? 0;
@@ -20,7 +20,10 @@ export function buildShareText(grid: GridStateDto): string {
   }
 
   const guesses = grid.guessCount ?? 0;
-  let summary = `Score ${grid.totalScore ?? 0} · ${guesses} ${guesses === 1 ? 'guess' : 'guesses'}`;
+  const mistakes = grid.mistakeCount ?? 0;
+  let summary =
+    `Score ${grid.totalScore ?? 0} · ${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}` +
+    ` · ${guesses} ${guesses === 1 ? 'guess' : 'guesses'}`;
   if (grid.gaveUp) summary += ' (gave up)';
 
   return [`Anime Grid ${grid.date?.toString() ?? ''}`, ...rows, summary, siteUrl].join('\n');

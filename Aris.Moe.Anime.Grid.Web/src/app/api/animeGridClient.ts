@@ -10,6 +10,8 @@ import { AuthRequestBuilderNavigationMetadata, type AuthRequestBuilder } from '.
 // @ts-ignore
 import { DailyAnimeGridRequestBuilderNavigationMetadata, DailyAnimeGridRequestBuilderRequestsMetadata, type DailyAnimeGridRequestBuilder } from './dailyAnimeGrid/index.js';
 // @ts-ignore
+import { DiscordRequestBuilderNavigationMetadata, type DiscordRequestBuilder } from './discord/index.js';
+// @ts-ignore
 import { GridDefinitionRequestBuilderNavigationMetadata, type GridDefinitionRequestBuilder } from './gridDefinition/index.js';
 // @ts-ignore
 import { PlayersRequestBuilderNavigationMetadata, type PlayersRequestBuilder } from './players/index.js';
@@ -44,6 +46,10 @@ export interface AnimeGridClient extends BaseRequestBuilder<AnimeGridClient> {
      * The DailyAnimeGrid property
      */
     get dailyAnimeGrid(): DailyAnimeGridRequestBuilder;
+    /**
+     * The discord property
+     */
+    get discord(): DiscordRequestBuilder;
     /**
      * The GridDefinition property
      */
@@ -104,6 +110,9 @@ export const AnimeGridClientNavigationMetadata: Record<Exclude<keyof AnimeGridCl
     dailyAnimeGrid: {
         requestsMetadata: DailyAnimeGridRequestBuilderRequestsMetadata,
         navigationMetadata: DailyAnimeGridRequestBuilderNavigationMetadata,
+    },
+    discord: {
+        navigationMetadata: DiscordRequestBuilderNavigationMetadata,
     },
     gridDefinition: {
         navigationMetadata: GridDefinitionRequestBuilderNavigationMetadata,
