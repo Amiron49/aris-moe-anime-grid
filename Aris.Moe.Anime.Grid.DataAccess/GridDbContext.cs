@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 using Aris.Moe.Anime.Grid.DataAccess.Models;
 
@@ -16,6 +16,7 @@ public abstract class GridDbContext : DbContext
     public DbSet<DbAnimeGrid> AnimeGrids { get; set; } = null!;
     public DbSet<DbAnimeGridEntry> AnimeGridEntries { get; set; } = null!;
     public DbSet<DbAnimeGridOwner> AnimeGridOwners { get; set; } = null!;
+    public DbSet<DbGuess> Guesses { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,6 +33,25 @@ public abstract class GridDbContext : DbContext
             .WithMany()
             .HasForeignKey(e => e.AnimeInfoId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DbGuess>()
+            .HasOne(g => g.AnimeGrid)
+            .WithMany(g => g.Guesses)
+            .HasForeignKey(g => g.AnimeGridId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<DbGuess>()
+            .HasIndex(g => g.AnimeGridId);
+
+        modelBuilder.Entity<DbDailyChallenge>()
+            .HasIndex(c => c.GridDefinitionId)
+            .IsUnique();
+
+        modelBuilder.Entity<DbAnimeGrid>()
+            .HasIndex(g => g.GridDefinitionId);
+
+        modelBuilder.Entity<DbAnimeGridOwner>()
+            .HasIndex(o => o.OwnerId);
 
         modelBuilder.Entity<DbAnimeGridOwner>()
             .HasOne(o => o.AnimeGrid)

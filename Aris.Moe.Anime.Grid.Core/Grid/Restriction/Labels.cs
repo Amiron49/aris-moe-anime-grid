@@ -39,11 +39,29 @@ public static class Labels
         if (string.IsNullOrWhiteSpace(value))
             return value;
 
-        if (KnownNames.TryGetValue(value.Trim(), out var known))
+        var trimmed = StripCompanySuffix(value.Trim());
+        if (KnownNames.TryGetValue(trimmed, out var known))
             return known;
 
-        var words = value.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        // Names that already have capitals are kept as they are.
+        if (trimmed.Any(char.IsUpper))
+            return trimmed;
+
+        var words = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Select(w => KnownNames.TryGetValue(w, out var k) ? k : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(w));
         return string.Join(' ', words);
+    }
+
+    private static readonly string[] CompanySuffixes = [" co., ltd.", " co.,ltd.", " co. ltd.", ", inc.", " inc.", " ltd.", " corporation"];
+
+    private static string StripCompanySuffix(string value)
+    {
+        foreach (var suffix in CompanySuffixes)
+        {
+            if (value.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && value.Length > suffix.Length)
+                return value[..^suffix.Length].TrimEnd(',', ' ');
+        }
+
+        return value;
     }
 }

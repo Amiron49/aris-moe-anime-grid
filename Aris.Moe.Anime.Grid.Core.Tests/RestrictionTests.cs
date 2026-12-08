@@ -105,6 +105,8 @@ public class RestrictionTests
         await Assert.That(new Studio("bones").Explain()).IsEqualTo("Studio: Bones");
         await Assert.That(new Studio("mappa").Explain()).IsEqualTo("Studio: MAPPA");
         await Assert.That(new Studio("mappa").Describe()).IsEqualTo("Animated by MAPPA.");
+        await Assert.That(new Studio("tms entertainment co., ltd.").Explain()).IsEqualTo("Studio: TMS Entertainment");
+        await Assert.That(new Studio("Studio Ghibli").Explain()).IsEqualTo("Studio: Studio Ghibli");
         await Assert.That(new ReleaseDecade(2010).Explain()).IsEqualTo("Released in the 2010s");
         await Assert.That(new ReleaseDecade(2010).Describe()).IsEqualTo("First aired between 2010 and 2019.");
     }
@@ -205,6 +207,20 @@ public class RestrictionTests
             await Assert.That(deserialized.Explain()).IsEqualTo(restriction.Explain());
             await Assert.That(deserialized.Identity).IsEqualTo(restriction.Identity);
         }
+    }
+
+    [Test]
+    public async Task EnumRestrictions_SerializeByName_AndReadLegacyNumbers()
+    {
+        var services = new ServiceCollection();
+        services.AddAnimeRestrictionSerializers();
+        var serializer = services.BuildServiceProvider().GetRequiredService<AnimeRestrictionSerializer>();
+
+        var json = serializer.Serialize(new Format(Anime.Format.Movie));
+        await Assert.That(json["value"]!.GetValue<string>()).IsEqualTo("Movie");
+
+        var legacy = serializer.Deserialize(JsonNode.Parse("""{"type":"BasedOn","value":1}""")!.AsObject());
+        await Assert.That(((BasedOn)legacy).Config).IsEqualTo(SourceMaterial.Manga);
     }
 
     [Test]
