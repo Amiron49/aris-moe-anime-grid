@@ -10,7 +10,16 @@
         <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+        <!-- Small servers: one GC heap instead of one per core, no background GC thread with its own allocations,
+             and compacting sooner when fragmentation grows (ConserveMemory below). docs/deploy.md has the numbers.
+             DOTNET_gcServer, DOTNET_gcConcurrent and DOTNET_GCConserveMemory override these at run time. -->
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     </PropertyGroup>
+
+    <ItemGroup>
+        <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
