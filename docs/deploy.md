@@ -71,9 +71,9 @@ gets and renews the Let's Encrypt certificate by itself, and `Caddyfile` sends `
    `compose.yaml` and `Caddyfile` into the folder and starts everything. Caddy fetches the certificate on the first
    request.
 
-`compose.yaml` runs the published image `ghcr.io/amiron49/aris-moe-anime-grid:latest` (`APP_IMAGE` in `.env` picks
-another tag, for example `sha-1a2b3c4` to roll back). To build on the server instead, clone the repository and run
-`docker compose up -d --build` in `deploy/`.
+`compose.yaml` runs the image named by `APP_IMAGE` in `.env`, `ghcr.io/amiron49/aris-moe-anime-grid:latest` if it is
+missing. Each deployment pins it to the version it deploys (see [Releases and versions](#releases-and-versions)). To
+build on the server instead, clone the repository and run `docker compose up -d --build` in `deploy/`.
 
 The app has no published port; only Caddy reaches it, over a private network with the fixed subnet
 `172.30.0.0/24`. The app trusts `X-Forwarded-For` from that subnet only, so rate limits see each visitor's
@@ -86,10 +86,35 @@ The `compose.yaml` in the repository root is for trying the image locally on por
 `.github/workflows/deploy.yml` runs on every push to `dev` (and by hand from the Actions tab):
 
 1. **test**: the .NET and frontend tests. Nothing ships if they fail.
-2. **image**: builds the Docker image and pushes it to GitHub's container registry as
-   `ghcr.io/amiron49/aris-moe-anime-grid`, tagged `latest` and `sha-<commit>`.
-3. **deploy**: copies `deploy/compose.yaml` and `deploy/Caddyfile` to the server over SSH, then runs
-   `docker compose pull` and `docker compose up -d` there. Only one deployment runs at a time.
+2. **image**: picks the next version, builds the Docker image and pushes it to GitHub's container registry as
+   `ghcr.io/amiron49/aris-moe-anime-grid`, tagged with the version, `latest` and `sha-<commit>`. Then it tags the
+   commit `v<version>` and creates a GitHub Release with notes generated from the commits and pull requests.
+3. **deploy**: copies `deploy/compose.yaml` and `deploy/Caddyfile` to the server over SSH, sets
+   `APP_IMAGE=ghcr.io/amiron49/aris-moe-anime-grid:<version>` in the server's `.env`, then runs `docker compose pull`
+   and `docker compose up -d` there. Only one deployment runs at a time.
+
+### Releases and versions
+
+Versions are the UTC date plus a counter for the day: `2026.12.08.1`, then `2026.12.08.2` for the next deployment that
+day, and `2026.12.09.1` the day after. The counter comes from the existing `v2026.12.08.*` git tags. The version is
+built into the app (`InformationalVersion`, via the `APP_VERSION` build argument) and shown in the site's footer, on
+the admin overview and at `/meta/version`. Local builds say `dev`.
+
+The server always runs a specific version, never "whatever `latest` is right now", so a restart or a manual
+`docker compose up -d` on the server keeps the version that was deployed.
+
+### Rolling back
+
+Actions tab, **Deploy**, **Run workflow**, enter the version to go back to (for example `2026.12.08.1`, without the
+`v`) and run it. That skips the tests and the build, pins the server to that image and restarts the app. Releases on
+GitHub list the versions and what changed in each. To go forward again, run it with the newer version, or with an
+empty version to build and release `dev` as it is now.
+
+Rolling back only changes the app, not the database. A version that is older than a database migration may not start
+against the newer schema (see `docs/migrations.md`); restore from the Litestream backup as well in that case.
+
+Without GitHub, on the server: set `APP_IMAGE=ghcr.io/amiron49/aris-moe-anime-grid:<version>` in `.env` and run
+`docker compose pull app && docker compose up -d` (after `docker login ghcr.io` with a token that may read packages).
 
 ### One-time server setup
 

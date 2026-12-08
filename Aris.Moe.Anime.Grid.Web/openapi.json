@@ -1566,6 +1566,26 @@
           }
         }
       }
+    },
+    "/meta/version": {
+      "get": {
+        "tags": [
+          "Version"
+        ],
+        "summary": "The running release, like 2026.12.08.1 (\"dev\" for local builds).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3295,6 +3315,18 @@
             }
           }
         }
+      },
+      "VersionDto": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The running release, like 2026.12.08.1, or \"dev\" for local builds."
+          }
+        }
       }
     }
   },
@@ -3337,6 +3369,9 @@
     },
     {
       "name": "SharedResult"
+    },
+    {
+      "name": "Version"
     }
   ]
 }

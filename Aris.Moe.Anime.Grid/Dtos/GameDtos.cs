@@ -90,3 +90,6 @@ public record SharedResultDto(
     bool IsMine,
     bool CanPlay,
     bool IsToday);
+
+/// <param name="Version">The running release, like 2026.12.08.1, or "dev" for local builds.</param>
+public record VersionDto(string Version);

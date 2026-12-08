@@ -31,6 +31,10 @@
     "target": "http://localhost:5030",
     "secure": false
   },
+  "/meta/": {
+    "target": "http://localhost:5030",
+    "secure": false
+  },
   "/shared/": {
     "target": "http://localhost:5030",
     "secure": false

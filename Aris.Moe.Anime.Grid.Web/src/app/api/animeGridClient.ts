@@ -14,6 +14,8 @@ import { DiscordRequestBuilderNavigationMetadata, type DiscordRequestBuilder } f
 // @ts-ignore
 import { GridDefinitionRequestBuilderNavigationMetadata, type GridDefinitionRequestBuilder } from './gridDefinition/index.js';
 // @ts-ignore
+import { MetaRequestBuilderNavigationMetadata, type MetaRequestBuilder } from './meta/index.js';
+// @ts-ignore
 import { PlayersRequestBuilderNavigationMetadata, type PlayersRequestBuilder } from './players/index.js';
 // @ts-ignore
 import { SharedRequestBuilderNavigationMetadata, type SharedRequestBuilder } from './shared/index.js';
@@ -56,6 +58,10 @@ export interface AnimeGridClient extends BaseRequestBuilder<AnimeGridClient> {
      * The GridDefinition property
      */
     get gridDefinition(): GridDefinitionRequestBuilder;
+    /**
+     * The meta property
+     */
+    get meta(): MetaRequestBuilder;
     /**
      * The players property
      */
@@ -122,6 +128,9 @@ export const AnimeGridClientNavigationMetadata: Record<Exclude<keyof AnimeGridCl
     },
     gridDefinition: {
         navigationMetadata: GridDefinitionRequestBuilderNavigationMetadata,
+    },
+    meta: {
+        navigationMetadata: MetaRequestBuilderNavigationMetadata,
     },
     players: {
         navigationMetadata: PlayersRequestBuilderNavigationMetadata,

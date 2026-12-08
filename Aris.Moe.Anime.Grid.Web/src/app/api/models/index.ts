@@ -867,6 +867,15 @@ export function createValidationProblemDetailsFromDiscriminatorValue(parseNode: 
     return deserializeIntoValidationProblemDetails;
 }
 /**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {VersionDto}
+ */
+// @ts-ignore
+export function createVersionDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoVersionDto;
+}
+/**
  * The deserialization information for the current model
  * @param AccountDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
@@ -1622,6 +1631,17 @@ export function deserializeIntoValidationProblemDetails(validationProblemDetails
 // @ts-ignore
 export function deserializeIntoValidationProblemDetails_errors(validationProblemDetails_errors: Partial<ValidationProblemDetails_errors> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param VersionDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoVersionDto(versionDto: Partial<VersionDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "version": n => { versionDto.version = n.getStringValue(); },
     }
 }
 export interface DiscordLinkPreviewDto extends AdditionalDataHolder, Parsable {
@@ -2955,6 +2975,18 @@ export function serializeValidationProblemDetails_errors(writer: SerializationWr
     if (!validationProblemDetails_errors || isSerializingDerivedType) { return; }
     writer.writeAdditionalData(validationProblemDetails_errors.additionalData);
 }
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param VersionDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeVersionDto(writer: SerializationWriter, versionDto: Partial<VersionDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!versionDto || isSerializingDerivedType) { return; }
+    writer.writeStringValue("version", versionDto.version);
+    writer.writeAdditionalData(versionDto.additionalData);
+}
 export interface SetCellRequest extends AdditionalDataHolder, Parsable {
     /**
      * The animeId property
@@ -2988,7 +3020,7 @@ export interface SetCellResponse extends AdditionalDataHolder, Parsable {
     success?: boolean | null;
 }
 /**
- * One cell of a shared result. Anime is only filled in for a viewer who finished that day's gridthemselves (or played this one).
+ * One cell of a shared result. Anime is only filled in for a viewer who finished that day's grid themselves (or played this one).
  */
 export interface SharedCellDto extends AdditionalDataHolder, Parsable {
     /**
@@ -3153,6 +3185,12 @@ export interface ValidationProblemDetails extends AdditionalDataHolder, ApiError
     type?: string | null;
 }
 export interface ValidationProblemDetails_errors extends AdditionalDataHolder, Parsable {
+}
+export interface VersionDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The running release, like 2026.12.08.1, or "dev" for local builds.
+     */
+    version?: string | null;
 }
 export const AdminPlayerFilterObject = {
     Accounts: "Accounts",

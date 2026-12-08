@@ -1,5 +1,7 @@
-# On every push to dev: test, build the Docker image, publish it to GitHub's container registry and roll it out on the
-# server over SSH. See "Automatic deployment" in docs/deploy.md for the secrets and the one-time server setup.
+# On every push to dev: test, build the Docker image, publish it to GitHub's container registry as a release with a
+# calendar version (2026.12.08.1, .2, ... per UTC day) and roll that version out on the server over SSH.
+# Run it by hand with a version to roll back (or forward) to an earlier release without building anything.
+# See "Automatic deployment" and "Rolling back" in docs/deploy.md.
 name: Deploy
 
 on:
@@ -16,6 +18,11 @@ on:
       - '**/*.DotSettings.user'
       - 'deploy/.env.example'
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Deploy this released version (like 2026.12.08.1) instead of building a new one. Empty: build and release.'
+        required: false
+        default: ''
 
 # One deployment at a time; a newer push waits instead of racing the running one.
 concurrency:
@@ -27,6 +34,7 @@ env:
 
 jobs:
   test:
+    if: ${{ !inputs.version }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -56,10 +64,21 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # Tags and releases.
+      contents: write
       packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # YYYY.MM.DD.N in UTC; N counts the day's releases from 1. Deploys run one at a time, so two can't pick the same N.
+      - id: version
+        run: |
+          day=$(date -u +%Y.%m.%d)
+          last=$(git tag --list "v$day.*" | sed "s/^v$day\.//" | sort -n | tail -1)
+          echo "version=$day.$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -73,6 +92,7 @@ jobs:
           images: ${{ env.IMAGE }}
           tags: |
             type=raw,value=latest
+            type=raw,value=${{ steps.version.outputs.version }}
             type=sha,format=short
       - uses: docker/build-push-action@v6
         with:
@@ -81,11 +101,20 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: APP_VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # Tags the commit and lists what changed since the previous release.
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
 
   deploy:
     needs: image
+    # Also runs when the build was skipped because a version to deploy was given.
+    if: ${{ !cancelled() && (needs.image.result == 'success' || inputs.version) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -94,8 +123,15 @@ jobs:
       TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
       # Folder on the server that holds .env; relative paths are inside the deploy user's home.
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'anime-grid' }}
+      VERSION: ${{ inputs.version || needs.image.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+      - name: Check the version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+$ ]]; then
+            echo "::error::'$VERSION' is not a version like 2026.12.08.1"
+            exit 1
+          fi
       - name: SSH key
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -115,6 +151,12 @@ jobs:
           if [ -n "$ENV_FILE" ]; then
             printf '%s\n' "$ENV_FILE" | ssh "$TARGET" "umask 077 && cat > '$DEPLOY_PATH/.env'"
           fi
+      # Pins the app to this version in .env, so a later `docker compose up` on the server keeps it instead of `latest`.
+      - name: Pin the version
+        run: |
+          image="${IMAGE,,}:$VERSION"
+          echo "Deploying $image"
+          ssh "$TARGET" "cd '$DEPLOY_PATH' && touch .env && sed -i '/^APP_IMAGE=/d' .env && echo 'APP_IMAGE=$image' >> .env"
       # The job's own token may read the package; it expires when the job ends, so the server needs no lasting secret.
       - name: Pull and restart
         env:

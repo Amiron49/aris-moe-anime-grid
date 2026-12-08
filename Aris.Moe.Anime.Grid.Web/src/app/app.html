@@ -26,5 +26,8 @@
   <a routerLink="/privacy">Privacy</a>
   <a routerLink="/terms">Terms</a>
   <a href="https://github.com/Amiron49/aris-moe-anime-grid" rel="noopener">GitHub</a>
+  @if (version(); as version) {
+    <span class="version">v{{ version }}</span>
+  }
   <app-theme-switch />
 </footer>
