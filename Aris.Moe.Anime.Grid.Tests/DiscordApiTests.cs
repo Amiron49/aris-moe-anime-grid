@@ -418,6 +418,30 @@ public class DiscordApiTests
     }
 
     [Test]
+    public async Task Link_HeldByAnotherAccount_IsRefused()
+    {
+        await using var bot = new Bot();
+        var phone = bot.App.CreateClient();
+        phone.DefaultRequestHeaders.Add("Origin", "http://localhost");
+        var options = await phone.PostAsJsonAsync("/auth/passkey/creation-options", new PasskeyCreationRequest("Mir"), Json);
+        await phone.PostAsJsonAsync("/auth/passkey/register",
+            new PasskeyRegisterRequest(new FakeAuthenticator().Create(await options.Content.ReadAsStringAsync()), "Mir"), Json);
+        await bot.Link(phone);
+
+        // Another browser, anonymous or signed in elsewhere, can't take the link away from the account.
+        var laptop = bot.App.CreateClient();
+        var (_, reply) = await bot.Command("link");
+        var url = reply["data"]!["components"]![0]!["components"]![0]!["url"]!.GetValue<string>();
+        var token = Uri.UnescapeDataString(url[(url.IndexOf("token=", StringComparison.Ordinal) + 6)..]);
+        var response = await laptop.PostAsJsonAsync("/discord/link", new DiscordLinkRequest(token), Json);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(await response.Content.ReadAsStringAsync()).Contains("already linked to another account");
+        await Assert.That((await phone.GetFromJsonAsync<DiscordStatusDto>("/discord/me", Json))!.Username).IsEqualTo("Mir");
+        await Assert.That((await laptop.GetFromJsonAsync<DiscordStatusDto>("/discord/me", Json))!.Username).IsNull();
+    }
+
+    [Test]
     public async Task SigningInToAnAccount_KeepsTheDiscordLink()
     {
         await using var bot = new Bot();

@@ -108,12 +108,14 @@ public class DiscordController(
     }
 
     /// <summary>
-    /// Links the Discord user in the token to this browser's player. Linking again from another browser moves the link.
+    /// Links the Discord user in the token to this browser's player. Linking again from another browser moves the link,
+    /// unless an account holds it (409).
     /// </summary>
     [HttpPost("link")]
     [EnableRateLimiting(RateLimits.Auth)]
     [ProducesResponseType<DiscordStatusDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<DiscordStatusDto>> Link(DiscordLinkRequest request, CancellationToken ct)
     {
         if (Disabled)
@@ -123,6 +125,19 @@ public class DiscordController(
             return Expired();
 
         var (playerId, _) = await identity.GetOrCreatePlayerId();
+
+        // A link held by another account stays there: moving it would quietly take it from that account. Links of
+        // anonymous players do move, so a player can carry their Discord link to a new browser.
+        var heldByAccount = await db.DiscordLinks
+            .Where(l => l.DiscordUserId == claim.UserId && l.PlayerId != playerId)
+            .AnyAsync(l => db.Users.Any(u => u.Id == l.PlayerId), ct);
+        if (heldByAccount)
+            return Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "This Discord user is already linked to another account.",
+                Detail = "Sign in to that account, or unlink Discord there first."
+            });
 
         // One Discord user per player and one player per Discord user.
         var previous = await db.DiscordLinks.Where(l => l.DiscordUserId == claim.UserId || l.PlayerId == playerId).ToListAsync(ct);

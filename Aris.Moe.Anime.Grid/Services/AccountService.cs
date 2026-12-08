@@ -152,15 +152,21 @@ public partial class AccountService(
 
     /// <summary>
     /// Finishes an AniList or MyAnimeList login: signs in to the account it belongs to, links it to the account that is
-    /// signed in, or creates an account for the current player.
+    /// signed in, or creates an account for the current player. A login of another account is not linked.
     /// </summary>
     public async Task<(SignInResult? Result, string? Error)> CompleteExternalLogin(string provider, string subject, string? name)
     {
         var owner = await users.FindByLoginAsync(provider, subject);
-        if (owner != null)
-            return (await SignInAndMerge(owner), null);
-
         var current = identity.IsSignedIn ? await CurrentAccount() : null;
+        if (owner != null)
+        {
+            // Linking a login that belongs to someone else's account would quietly switch accounts; refuse instead.
+            if (current != null && current.Id != owner.Id)
+                return (null, $"This {provider} login is already linked to another account. Sign out and sign in with " +
+                              $"{provider} to use that account, or unlink it there first.");
+            return (await SignInAndMerge(owner), null);
+        }
+
         if (current == null)
         {
             var (playerId, _) = await identity.GetOrCreatePlayerId();

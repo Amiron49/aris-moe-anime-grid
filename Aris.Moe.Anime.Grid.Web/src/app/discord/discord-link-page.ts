@@ -92,5 +92,6 @@ function linkError(e: unknown): string {
   const status = (e as { responseStatusCode?: number })?.responseStatusCode;
   if (status === 404) return "Discord isn't set up on this site.";
   if (status === 400) return "This link has expired or isn't valid.";
+  if (status === 409) return 'This Discord user is already linked to another account. Sign in to that account, or unlink Discord there first.';
   return errorMessage(e);
 }

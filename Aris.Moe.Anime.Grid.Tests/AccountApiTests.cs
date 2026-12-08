@@ -4,6 +4,11 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Aris.Moe.Anime.Grid.DataAccess;
 using Aris.Moe.Anime.Grid.Dtos;
+using Aris.Moe.Anime.Grid.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -281,5 +286,57 @@ public class AccountApiTests
         var location = mal.Headers.Location!.ToString();
         await Assert.That(location).StartsWith("https://myanimelist.net/v1/oauth2/authorize?client_id=abc");
         await Assert.That(location).Contains("code_challenge_method=plain");
+    }
+
+    /// <summary>
+    /// Stands in for the OAuth round trip: <c>/test/external/{provider}/{subject}</c> finishes a login the way
+    /// <c>/auth/external/complete</c> does once AniList or MyAnimeList answered.
+    /// </summary>
+    private sealed class FakeExternalLogin : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Map("/test/external", branch => branch.Run(async context =>
+            {
+                var parts = context.Request.Path.Value!.Trim('/').Split('/');
+                context.User = (await context.AuthenticateAsync()).Principal ?? context.User;
+                var accounts = context.RequestServices.GetRequiredService<AccountService>();
+                var (result, error) = await accounts.CompleteExternalLogin(parts[0], parts[1], "Someone");
+                context.Response.StatusCode = result == null ? StatusCodes.Status409Conflict : StatusCodes.Status200OK;
+                await context.Response.WriteAsync(error ?? "");
+            }));
+            next(app);
+        };
+    }
+
+    [Test]
+    public async Task ExternalLogin_OfAnotherAccount_IsNotLinked()
+    {
+        await using var app = new TestApp(services: s => s.AddSingleton<IStartupFilter, FakeExternalLogin>());
+
+        // Account A signs up with AniList.
+        var a = Browser(app);
+        await Assert.That((await a.GetAsync("/test/external/AniList/111")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var accountA = await a.GetFromJsonAsync<AccountDto>("/players/me/account", Json);
+
+        // Account B, signed in with a passkey, tries to link the same AniList login.
+        var b = Browser(app);
+        var accountB = await Register(b, new FakeAuthenticator(), "Second");
+        var refused = await b.GetAsync("/test/external/AniList/111");
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(await refused.Content.ReadAsStringAsync()).Contains("already linked to another account");
+
+        // B stays B, and the login still belongs to A.
+        var stillB = await b.GetFromJsonAsync<AccountDto>("/players/me/account", Json);
+        await Assert.That(stillB!.DisplayName).IsEqualTo(accountB.DisplayName);
+        await Assert.That(stillB.Logins.Length).IsEqualTo(0);
+
+        // Linking a login nobody has works, and signing in with A's login on a fresh device still reaches A.
+        await Assert.That((await b.GetAsync("/test/external/MyAnimeList/222")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That((await b.GetFromJsonAsync<AccountDto>("/players/me/account", Json))!.Logins.Length).IsEqualTo(1);
+        var fresh = Browser(app);
+        await Assert.That((await fresh.GetAsync("/test/external/AniList/111")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That((await fresh.GetFromJsonAsync<AccountDto>("/players/me/account", Json))!.DisplayName)
+            .IsEqualTo(accountA!.DisplayName);
     }
 }
