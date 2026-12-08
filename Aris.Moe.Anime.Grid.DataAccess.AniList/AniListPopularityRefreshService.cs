@@ -16,6 +16,12 @@ public class AniListPopularityRefreshService(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (!options.CurrentValue.Enabled)
+        {
+            logger.LogInformation("AniList popularity is disabled.");
+            return;
+        }
+
         try
         {
             await updater.TryLoadFromCache(stoppingToken);

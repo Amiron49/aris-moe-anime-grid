@@ -34,7 +34,7 @@ public sealed class AniListPopularityLookup : IAnimePopularityLookup, IDisposabl
         if (_top.Get(anime) is { } entry)
             return entry.Popularity;
 
-        if (!_options.CurrentValue.EnableLookups || (anime.MalId == null && anime.AniListId == null))
+        if (!_options.CurrentValue.Enabled || !_options.CurrentValue.EnableLookups || (anime.MalId == null && anime.AniListId == null))
             return null;
 
         var key = (anime.MalId, anime.AniListId);

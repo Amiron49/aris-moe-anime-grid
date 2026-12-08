@@ -1,0 +1,101 @@
+using Aris.Moe.Anime.Grid.Core.Anime;
+using Aris.Moe.Anime.Grid.Core.Daily;
+using Aris.Moe.Anime.Grid.Core.Grid;
+using Aris.Moe.Anime.Grid.Core.Scoring;
+using Aris.Moe.Anime.Grid.Dtos;
+
+namespace Aris.Moe.Anime.Grid.Services;
+
+/// <summary>
+/// Loads (or creates) the current player's grid for a puzzle date and turns it into DTOs.
+/// </summary>
+public class PlayerGridService(
+    IDailyPuzzleService dailyPuzzle,
+    IAnimeGridRepository playerGrids,
+    IPuzzleClock clock,
+    IAnimeRarity rarity,
+    PlayerIdentity player)
+{
+    public enum DateError
+    {
+        None,
+        Future,
+        NoGrid
+    }
+
+    /// <summary>
+    /// Resolves the puzzle date: today when none is given. Future dates are only open to admins.
+    /// </summary>
+    public async Task<(DateOnly Date, GridDefinition? Grid, DateError Error)> ResolveGrid(DateOnly? date)
+    {
+        var target = date ?? clock.Today;
+        if (target > clock.Today && !player.IsAdmin)
+            return (target, null, DateError.Future);
+
+        var grid = await dailyPuzzle.GetForDate(target);
+        return grid == null ? (target, null, DateError.NoGrid) : (target, grid, DateError.None);
+    }
+
+    public async Task<AnimeGrid> LoadOrCreate(GridDefinition definition)
+    {
+        var (playerId, isNew) = await player.GetOrCreatePlayerId();
+
+        if (!isNew)
+        {
+            var existing = (await playerGrids.Get(playerId, definition.Id)).FirstOrDefault();
+            if (existing != null)
+                return existing;
+        }
+
+        var grid = new AnimeGrid(Guid.NewGuid(), definition, []);
+        await playerGrids.Insert(playerId, grid);
+        return grid;
+    }
+
+    /// <summary>
+    /// The player's grid if they've opened it before, without creating one.
+    /// </summary>
+    public async Task<AnimeGrid?> LoadExisting(GridDefinition definition)
+    {
+        if (player.CurrentPlayerId is not { } playerId)
+            return null;
+        return (await playerGrids.Get(playerId, definition.Id)).FirstOrDefault();
+    }
+
+    public GridStateDto ToDto(DateOnly date, AnimeGrid grid)
+    {
+        var definition = grid.GridDefinition;
+        var score = grid.Grade();
+
+        var cells = grid.Entries.Select((anime, index) =>
+        {
+            if (anime == null)
+                return new CellDto(index, null, null, null, false);
+
+            var isPlaceholder = anime.Id == AnimeInfo.UnresolveAbleAnime.Id;
+            var cellScore = score.Cells[index] ?? 0;
+            return new CellDto(index, ToAnimeDto(anime), cellScore, rarity.Tier(cellScore), isPlaceholder);
+        }).ToArray();
+
+        return new GridStateDto(
+            date,
+            definition.Columns.Length,
+            definition.Columns.Select(ToRestrictionDto).ToArray(),
+            definition.Rows.Select(ToRestrictionDto).ToArray(),
+            cells,
+            grid.GuessCount,
+            grid.IsFinished,
+            grid.GaveUp,
+            score.Total,
+            definition.Slots * 100,
+            definition.IsDateRelated,
+            clock.Today,
+            clock.NextRollover);
+    }
+
+    public static RestrictionDto ToRestrictionDto(IAnimeRestriction restriction) =>
+        new(restriction.Explain(), restriction.Describe());
+
+    public static AnimeDto ToAnimeDto(AnimeInfo anime) =>
+        new(anime.Id, anime.Title, string.IsNullOrEmpty(anime.ImageUrl) ? null : anime.ImageUrl);
+}

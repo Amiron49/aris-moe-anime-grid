@@ -1,35 +1,77 @@
+using System.Text.Json.Serialization;
+using Aris.Moe.Anime.Grid.Auth;
+using Aris.Moe.Anime.Grid.Core;
+using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Grid.Restriction;
+using Aris.Moe.Anime.Grid.Core.Scoring;
+using Aris.Moe.Anime.Grid.Core.Search;
 using Aris.Moe.Anime.Grid.DataAccess;
 using Aris.Moe.Anime.Grid.DataAccess.AniList;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 using Aris.Moe.Anime.Grid.DataAccess.Postgresql;
 using Aris.Moe.Anime.Grid.DataAccess.Sqlite;
+using Aris.Moe.Anime.Grid.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
-builder.Services.AddControllers();
-builder.Services.AddAuthentication("Cookies").AddCookie("Cookies");
-builder.Services.AddDistributedMemoryCache();
-builder.Services.AddSession();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddProblemDetails();
 
+// Players are anonymous and identified by a long-lived cookie that holds their player ID.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.Cookie.Name = PlayerIdentity.CookieName;
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Lax;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        o.ExpireTimeSpan = TimeSpan.FromDays(400);
+        o.SlidingExpiration = true;
+        // This is an API: answer with status codes instead of redirecting to a login page.
+        o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+        o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+    })
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AdminKeyAuthenticationHandler>(
+        AdminKeyAuthenticationHandler.SchemeName, null);
+
+builder.Services.AddAuthorization(o => o.AddPolicy(AdminKey.Policy, p => p
+    .AddAuthenticationSchemes(AdminKeyAuthenticationHandler.SchemeName)
+    .RequireRole(AdminKey.Role)));
+
+builder.Services.AddOptions<AdminOptions>().BindConfiguration(AdminOptions.SectionName);
+builder.Services.AddOptions<DailyPuzzleOptions>().BindConfiguration(DailyPuzzleOptions.SectionName)
+    .ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<RestrictionOptions>().BindConfiguration(RestrictionOptions.SectionName);
+builder.Services.AddOptions<ScoringOptions>().BindConfiguration(ScoringOptions.SectionName);
+
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddGridDataAccess();
 builder.Services.AddOfflineAnimeRepository();
 builder.Services.AddAniListPopularity();
 builder.Services.AddAnimeRestrictionSerializers();
 
-if (builder.Environment.IsDevelopment())
+builder.Services.AddSingleton<IPuzzleClock, PuzzleClock>();
+builder.Services.AddSingleton<IAnimeSearch, InMemoryAnimeSearch>();
+builder.Services.AddSingleton<ObscurityProxyProvider>();
+builder.Services.AddSingleton<IAnimeRarity, AnimeRarity>();
+builder.Services.AddScoped<IDailyPuzzleService, DailyPuzzleService>();
+builder.Services.AddScoped<PlayerIdentity>();
+builder.Services.AddScoped<PlayerGridService>();
+builder.Services.AddHostedService<DailyGridScheduler>();
+
+var useSqlite = builder.Configuration.GetValue("Database:UseSqliteInMemory", builder.Environment.IsDevelopment());
+if (useSqlite)
 {
     var connection = new SqliteConnection("DataSource=:memory:");
     connection.Open();
     builder.Services.AddSingleton(connection);
-    builder.Services.AddDbContext<GridDbContext, SqliteGridDbContext>(options =>
-        options.UseSqlite(connection));
+    builder.Services.AddDbContext<GridDbContext, SqliteGridDbContext>(options => options.UseSqlite(connection));
 }
 else
 {
@@ -42,28 +84,34 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<GridDbContext>();
-    if (app.Environment.IsDevelopment())
-    {
+    if (useSqlite)
         db.Database.EnsureCreated();
-    }
     else
-    {
         db.Database.Migrate();
-    }
 }
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+else
+{
+    app.UseHttpsRedirection();
+}
 
-app.UseHttpsRedirection();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
-app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
+// The Angular app handles every other route.
+app.MapFallbackToFile("index.html");
+
 app.Run();
+
+public partial class Program;

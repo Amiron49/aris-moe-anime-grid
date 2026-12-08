@@ -10,5 +10,6 @@
   <Project Path="Aris.Moe.Anime.Grid.DataAccess.Sqlite/Aris.Moe.Anime.Grid.DataAccess.Sqlite.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess.Tests/Aris.Moe.Anime.Grid.DataAccess.Tests.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess/Aris.Moe.Anime.Grid.DataAccess.csproj" />
+  <Project Path="Aris.Moe.Anime.Grid.Tests/Aris.Moe.Anime.Grid.Tests.csproj" />
   <Project Path="Aris.Moe.Anime.Grid/Aris.Moe.Anime.Grid.csproj" />
 </Solution>

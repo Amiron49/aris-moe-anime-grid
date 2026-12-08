@@ -1,0 +1,75 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Aris.Moe.Anime.Grid.Tests;
+
+/// <summary>
+/// The whole app with SQLite in memory, a generated anime file, and no calls to AniList or GitHub.
+/// </summary>
+public class TestApp : WebApplicationFactory<Program>
+{
+    public const string AdminKey = "test-admin-key";
+
+    private readonly string _animeFile = Path.Combine(Path.GetTempPath(), $"anime-grid-test-{Guid.NewGuid()}.jsonl");
+    private readonly string? _adminKey;
+
+    public TestApp(string? adminKey = AdminKey)
+    {
+        _adminKey = adminKey;
+        WriteAnimeFile(_animeFile);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        // UseSetting is visible while Program.cs builds the app; ConfigureAppConfiguration would be applied too late.
+        builder.UseSetting("Database:UseSqliteInMemory", "true");
+        builder.UseSetting("OfflineAnime:FilePath", _animeFile);
+        builder.UseSetting("OfflineAnime:AutoUpdate", "false");
+        builder.UseSetting("AniList:Enabled", "false");
+        builder.UseSetting("AniList:CacheFilePath", "");
+        builder.UseSetting("Admin:ApiKey", _adminKey ?? "");
+        builder.UseSetting("DailyPuzzle:MinMatchesPerCell", "5");
+        builder.UseSetting("DailyPuzzle:MaxMatchesPerCell", "600");
+        builder.UseSetting("DailyPuzzle:ScheduleDaysAhead", "2");
+        builder.UseSetting("Restrictions:MinWellKnownMatches", "0");
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        try { File.Delete(_animeFile); } catch (IOException) { }
+    }
+
+    /// <summary>
+    /// 600 anime with enough overlap that any generated grid is solvable.
+    /// </summary>
+    private static void WriteAnimeFile(string path)
+    {
+        string[] tags = ["action", "comedy", "drama", "fantasy", "romance", "school", "magic", "isekai", "mecha", "sports"];
+        var lines = new List<string> { """{"$schema":"test","lastUpdate":"2026-12-01"}""" };
+        for (var i = 1; i <= 600; i++)
+        {
+            lines.Add(JsonSerializer.Serialize(new
+            {
+                sources = new[] { $"https://myanimelist.net/anime/{i}", $"https://anilist.co/anime/{i}" },
+                title = $"Test Anime {i}",
+                type = i % 3 == 0 ? "MOVIE" : "TV",
+                episodes = 12,
+                status = "FINISHED",
+                animeSeason = new { season = "SPRING", year = 1990 + i % 30 },
+                picture = $"https://example.test/{i}.jpg",
+                thumbnail = $"https://example.test/{i}t.jpg",
+                synonyms = new[] { $"Synonym {i}" },
+                studios = new[] { i % 4 == 0 ? "studio a" : "studio b" },
+                producers = Array.Empty<string>(),
+                relatedAnime = Array.Empty<string>(),
+                tags = new[] { tags[i % 10], tags[(i + 3) % 10], tags[(i + 6) % 10], i % 2 == 0 ? "based on a manga" : "original work" },
+                score = new { arithmeticGeometricMean = 5.0 + i % 5, arithmeticMean = 5.0 + i % 5, median = 5.0 + i % 5 }
+            }));
+        }
+
+        File.WriteAllLines(path, lines);
+    }
+}

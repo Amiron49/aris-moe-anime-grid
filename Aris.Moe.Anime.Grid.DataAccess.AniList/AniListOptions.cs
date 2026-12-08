@@ -3,6 +3,11 @@ namespace Aris.Moe.Anime.Grid.DataAccess.AniList;
 public class AniListOptions
 {
     /// <summary>
+    /// Set to false to never contact AniList (tests, offline development). Scoring then uses the local estimate.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
     /// AniList GraphQL endpoint.
     /// </summary>
     public string Endpoint { get; set; } = "https://graphql.anilist.co";

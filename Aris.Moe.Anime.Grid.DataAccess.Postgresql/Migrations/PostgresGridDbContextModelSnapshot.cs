@@ -28,8 +28,20 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("GaveUp")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("GridDefinitionId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("GuessCount")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -50,6 +62,9 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int>("AnimeInfoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CellScore")
                         .HasColumnType("integer");
 
                     b.Property<int>("Index")
@@ -74,6 +89,8 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
 
                     b.HasKey("AnimeGridId");
 
+                    b.HasIndex("OwnerId");
+
                     b.ToTable("AnimeGridOwners");
                 });
 
@@ -97,7 +114,8 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
 
                     b.HasKey("Date");
 
-                    b.HasIndex("GridDefinitionId");
+                    b.HasIndex("GridDefinitionId")
+                        .IsUnique();
 
                     b.ToTable("DailyChallenges");
                 });
@@ -122,6 +140,36 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Grids");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbGuess", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("AnimeGridId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AnimeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CellIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnimeGridId");
+
+                    b.ToTable("Guesses");
                 });
 
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbAnimeGrid", b =>
@@ -176,9 +224,22 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
                     b.Navigation("GridDefinition");
                 });
 
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbGuess", b =>
+                {
+                    b.HasOne("Aris.Moe.Anime.Grid.DataAccess.Models.DbAnimeGrid", "AnimeGrid")
+                        .WithMany("Guesses")
+                        .HasForeignKey("AnimeGridId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AnimeGrid");
+                });
+
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbAnimeGrid", b =>
                 {
                     b.Navigation("Entries");
+
+                    b.Navigation("Guesses");
 
                     b.Navigation("Owner")
                         .IsRequired();
