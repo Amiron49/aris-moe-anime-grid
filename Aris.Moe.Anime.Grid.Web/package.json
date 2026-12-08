@@ -11,6 +11,7 @@
     "generate:api": "dotnet kiota generate -l typescript -d openapi.json -c AnimeGridClient -o src/app/api --clean-output --exclude-backward-compatible"
   },
   "private": true,
+  "license": "MIT",
   "packageManager": "pnpm@12.18.0",
   "dependencies": {
     "@angular/common": "^22.3.0",
