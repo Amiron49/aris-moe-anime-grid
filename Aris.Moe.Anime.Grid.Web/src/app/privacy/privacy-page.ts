@@ -40,8 +40,11 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
         so here, with how long they're kept (7 days is a common choice), or turn them off.</mark>
       </li>
       <li>
-        <strong>Cover images</strong> are loaded by your browser straight from the anime databases' image servers (such
-        as cdn.myanimelist.net and s4.anilist.co), which therefore see your IP address. No referrer is sent with them.
+        <strong>Cover images</strong> are loaded by your browser directly from the image servers of MyAnimeList
+        (cdn.myanimelist.net) and AniList (s4.anilist.co), not through this site. Like any web server, they see your
+        IP address and your browser's user agent when your browser fetches an image; their own privacy policies apply.
+        The site tells your browser not to send them which page you were on (no referrer). We show these images so you
+        can recognize the anime (Art. 6(1)(f) GDPR).
       </li>
     </ul>
 
