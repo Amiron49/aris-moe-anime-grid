@@ -23,6 +23,9 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      # The Discord result images need a font with Japanese characters, as the Docker image has.
+      - name: Fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - name: .NET tests
         run: dotnet test
       - uses: pnpm/action-setup@v4
