@@ -17,6 +17,15 @@ better. One grid a day, the same for everyone.
 
 **Play it at [anime-grid.aris.moe](https://anime-grid.aris.moe).**
 
+> This site is inspired by [animegrids.app](https://animegrids.app/) and I really like the idea of it, but I couldn't
+> stand having to play with the MyAnimeList-based data for a second longer. MAL tags suck and are limited to 3 tags
+> ONLY. Sometimes it wastes those tags on stupid shit like "Award winning" instead of having a romance tag, for
+> instance. Madness.
+>
+> So here we are. Hopefully this is better, and since it's open source you can pester me to change stuff around.
+>
+> (the human behind aris.moe)
+
 ## A word about who wrote this
 
 Nobody, really. Every line here (the code, the tests, the migrations, this README and its jokes) was written by
