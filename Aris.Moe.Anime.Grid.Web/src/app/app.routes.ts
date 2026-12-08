@@ -50,6 +50,11 @@ export const routes: Routes = [
     title: 'Impressum · Anime Grid',
   },
   {
+    path: 'terms',
+    loadComponent: () => import('./terms/terms-page').then((m) => m.TermsPage),
+    title: 'Terms · Anime Grid',
+  },
+  {
     path: 'privacy',
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
     title: 'Privacy · Anime Grid',

@@ -6,6 +6,7 @@ import { ApiService } from './core/api.service';
 import { PrivacyPage } from './privacy/privacy-page';
 import { AboutPage } from './about/about-page';
 import { ImprintPage } from './imprint/imprint-page';
+import { TermsPage } from './terms/terms-page';
 import { StatsPage } from './stats/stats-page';
 
 const day = (d: number) => new DateOnly({ year: 2026, month: 12, day: d });
@@ -100,5 +101,19 @@ describe('ImprintPage', () => {
     expect(el.textContent).toContain('Angaben gemäß § 5 DDG');
     expect(el.textContent).toContain('90478 Nürnberg');
     expect(el.querySelector('a')?.getAttribute('href')).toBe('/privacy');
+  });
+});
+
+describe('TermsPage', () => {
+  it('covers the bot and links the imprint and privacy policy', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(TermsPage);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Discord bot');
+    expect(el.textContent).toContain('German law applies');
+    const links = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(links).toContain('/imprint');
+    expect(links).toContain('/privacy');
   });
 });
