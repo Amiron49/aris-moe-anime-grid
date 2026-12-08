@@ -137,17 +137,17 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
     section { margin: 1.25rem 0; }
     .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
     .column { display: flex; flex-direction: column; gap: 0.35rem; }
-    input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid #000; min-width: 12rem; }
-    button, .button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid #000; background: #fff; color: #000;
+    input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--fg); min-width: 12rem; }
+    button, .button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); color: var(--fg);
       cursor: pointer; text-decoration: none; display: inline-block; margin: 0.25rem 0.5rem 0.25rem 0; }
     button:disabled { opacity: 0.5; cursor: default; }
     .items { list-style: none; padding: 0; margin: 0 0 0.5rem; }
     .items li { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-      border-bottom: 1px solid #ccc; padding: 0.25rem 0; }
-    .note { font-size: 0.85rem; color: #444; }
-    button.danger { background: #000; color: #fff; }
-    .message { border: 1px solid #000; padding: 0.5rem; }
-    .problem { border: 2px solid #b00; padding: 0.5rem; }
+      border-bottom: 1px solid var(--line); padding: 0.25rem 0; }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    button.danger { background: var(--fg); color: var(--bg); }
+    .message { border: 1px solid var(--fg); padding: 0.5rem; }
+    .problem { border: 2px solid var(--danger); padding: 0.5rem; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,
 })

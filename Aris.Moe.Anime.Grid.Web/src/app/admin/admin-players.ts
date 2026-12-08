@@ -97,23 +97,23 @@ const filters: { value: AdminPlayerFilter; label: string }[] = [
   `,
   styles: `
     .bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0.5rem 0; }
-    input, select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #000; background: #fff; }
+    input, select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--fg); background: var(--bg); }
     input { min-width: 14rem; }
-    button { font: inherit; padding: 0.25rem 0.6rem; border: 1px solid #000; background: #fff; cursor: pointer; }
+    button { font: inherit; padding: 0.25rem 0.6rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
     button:disabled { opacity: 0.5; cursor: default; }
-    button.danger { background: #000; color: #fff; }
+    button.danger { background: var(--fg); color: var(--bg); }
     .scroll { overflow-x: auto; }
     table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-    th, td { border-bottom: 1px solid #ccc; padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }
+    th, td { border-bottom: 1px solid var(--line); padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }
     .num, .date { white-space: nowrap; }
     .num { text-align: right; }
     .actions { white-space: nowrap; }
     .actions button + button { margin-left: 0.35rem; }
-    .tag { font-size: 0.75rem; border: 1px solid #000; padding: 0 0.3rem; margin-left: 0.35rem; }
-    .id { font-size: 0.7rem; color: #666; }
-    .note { font-size: 0.85rem; color: #444; }
-    .message { border: 1px solid #000; padding: 0.5rem; }
-    .problem { border: 2px solid #b00; padding: 0.5rem; }
+    .tag { font-size: 0.75rem; border: 1px solid var(--fg); padding: 0 0.3rem; margin-left: 0.35rem; }
+    .id { font-size: 0.7rem; color: var(--muted); }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    .message { border: 1px solid var(--fg); padding: 0.5rem; }
+    .problem { border: 2px solid var(--danger); padding: 0.5rem; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,
 })

@@ -55,26 +55,26 @@ const HEIGHT = 120;
     </figure>
   `,
   styles: `
-    figure { margin: 0; border: 1px solid #000; padding: 0.5rem 0.6rem; }
+    figure { margin: 0; border: 1px solid var(--fg); padding: 0.5rem 0.6rem; }
     figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem;
       font-size: 0.85rem; margin-bottom: 0.35rem; }
     .title { font-weight: 600; }
-    .legend { display: flex; flex-wrap: wrap; gap: 0.15rem 0.75rem; color: #222; font-variant-numeric: tabular-nums; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.15rem 0.75rem; color: var(--fg); font-variant-numeric: tabular-nums; }
     i { display: inline-block; width: 0.75rem; height: 2px; vertical-align: middle; margin-right: 0.3rem; }
     .plot { display: flex; gap: 0.3rem; }
     .axis { display: flex; flex-direction: column; justify-content: space-between; width: 4.2rem; flex: none;
-      text-align: right; font-size: 0.7rem; color: #555; font-variant-numeric: tabular-nums; margin: -0.35rem 0; }
+      text-align: right; font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; margin: -0.35rem 0; }
     .area { position: relative; flex: 1; min-width: 0; touch-action: none; }
     svg { display: block; width: 100%; height: 7.5rem; overflow: visible; }
     path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-    .grid { stroke: #e4e4e4; stroke-width: 1; vector-effect: non-scaling-stroke; }
-    .base { stroke: #999; stroke-width: 1; vector-effect: non-scaling-stroke; }
-    .cross { stroke: #000; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+    .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .base { stroke: var(--faint); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .cross { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
     .tip { position: absolute; top: 0; transform: translateX(0.6rem);
-      background: #fff; border: 1px solid #000; padding: 0.3rem 0.45rem; font-size: 0.78rem; white-space: nowrap;
+      background: var(--bg); border: 1px solid var(--fg); padding: 0.3rem 0.45rem; font-size: 0.78rem; white-space: nowrap;
       pointer-events: none; font-variant-numeric: tabular-nums; z-index: 1; }
     .tip.left { transform: translateX(calc(-100% - 0.6rem)); }
-    .tip .when { color: #555; margin-bottom: 0.15rem; }
+    .tip .when { color: var(--muted); margin-bottom: 0.15rem; }
   `,
 })
 export class MetricChart {

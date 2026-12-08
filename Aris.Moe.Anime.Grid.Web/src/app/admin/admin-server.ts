@@ -145,19 +145,19 @@ export function duration(seconds: number): string {
   `,
   styles: `
     .status { font-size: 0.85rem; margin: 0 0 0.75rem; }
-    .status.down { border: 2px solid #b00; padding: 0.35rem 0.5rem; }
-    .dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #000;
+    .status.down { border: 2px solid var(--danger); padding: 0.35rem 0.5rem; }
+    .dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--fg);
       margin-right: 0.2rem; animation: pulse 2s infinite; }
     @keyframes pulse { 50% { opacity: 0.25; } }
     @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
     .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem; margin: 0 0 1rem; }
-    .tiles div { border: 1px solid #000; padding: 0.5rem 0.6rem; }
-    .tiles div.warn { border: 2px solid #b00; }
-    dt { font-size: 0.8rem; color: #444; }
+    .tiles div { border: 1px solid var(--fg); padding: 0.5rem 0.6rem; }
+    .tiles div.warn { border: 2px solid var(--danger); }
+    dt { font-size: 0.8rem; color: var(--muted); }
     dd { margin: 0.15rem 0 0; font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-    dd.sub { font-size: 0.78rem; font-weight: 400; color: #444; }
+    dd.sub { font-size: 0.78rem; font-weight: 400; color: var(--muted); }
     .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 0.75rem; }
-    .note { font-size: 0.85rem; color: #444; }
+    .note { font-size: 0.85rem; color: var(--muted); }
   `,
 })
 export class AdminServer implements OnInit, OnDestroy {

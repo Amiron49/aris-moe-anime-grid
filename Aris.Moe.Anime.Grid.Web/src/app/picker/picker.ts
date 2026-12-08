@@ -83,20 +83,20 @@ export const minQueryLength = 2;
     .dialog {
       position: fixed; z-index: 11; left: 50%; top: 8vh; transform: translateX(-50%);
       width: min(32rem, calc(100vw - 1rem)); max-height: 84vh; display: flex; flex-direction: column;
-      background: #fff; border: 1px solid #000; padding: 0.75rem; box-sizing: border-box;
+      background: var(--bg); border: 1px solid var(--fg); padding: 0.75rem; box-sizing: border-box;
     }
     .head { display: flex; align-items: flex-start; gap: 0.5rem; }
     h2 { font-size: 1rem; margin: 0 0 0.5rem; flex: 1; }
     .x { font-weight: normal; }
-    .possible { margin: -0.25rem 0 0.5rem; font-size: 0.85rem; color: #444; }
-    .close { min-width: 44px; min-height: 44px; border: 1px solid #000; background: #fff; cursor: pointer; }
-    input { font: inherit; font-size: 1rem; padding: 0.6rem; border: 1px solid #000; width: 100%; box-sizing: border-box; }
+    .possible { margin: -0.25rem 0 0.5rem; font-size: 0.85rem; color: var(--muted); }
+    .close { min-width: 44px; min-height: 44px; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
+    input { font: inherit; font-size: 1rem; padding: 0.6rem; border: 1px solid var(--fg); width: 100%; box-sizing: border-box; }
     .error { margin: 0.5rem 0 0; font-weight: bold; }
     ul { list-style: none; margin: 0.5rem 0 0; padding: 0; overflow-y: auto; }
-    li { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 2px 4px; cursor: pointer; border-bottom: 1px solid #ddd; }
-    li.active { background: #000; color: #fff; }
-    li.none { cursor: default; color: #555; }
-    img, .noimg { width: 32px; height: 44px; object-fit: cover; flex: none; background: #eee; }
+    li { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 2px 4px; cursor: pointer; border-bottom: 1px solid var(--line); }
+    li.active { background: var(--fg); color: var(--bg); }
+    li.none { cursor: default; color: var(--muted); }
+    img, .noimg { width: 32px; height: 44px; object-fit: cover; flex: none; background: var(--surface); }
     .name { flex: 1; }
     .year { color: inherit; opacity: 0.7; font-size: 0.85rem; }
   `,

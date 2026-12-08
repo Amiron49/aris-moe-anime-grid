@@ -91,9 +91,9 @@ import { ApiService } from '../core/api.service';
     h3 { font-size: 1rem; margin: 1.5rem 0 0.25rem; }
     dt { margin-top: 0.75rem; }
     dd { margin: 0.25rem 0 0 1rem; }
-    .example { margin-top: 0.25rem; font-size: 0.9rem; color: #444; }
-    .note { font-size: 0.85rem; color: #444; }
-    .button { display: inline-block; padding: 0.5rem 1rem; border: 1px solid #000; background: #000; color: #fff;
+    .example { margin-top: 0.25rem; font-size: 0.9rem; color: var(--muted); }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    .button { display: inline-block; padding: 0.5rem 1rem; border: 1px solid var(--fg); background: var(--fg); color: var(--bg);
       text-decoration: none; min-height: 44px; box-sizing: border-box; line-height: 1.6; }
   `,
 })

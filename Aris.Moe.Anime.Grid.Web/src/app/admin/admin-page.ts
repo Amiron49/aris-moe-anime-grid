@@ -44,15 +44,15 @@ import { ApiService, errorMessage } from '../core/api.service';
     }
   `,
   styles: `
-    .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid #000; margin-bottom: 1rem; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--fg); margin-bottom: 1rem; flex-wrap: wrap; }
     .tabs a { padding: 0.35rem 0.75rem; text-decoration: none; color: inherit; border: 1px solid transparent;
       border-bottom: none; margin-bottom: -1px; }
-    .tabs a.active { border-color: #000; background: #fff; font-weight: 600; }
+    .tabs a.active { border-color: var(--fg); background: var(--bg); font-weight: 600; }
     .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid #000; min-width: 14rem; }
-    button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid #000; background: #fff; cursor: pointer; }
+    input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--fg); min-width: 14rem; }
+    button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
     button:disabled { opacity: 0.5; cursor: default; }
-    .problem { border: 2px solid #b00; padding: 0.5rem; }
+    .problem { border: 2px solid var(--danger); padding: 0.5rem; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,
 })

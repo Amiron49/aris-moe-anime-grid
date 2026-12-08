@@ -47,8 +47,8 @@ export function providerLabel(provider: string): string {
   styles: `
     :host { display: flex; flex-direction: column; gap: 0.5rem; }
     .provider { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0.35rem 0.75rem;
-      border: 1px solid #000; background: #fff; color: #000; text-decoration: none; box-sizing: border-box; }
-    .provider:hover { background: #f2f2f2; }
+      border: 1px solid var(--fg); background: var(--bg); color: var(--fg); text-decoration: none; box-sizing: border-box; }
+    .provider:hover { background: var(--surface); }
     svg { width: 22px; height: 22px; flex: none; }
   `,
 })

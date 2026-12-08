@@ -40,11 +40,11 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
     :host { display: block; aspect-ratio: 1; min-width: 44px; min-height: 44px; }
     .empty, .filled { width: 100%; height: 100%; box-sizing: border-box; }
     .empty {
-      border: 0; background: #fff; font-size: 1.5rem; cursor: pointer; color: #000;
+      border: 0; background: var(--bg); font-size: 1.5rem; cursor: pointer; color: var(--fg);
     }
-    .empty:hover:not(:disabled), .empty:focus-visible { background: #eee; }
-    .empty:disabled { cursor: default; background: #f6f6f6; }
-    .empty.flash { outline: 3px solid #000; outline-offset: -3px; animation: shake 0.3s; }
+    .empty:hover:not(:disabled), .empty:focus-visible { background: var(--surface); }
+    .empty:disabled { cursor: default; background: var(--surface); }
+    .empty.flash { outline: 3px solid var(--fg); outline-offset: -3px; animation: shake 0.3s; }
     .filled { position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
     .filled img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .title, .tier {
@@ -52,7 +52,7 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
       font-size: 0.7rem; line-height: 1.15; overflow: hidden;
     }
     .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-    .placeholder { justify-content: center; text-align: center; background: #f6f6f6; }
+    .placeholder { justify-content: center; text-align: center; background: var(--surface); }
     @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
   `,
 })

@@ -30,14 +30,14 @@ import { ApiService, errorMessage } from '../core/api.service';
     }
   `,
   styles: `
-    .note { font-size: 0.85rem; color: #444; }
-    .days { list-style: none; padding: 0; margin: 0; border-top: 1px solid #000; }
-    .days li { border-bottom: 1px solid #000; }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    .days { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--fg); }
+    .days li { border-bottom: 1px solid var(--fg); }
     .days a {
       display: flex; justify-content: space-between; gap: 1rem; align-items: center;
       min-height: 44px; padding: 0 0.5rem; text-decoration: none;
     }
-    .days a:hover { background: #eee; }
+    .days a:hover { background: var(--surface); }
     .date { font-weight: 600; }
     .empty { padding: 0.5rem; }
   `,

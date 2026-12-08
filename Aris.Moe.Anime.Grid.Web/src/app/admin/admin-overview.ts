@@ -90,14 +90,14 @@ import { ApiService, errorMessage } from '../core/api.service';
     section { margin-bottom: 1.5rem; }
     h3 { font-size: 1rem; margin: 0 0 0.5rem; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; margin: 0; }
-    .tiles div { border: 1px solid #000; padding: 0.5rem 0.6rem; }
-    .tiles div.warn { border: 2px solid #b00; }
-    dt { font-size: 0.8rem; color: #444; }
+    .tiles div { border: 1px solid var(--fg); padding: 0.5rem 0.6rem; }
+    .tiles div.warn { border: 2px solid var(--danger); }
+    dt { font-size: 0.8rem; color: var(--muted); }
     dd { margin: 0.15rem 0 0; font-size: 1.35rem; font-weight: 600; }
     table { border-collapse: collapse; width: 100%; max-width: 44rem; }
-    th, td { border-bottom: 1px solid #ccc; padding: 0.3rem 0.5rem; text-align: left; }
+    th, td { border-bottom: 1px solid var(--line); padding: 0.3rem 0.5rem; text-align: left; }
     .num { text-align: right; }
-    .note { font-size: 0.85rem; color: #444; }
+    .note { font-size: 0.85rem; color: var(--muted); }
   `,
 })
 export class AdminOverview implements OnInit {

@@ -43,10 +43,10 @@ import { ApiService, errorMessage } from '../core/api.service';
     }
   `,
   styles: `
-    button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid #000; background: #fff; cursor: pointer;
+    button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer;
       min-height: 44px; }
     button:disabled { opacity: 0.5; cursor: default; }
-    .note { font-size: 0.85rem; color: #444; }
+    .note { font-size: 0.85rem; color: var(--muted); }
   `,
 })
 export class DiscordLinkPage implements OnInit {
