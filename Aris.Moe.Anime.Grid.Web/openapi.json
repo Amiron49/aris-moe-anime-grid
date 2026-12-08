@@ -1,0 +1,3017 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Aris.Moe.Anime.Grid | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/discord/link": {
+      "get": {
+        "tags": [
+          "Discord"
+        ],
+        "summary": "What a link token is for, so the page can ask \"link @name to this browser?\".",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordLinkPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Discord"
+        ],
+        "summary": "Links the Discord user in the token to this browser's player. Linking again from another browser moves the link.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discord/me": {
+      "get": {
+        "tags": [
+          "Discord"
+        ],
+        "summary": "Whether this browser's player is linked to Discord.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordStatusDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Discord"
+        ],
+        "summary": "Removes this player's Discord link and autopost settings.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me/account": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me/account/display-name": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Changes the name shown on leaderboards. Only for signed-in players.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisplayNameRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisplayNameRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisplayNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me/account/passkeys/{id}": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Removes a passkey. The last way to sign in can't be removed.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me/account/logins/{provider}": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Unlinks AniList or MyAnimeList. The last way to sign in can't be removed.",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/daily": {
+      "get": {
+        "tags": [
+          "AdminDaily"
+        ],
+        "summary": "Scheduled grids between two dates (default: today to a week ahead).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminDailyPreviewDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/daily/{date}": {
+      "get": {
+        "tags": [
+          "AdminDaily"
+        ],
+        "summary": "The grid of a date, with how many anime match each cell.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDailyPreviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/daily/{date}/generate": {
+      "post": {
+        "tags": [
+          "AdminDaily"
+        ],
+        "summary": "Generates and assigns a grid if the date has none. 409 if it already has one.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDailyPreviewDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/daily/{date}/replace": {
+      "put": {
+        "tags": [
+          "AdminDaily"
+        ],
+        "summary": "Replaces the grid of a date with a new one. 409 if it has already been played.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDailyPreviewDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/stats": {
+      "get": {
+        "tags": [
+          "AdminPlayers"
+        ],
+        "summary": "Totals for the whole instance, and how the last two weeks of daily grids were played.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/players": {
+      "get": {
+        "tags": [
+          "AdminPlayers"
+        ],
+        "summary": "Players, most recently seen first.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of a display name, or a player ID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "description": "Accounts (default), Guests, Admins or All.",
+            "schema": {
+              "$ref": "#/components/schemas/AdminPlayerFilter"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "From 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "1 to 100, default 25.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlayerListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/players/{id}": {
+      "get": {
+        "tags": [
+          "AdminPlayers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlayerDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminPlayers"
+        ],
+        "summary": "Deletes a player and everything stored about them: grids, guesses, account, passkeys, logins and Discord link.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/players/{id}/admin": {
+      "put": {
+        "tags": [
+          "AdminPlayers"
+        ],
+        "summary": "Makes an account an admin, or takes it away. Only accounts can be admins, and admins can't demote themselves.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetAdminRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetAdminRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetAdminRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlayerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/claim": {
+      "post": {
+        "tags": [
+          "AdminClaim"
+        ],
+        "summary": "Makes the signed-in account an admin if the X-Admin-Key header matches `Admin:ApiKey`.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/anime/search": {
+      "get": {
+        "tags": [
+          "Anime"
+        ],
+        "summary": "Searches all anime by title or synonym. Returns only the title, cover and year. The year is left out on days whose\r\ngrid has a date-related requirement.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "At least 2 characters; shorter queries return an empty list.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "description": "1 to 20, default 10.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "The puzzle date the search is for (today if none is given).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnimeSearchResultDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/DailyAnimeGrid/Archive": {
+      "get": {
+        "tags": [
+          "Archive"
+        ],
+        "summary": "Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows future\r\npuzzles.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/creation-options": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "WebAuthn options for creating a passkey (`PublicKeyCredentialCreationOptionsJSON`). Adds to the signed-in\r\naccount, or creates an account for the current player, which needs a display name.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyCreationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyCreationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyCreationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Stores the passkey created with the options from `creation-options`, and signs in.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegisterRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegisterRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/request-options": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "WebAuthn options for signing in with a passkey (`PublicKeyCredentialRequestOptionsJSON`).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkey/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Signs in with a passkey. Progress of an anonymous player on this device moves into the account.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyLoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyLoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/external/{provider}": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Starts an AniList or MyAnimeList login. The browser comes back to `/account`.",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Signs out. The next visit starts a new anonymous player.",
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          }
+        }
+      }
+    },
+    "/DailyAnimeGrid": {
+      "get": {
+        "tags": [
+          "DailyAnimeGrid"
+        ],
+        "summary": "The player's grid for a date (today if none is given).",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridStateDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/DailyAnimeGrid/SetCell": {
+      "post": {
+        "tags": [
+          "DailyAnimeGrid"
+        ],
+        "summary": "Guesses an anime for a cell. Wrong guesses are counted too; a right guess locks the cell.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCellRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCellRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCellRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetCellResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/DailyAnimeGrid/GiveUp": {
+      "post": {
+        "tags": [
+          "DailyAnimeGrid"
+        ],
+        "summary": "Ends the round. Empty cells stay empty.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveUpRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveUpRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridStateDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/DailyAnimeGrid/Reveal": {
+      "get": {
+        "tags": [
+          "DailyAnimeGrid"
+        ],
+        "summary": "Some valid answers for each cell. Only available once the player's grid is finished.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/GridDefinition/DefinitionOfTheDay": {
+      "get": {
+        "tags": [
+          "GridDefinition"
+        ],
+        "summary": "The requirements of a day's grid (today if no date is given).",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridDefinitionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/GridDefinition/{id}": {
+      "get": {
+        "tags": [
+          "GridDefinition"
+        ],
+        "summary": "Any grid by ID. Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridDefinitionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/DailyAnimeGrid/Leaderboard": {
+      "get": {
+        "tags": [
+          "Leaderboard"
+        ],
+        "summary": "The leaderboard of one day (by default today), or of the 7 or 30 days ending on that day.",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Day",
+              "$ref": "#/components/schemas/LeaderboardPeriod"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me/stats": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Stats and streaks. A player without a cookie gets all zeros.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerStatsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me/export": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Everything stored about the current player, as a JSON download.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerExport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me": {
+      "delete": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Deletes the current player with all their grids and guesses, and removes the cookie.",
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountDto": {
+        "required": [
+          "signedIn",
+          "displayName",
+          "isAdmin",
+          "passkeys",
+          "logins",
+          "providers"
+        ],
+        "type": "object",
+        "properties": {
+          "signedIn": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "passkeys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PasskeyDto"
+            }
+          },
+          "logins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "External logins this server offers (AniList, MyAnimeList), whether linked or not."
+          }
+        },
+        "description": "The current player's account. bool AccountDto.SignedIn is false for an anonymous player."
+      },
+      "AdminCellPreviewDto": {
+        "required": [
+          "index",
+          "possibleMatches"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "possibleMatches": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminDailyPreviewDto": {
+        "required": [
+          "date",
+          "gridId",
+          "hasBeenPlayed",
+          "columns",
+          "rows",
+          "cells",
+          "stats"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "gridId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hasBeenPlayed": {
+            "type": "boolean"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCellPreviewDto"
+            }
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AdminPuzzleStatsDto"
+          }
+        },
+        "description": "A scheduled grid with how many anime match each cell."
+      },
+      "AdminDayStatsDto": {
+        "required": [
+          "date",
+          "stats"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AdminPuzzleStatsDto"
+          }
+        },
+        "description": "The daily grid of one date and how it was played."
+      },
+      "AdminPlayerDto": {
+        "required": [
+          "id",
+          "displayName",
+          "hasAccount",
+          "isAdmin",
+          "isMe",
+          "createdAt",
+          "lastSeenAt",
+          "gridsPlayed",
+          "gridsFinished",
+          "passkeys",
+          "logins",
+          "discordUsername"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "False for an anonymous guest."
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "isMe": {
+            "type": "boolean",
+            "description": "The admin looking at the list."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gridsPlayed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gridsFinished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "passkeys": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "logins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "AniList, MyAnimeList."
+          },
+          "discordUsername": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AdminPlayerFilter": {
+        "enum": [
+          "Accounts",
+          "Guests",
+          "Admins",
+          "All",
+          null
+        ]
+      },
+      "AdminPlayerListDto": {
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "players"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlayerDto"
+            }
+          }
+        },
+        "description": "One page of players, most recently seen first."
+      },
+      "AdminPuzzleStatsDto": {
+        "required": [
+          "players",
+          "finished",
+          "gaveUp",
+          "averageScore",
+          "averageGuesses"
+        ],
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gaveUp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageScore": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Over finished grids where the player didn't give up; null if there are none.",
+            "format": "double"
+          },
+          "averageGuesses": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "How a daily grid has been played so far."
+      },
+      "AdminRestrictionDto": {
+        "required": [
+          "type",
+          "identity",
+          "label",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "identity": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminSetAdminRequest": {
+        "required": [
+          "isAdmin"
+        ],
+        "type": "object",
+        "properties": {
+          "isAdmin": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminStatsDto": {
+        "required": [
+          "today",
+          "players",
+          "accounts",
+          "guests",
+          "admins",
+          "active7Days",
+          "active30Days",
+          "newPlayers7Days",
+          "newAccounts7Days",
+          "gridsPlayed",
+          "gridsFinished",
+          "guesses",
+          "animeCount",
+          "scheduledUntil",
+          "discordLinks",
+          "discordServers",
+          "discordPending",
+          "discordFailed",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "players": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accounts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "guests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "admins": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "active7Days": {
+            "type": "integer",
+            "description": "Players seen in the last 7 days (to the day: last-seen is updated at most daily).",
+            "format": "int32"
+          },
+          "active30Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newPlayers7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newAccounts7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gridsPlayed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gridsFinished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "guesses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "animeCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "scheduledUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The last date that has a grid, or null if none is scheduled from today on.",
+            "format": "date"
+          },
+          "discordLinks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discordServers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discordPending": {
+            "type": "integer",
+            "description": "Discord posts waiting to be sent.",
+            "format": "int32"
+          },
+          "discordFailed": {
+            "type": "integer",
+            "description": "Discord posts that gave up in the last 7 days.",
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDayStatsDto"
+            }
+          }
+        },
+        "description": "Numbers about the whole instance."
+      },
+      "AnimeDto": {
+        "required": [
+          "id",
+          "title",
+          "coverUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "An anime as shown in a filled cell: no tags, studios or ratings."
+      },
+      "AnimeSearchResultDto": {
+        "required": [
+          "id",
+          "title",
+          "coverUrl",
+          "year"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "year": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "One search result. Year is null on grids with a date-related restriction."
+      },
+      "ArchiveDto": {
+        "required": [
+          "from",
+          "to",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchiveEntryDto"
+            }
+          }
+        }
+      },
+      "ArchiveEntryDto": {
+        "required": [
+          "date",
+          "status",
+          "score",
+          "maxScore",
+          "gaveUp"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArchiveStatus"
+          },
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "gaveUp": {
+            "type": "boolean"
+          }
+        },
+        "description": "One past puzzle and how far the current player got."
+      },
+      "ArchiveStatus": {
+        "enum": [
+          "NotStarted",
+          "InProgress",
+          "Finished"
+        ]
+      },
+      "CellDto": {
+        "required": [
+          "index",
+          "anime",
+          "score",
+          "tier",
+          "isPlaceholder"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "anime": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnimeDto"
+              }
+            ]
+          },
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tier": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RarityTier"
+              }
+            ]
+          },
+          "isPlaceholder": {
+            "type": "boolean"
+          }
+        },
+        "description": "One cell of the player's grid. Index runs row by row: index = row * size + column."
+      },
+      "DiscordLinkPreviewDto": {
+        "required": [
+          "username",
+          "expiresAt",
+          "alreadyLinked"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "The Discord user the link is for."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alreadyLinked": {
+            "type": "boolean",
+            "description": "This browser's player is already linked to that Discord user."
+          }
+        }
+      },
+      "DiscordLinkRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscordStatusDto": {
+        "required": [
+          "enabled",
+          "username",
+          "autopostServers"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The linked Discord user, or null if this player has none."
+          },
+          "autopostServers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DisplayNameRequest": {
+        "required": [
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorDto": {
+        "required": [
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "GiveUpRequest": {
+        "required": [
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "GridDefinitionDto": {
+        "required": [
+          "date",
+          "size",
+          "columns",
+          "rows",
+          "isDateRelated"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestrictionDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestrictionDto"
+            }
+          },
+          "isDateRelated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GridStateDto": {
+        "required": [
+          "date",
+          "size",
+          "columns",
+          "rows",
+          "cells",
+          "guessCount",
+          "mistakeCount",
+          "isFinished",
+          "gaveUp",
+          "totalScore",
+          "maxScore",
+          "isDateRelated",
+          "today",
+          "nextGridAt"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestrictionDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestrictionDto"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CellDto"
+            }
+          },
+          "guessCount": {
+            "type": "integer",
+            "description": "Every counted guess, right or wrong.",
+            "format": "int32"
+          },
+          "mistakeCount": {
+            "type": "integer",
+            "description": "Wrong guesses: GuessCount minus the filled cells.",
+            "format": "int32"
+          },
+          "isFinished": {
+            "type": "boolean"
+          },
+          "gaveUp": {
+            "type": "boolean"
+          },
+          "totalScore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxScore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isDateRelated": {
+            "type": "boolean"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "nextGridAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "The player's state of a day's grid."
+      },
+      "LeaderboardDto": {
+        "required": [
+          "period",
+          "from",
+          "to",
+          "totalPlayers",
+          "lines",
+          "me"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/LeaderboardPeriod"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "totalPlayers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardLineDto"
+            }
+          },
+          "me": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The current player's line, also when it is not in the top entries. Null if they're not ranked.",
+                "$ref": "#/components/schemas/LeaderboardLineDto"
+              }
+            ]
+          }
+        },
+        "description": "A leaderboard over the daily puzzles from DateOnly LeaderboardDto.From to DateOnly LeaderboardDto.To. Only signed-in players with a\r\ndisplay name appear."
+      },
+      "LeaderboardLineDto": {
+        "required": [
+          "rank",
+          "displayName",
+          "score",
+          "guessCount",
+          "played",
+          "isMe"
+        ],
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "guessCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "played": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isMe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LeaderboardPeriod": {
+        "enum": [
+          "Day",
+          "Week",
+          "Month"
+        ]
+      },
+      "PasskeyCreationRequest": {
+        "required": [
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PasskeyDto": {
+        "required": [
+          "id",
+          "name",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The credential ID, base64url encoded."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PasskeyLoginRequest": {
+        "required": [
+          "credential"
+        ],
+        "type": "object",
+        "properties": {
+          "credential": {
+            "type": "string",
+            "description": "The `PublicKeyCredential` as JSON."
+          }
+        }
+      },
+      "PasskeyRegisterRequest": {
+        "required": [
+          "credential",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "credential": {
+            "type": "string",
+            "description": "The `PublicKeyCredential` as JSON."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Needed when this passkey creates the account."
+          }
+        }
+      },
+      "Player": {
+        "required": [
+          "id",
+          "createdAt",
+          "lastSeenAt",
+          "isAdmin",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PlayerExport": {
+        "required": [
+          "player",
+          "grids"
+        ],
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/Player"
+          },
+          "grids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerExportGrid"
+            }
+          },
+          "discord": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlayerExportDiscord"
+              }
+            ]
+          }
+        }
+      },
+      "PlayerExportDiscord": {
+        "required": [
+          "userId",
+          "username",
+          "linkedAt",
+          "autopostServerIds"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "autopostServerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PlayerExportEntry": {
+        "required": [
+          "cellIndex",
+          "animeId",
+          "animeTitle",
+          "cellScore"
+        ],
+        "type": "object",
+        "properties": {
+          "cellIndex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "animeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "animeTitle": {
+            "type": "string"
+          },
+          "cellScore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PlayerExportGrid": {
+        "required": [
+          "gridId",
+          "date",
+          "createdAt",
+          "finishedAt",
+          "gaveUp",
+          "guessCount",
+          "entries",
+          "guesses"
+        ],
+        "type": "object",
+        "properties": {
+          "gridId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "gaveUp": {
+            "type": "boolean"
+          },
+          "guessCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerExportEntry"
+            }
+          },
+          "guesses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerExportGuess"
+            }
+          }
+        }
+      },
+      "PlayerExportGuess": {
+        "required": [
+          "cellIndex",
+          "animeId",
+          "isCorrect",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "cellIndex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "animeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlayerStatsDto": {
+        "required": [
+          "played",
+          "finished",
+          "completionRate",
+          "averageScore",
+          "bestScore",
+          "averageGuesses",
+          "currentStreak",
+          "bestStreak",
+          "tierCounts"
+        ],
+        "type": "object",
+        "properties": {
+          "played": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completionRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "bestScore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageGuesses": {
+            "type": "number",
+            "format": "double"
+          },
+          "currentStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bestStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tierCounts": {
+            "$ref": "#/components/schemas/TierCountsDto"
+          }
+        },
+        "description": "The current player's stats. Only finished grids of daily puzzles count; archive plays count too."
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RarityTier": {
+        "enum": [
+          "Common",
+          "Uncommon",
+          "Rare",
+          "VeryRare",
+          null
+        ]
+      },
+      "RestrictionDto": {
+        "required": [
+          "label",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "description": "A column or row requirement as shown to players."
+      },
+      "RevealCellDto": {
+        "required": [
+          "index",
+          "possibleMatches",
+          "examples"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "possibleMatches": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevealExampleDto"
+            }
+          }
+        }
+      },
+      "RevealDto": {
+        "required": [
+          "date",
+          "cells"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevealCellDto"
+            }
+          }
+        },
+        "description": "A few valid answers per cell, shown after the round."
+      },
+      "RevealExampleDto": {
+        "required": [
+          "id",
+          "title",
+          "coverUrl",
+          "score",
+          "tier"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/RarityTier"
+          }
+        }
+      },
+      "SetCellRequest": {
+        "required": [
+          "index",
+          "animeId",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "animeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "SetCellResponse": {
+        "required": [
+          "success",
+          "counted",
+          "errorMessage",
+          "grid"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "counted": {
+            "type": "boolean"
+          },
+          "errorMessage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grid": {
+            "$ref": "#/components/schemas/GridStateDto"
+          }
+        }
+      },
+      "SignInResultDto": {
+        "required": [
+          "account",
+          "mergedGrids"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountDto"
+          },
+          "mergedGrids": {
+            "type": "integer",
+            "description": "Grids of this device that moved into the account.",
+            "format": "int32"
+          }
+        }
+      },
+      "TierCountsDto": {
+        "required": [
+          "common",
+          "uncommon",
+          "rare",
+          "veryRare"
+        ],
+        "type": "object",
+        "properties": {
+          "common": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uncommon": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rare": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "veryRare": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "How many correct answers of each rarity tier, over all finished grids."
+      },
+      "ValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Discord"
+    },
+    {
+      "name": "Account"
+    },
+    {
+      "name": "AdminDaily"
+    },
+    {
+      "name": "AdminPlayers"
+    },
+    {
+      "name": "AdminClaim"
+    },
+    {
+      "name": "Anime"
+    },
+    {
+      "name": "Archive"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "DailyAnimeGrid"
+    },
+    {
+      "name": "GridDefinition"
+    },
+    {
+      "name": "Leaderboard"
+    },
+    {
+      "name": "Players"
+    }
+  ]
+}

@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
-using ZstdNet;
 
 namespace Aris.Moe.Anime.Grid.Core.Tests;
 
@@ -16,7 +15,7 @@ public class OfflineAnimeDatabaseDownloaderTests
             assets = new[]
             {
                 new { name = "other.txt", browser_download_url = "https://example.com/other.txt" },
-                new { name = "anime-offline-database.jsonl.zst", browser_download_url = "https://example.com/download" }
+                new { name = "anime-offline-database.jsonl", browser_download_url = "https://example.com/download" }
             }
         });
 
@@ -32,12 +31,9 @@ public class OfflineAnimeDatabaseDownloaderTests
 
             if (request.RequestUri!.ToString() == "https://example.com/download")
             {
-                var content = Encoding.UTF8.GetBytes("test content");
-                using var compressor = new Compressor();
-                var compressed = compressor.Wrap(content);
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = new ByteArrayContent(compressed)
+                    Content = new ByteArrayContent(Encoding.UTF8.GetBytes("test content"))
                 });
             }
 
@@ -64,7 +60,7 @@ public class OfflineAnimeDatabaseDownloaderTests
             tag_name = "v1.2.3",
             assets = new[]
             {
-                new { name = "anime-offline-database.jsonl.zst", browser_download_url = "https://example.com/download" }
+                new { name = "anime-offline-database.jsonl", browser_download_url = "https://example.com/download" }
             }
         });
 
@@ -89,12 +85,9 @@ public class OfflineAnimeDatabaseDownloaderTests
     {
         var handler = new TestHttpMessageHandler(request =>
         {
-            var content = Encoding.UTF8.GetBytes("test content");
-            using var compressor = new Compressor();
-            var compressed = compressor.Wrap(content);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new ByteArrayContent(compressed)
+                Content = new ByteArrayContent(Encoding.UTF8.GetBytes("test content"))
             });
         });
 
@@ -148,7 +141,7 @@ public class OfflineAnimeDatabaseDownloaderTests
         var result = await downloader.DownloadLatest();
 
         await Assert.That(result.IsFailed).IsTrue();
-        await Assert.That(result.Errors[0].Message).IsEqualTo("The file 'anime-offline-database.jsonl.zst' could not be found in the latest release.");
+        await Assert.That(result.Errors[0].Message).IsEqualTo("The file 'anime-offline-database.jsonl' could not be found in the latest release.");
     }
 
     [Test]
@@ -158,7 +151,7 @@ public class OfflineAnimeDatabaseDownloaderTests
         {
             assets = new[]
             {
-                new { name = "anime-offline-database.jsonl.zst", browser_download_url = "https://example.com/download" }
+                new { name = "anime-offline-database.jsonl", browser_download_url = "https://example.com/download" }
             }
         });
 

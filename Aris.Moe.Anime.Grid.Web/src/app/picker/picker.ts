@@ -1,0 +1,173 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { AnimeSearchResultDto, RestrictionDto } from '../api/models';
+import { ApiService } from '../core/api.service';
+
+export const searchDebounceMs = 250;
+export const minQueryLength = 2;
+
+/**
+ * Search dialog for one cell. Arrows move, Enter picks, Esc closes.
+ */
+@Component({
+  selector: 'app-picker',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'close.emit()' },
+  template: `
+    <div class="backdrop" (click)="close.emit()"></div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+      <div class="head">
+        <h2 id="picker-title">
+          {{ column().label }} <span class="x">×</span> {{ row().label }}
+        </h2>
+        <button type="button" class="close" (click)="close.emit()" aria-label="Close">✕</button>
+      </div>
+      <input
+        #search
+        type="search"
+        placeholder="Search anime…"
+        autocomplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="picker-results"
+        [attr.aria-activedescendant]="active() >= 0 ? 'result-' + active() : null"
+        [value]="query()"
+        (input)="onInput($any($event.target).value)"
+        (keydown)="onKey($event)" />
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <ul id="picker-results" role="listbox">
+        @for (result of results(); track result.id; let i = $index) {
+          <li
+            [id]="'result-' + i"
+            role="option"
+            [attr.aria-selected]="i === active()"
+            [class.active]="i === active()"
+            (mouseenter)="active.set(i)"
+            (click)="choose(result)">
+            @if (result.coverUrl) {
+              <img [src]="result.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+            } @else {
+              <span class="noimg"></span>
+            }
+            <span class="name">{{ result.title }}</span>
+            @if (result.year) {
+              <span class="year">{{ result.year }}</span>
+            }
+          </li>
+        } @empty {
+          @if (searched() && query().trim().length >= minLength) {
+            <li class="none">No anime found.</li>
+          }
+        }
+      </ul>
+    </div>
+  `,
+  styles: `
+    .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); z-index: 10; }
+    .dialog {
+      position: fixed; z-index: 11; left: 50%; top: 8vh; transform: translateX(-50%);
+      width: min(32rem, calc(100vw - 1rem)); max-height: 84vh; display: flex; flex-direction: column;
+      background: #fff; border: 1px solid #000; padding: 0.75rem; box-sizing: border-box;
+    }
+    .head { display: flex; align-items: flex-start; gap: 0.5rem; }
+    h2 { font-size: 1rem; margin: 0 0 0.5rem; flex: 1; }
+    .x { font-weight: normal; }
+    .close { min-width: 44px; min-height: 44px; border: 1px solid #000; background: #fff; cursor: pointer; }
+    input { font: inherit; font-size: 1rem; padding: 0.6rem; border: 1px solid #000; width: 100%; box-sizing: border-box; }
+    .error { margin: 0.5rem 0 0; font-weight: bold; }
+    ul { list-style: none; margin: 0.5rem 0 0; padding: 0; overflow-y: auto; }
+    li { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 2px 4px; cursor: pointer; border-bottom: 1px solid #ddd; }
+    li.active { background: #000; color: #fff; }
+    li.none { cursor: default; color: #555; }
+    img, .noimg { width: 32px; height: 44px; object-fit: cover; flex: none; background: #eee; }
+    .name { flex: 1; }
+    .year { color: inherit; opacity: 0.7; font-size: 0.85rem; }
+  `,
+})
+export class PickerComponent {
+  private readonly api = inject(ApiService);
+
+  readonly column = input.required<RestrictionDto>();
+  readonly row = input.required<RestrictionDto>();
+  readonly date = input<string | undefined>(undefined);
+  /** Set by the parent after a wrong guess. */
+  readonly error = input<string | null>(null);
+  readonly picked = output<AnimeSearchResultDto>();
+  readonly close = output<void>();
+
+  protected readonly minLength = minQueryLength;
+  protected readonly query = signal('');
+  protected readonly results = signal<AnimeSearchResultDto[]>([]);
+  protected readonly active = signal(-1);
+  protected readonly searched = signal(false);
+
+  private readonly searchBox = viewChild.required<ElementRef<HTMLInputElement>>('search');
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private requestNumber = 0;
+
+  constructor() {
+    afterNextRender(() => this.searchBox().nativeElement.focus());
+  }
+
+  /** Called by the parent after a wrong guess: keep the dialog open, clear the selection. */
+  clearSelection(): void {
+    this.active.set(-1);
+    this.searchBox().nativeElement.focus();
+  }
+
+  protected onInput(value: string): void {
+    this.query.set(value);
+    clearTimeout(this.timer);
+    if (value.trim().length < minQueryLength) {
+      this.results.set([]);
+      this.active.set(-1);
+      this.searched.set(false);
+      return;
+    }
+    this.timer = setTimeout(() => this.runSearch(value.trim()), searchDebounceMs);
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    const count = this.results().length;
+    if (event.key === 'ArrowDown' && count) {
+      event.preventDefault();
+      this.active.update((i) => (i + 1) % count);
+    } else if (event.key === 'ArrowUp' && count) {
+      event.preventDefault();
+      this.active.update((i) => (i <= 0 ? count - 1 : i - 1));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const index = this.active() >= 0 ? this.active() : count === 1 ? 0 : -1;
+      if (index >= 0) this.choose(this.results()[index]);
+    }
+  }
+
+  protected choose(result: AnimeSearchResultDto): void {
+    this.picked.emit(result);
+  }
+
+  private async runSearch(query: string): Promise<void> {
+    const request = ++this.requestNumber;
+    try {
+      const results = await this.api.search(query, this.date());
+      if (request !== this.requestNumber) return;
+      this.results.set(results);
+      this.active.set(results.length ? 0 : -1);
+    } catch {
+      if (request !== this.requestNumber) return;
+      this.results.set([]);
+    }
+    this.searched.set(true);
+  }
+}

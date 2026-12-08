@@ -1,0 +1,194 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AnimeSearchResultDto, GridStateDto, RestrictionDto, RevealDto } from '../api/models';
+import { ApiService, errorMessage } from '../core/api.service';
+import { ClockService, formatCountdown } from '../core/clock';
+import { animeOf } from '../core/tiers';
+import { PickerComponent } from '../picker/picker';
+import { ResultComponent } from '../result/result';
+import { CellComponent } from './cell';
+
+/**
+ * The daily puzzle: the grid, the picker and, once finished, the result.
+ */
+@Component({
+  selector: 'app-game-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CellComponent, PickerComponent, ResultComponent, RouterLink],
+  templateUrl: './game-page.html',
+  styleUrl: './game-page.css',
+})
+export class GamePage {
+  private readonly api = inject(ApiService);
+  private readonly clock = inject(ClockService);
+
+  /** From the `?date=` query parameter, for archive plays. */
+  readonly date = input<string | undefined>(undefined);
+
+  protected readonly grid = signal<GridStateDto | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly pickerIndex = signal<number | null>(null);
+  protected readonly pickerError = signal<string | null>(null);
+  protected readonly flashIndex = signal<number | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly confirmingGiveUp = signal(false);
+  protected readonly openLabel = signal<string | null>(null);
+  protected readonly reveal = signal<RevealDto | null>(null);
+  protected readonly revealError = signal<string | null>(null);
+
+  private readonly picker = viewChild(PickerComponent);
+
+  protected readonly size = computed(() => this.grid()?.size ?? 0);
+  protected readonly rows = computed(() => {
+    const grid = this.grid();
+    if (!grid) return [];
+    const size = grid.size ?? 0;
+    const cells = [...(grid.cells ?? [])].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+    return (grid.rows ?? []).map((row, r) => ({
+      restriction: row,
+      cells: cells.slice(r * size, r * size + size),
+    }));
+  });
+  protected readonly filled = computed(
+    () => (this.grid()?.cells ?? []).filter((c) => animeOf(c) || c.isPlaceholder).length,
+  );
+  protected readonly isArchive = computed(() => {
+    const grid = this.grid();
+    return !!grid && grid.date?.toString() !== grid.today?.toString();
+  });
+  protected readonly countdown = computed(() => {
+    const next = this.grid()?.nextGridAt;
+    return next ? formatCountdown(next.getTime() - this.clock.now()) : '';
+  });
+  protected readonly pickerColumn = computed<RestrictionDto>(
+    () => this.restrictionsFor(this.pickerIndex()).column,
+  );
+  protected readonly pickerRow = computed<RestrictionDto>(() => this.restrictionsFor(this.pickerIndex()).row);
+
+  constructor() {
+    effect(() => {
+      const date = this.date();
+      untracked(() => this.load(date));
+    });
+
+    // A new puzzle appears at rollover: reload when the countdown runs out on today's grid.
+    effect(() => {
+      const grid = this.grid();
+      const now = this.clock.now();
+      if (grid?.nextGridAt && !this.date() && now >= grid.nextGridAt.getTime() + 2000) {
+        untracked(() => {
+          if (!this.busy()) void this.load(undefined);
+        });
+      }
+    });
+  }
+
+  protected async load(date: string | undefined): Promise<void> {
+    this.busy.set(true);
+    this.loadError.set(null);
+    this.reveal.set(null);
+    try {
+      this.setGrid(await this.api.getGrid(date));
+    } catch (e) {
+      this.grid.set(null);
+      this.loadError.set(errorMessage(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected openPicker(index: number): void {
+    if (this.grid()?.isFinished) return;
+    this.pickerError.set(null);
+    this.pickerIndex.set(index);
+  }
+
+  protected closePicker(): void {
+    this.pickerIndex.set(null);
+    this.pickerError.set(null);
+  }
+
+  protected async guess(anime: AnimeSearchResultDto): Promise<void> {
+    const index = this.pickerIndex();
+    if (index === null || this.busy() || anime.id == null) return;
+    this.busy.set(true);
+    try {
+      const response = await this.api.setCell(index, anime.id, this.date());
+      if (response.grid) this.setGrid(response.grid);
+      if (response.success) {
+        this.closePicker();
+      } else {
+        this.pickerError.set(response.errorMessage ?? 'That anime does not fit this cell.');
+        this.picker()?.clearSelection();
+        this.flash(index);
+      }
+    } catch (e) {
+      this.pickerError.set(errorMessage(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async giveUp(): Promise<void> {
+    this.confirmingGiveUp.set(false);
+    this.busy.set(true);
+    try {
+      this.setGrid(await this.api.giveUp(this.date()));
+    } catch (e) {
+      this.loadError.set(errorMessage(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected toggleLabel(key: string): void {
+    this.openLabel.update((open) => (open === key ? null : key));
+  }
+
+  protected cellLabel(index: number): string {
+    const { column, row } = this.restrictionsFor(index);
+    return `Pick an anime for ${column.label} and ${row.label}`;
+  }
+
+  private setGrid(grid: GridStateDto): void {
+    this.grid.set(grid);
+    if (grid.isFinished && !this.reveal()) {
+      this.closePicker();
+      void this.loadReveal();
+    }
+  }
+
+  private async loadReveal(): Promise<void> {
+    this.revealError.set(null);
+    try {
+      this.reveal.set(await this.api.reveal(this.date()));
+    } catch (e) {
+      this.revealError.set(errorMessage(e));
+    }
+  }
+
+  private flash(index: number): void {
+    this.flashIndex.set(index);
+    setTimeout(() => this.flashIndex.update((i) => (i === index ? null : i)), 1200);
+  }
+
+  private restrictionsFor(index: number | null): { column: RestrictionDto; row: RestrictionDto } {
+    const grid = this.grid();
+    const size = grid?.size ?? 1;
+    const i = index ?? 0;
+    return {
+      column: grid?.columns?.[i % size] ?? {},
+      row: grid?.rows?.[Math.floor(i / size)] ?? {},
+    };
+  }
+}

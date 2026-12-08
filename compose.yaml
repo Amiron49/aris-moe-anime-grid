@@ -4,4 +4,41 @@
     build:
       context: .
       dockerfile: Aris.Moe.Anime.Grid/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # The SQLite database lives on the data volume. Litestream restores it from the backup when the file is missing.
+      DATABASE_PATH: /app/data/anime-grid.db
+      # Continuous backup to S3-compatible storage (Hetzner, Cloudflare R2, Backblaze B2, AWS...). Empty: no backups.
+      # Example: s3://my-bucket/anime-grid. See docs/deploy.md.
+      LITESTREAM_REPLICA_URL: "${LITESTREAM_REPLICA_URL:-}"
+      LITESTREAM_ENDPOINT: "${LITESTREAM_ENDPOINT:-}"
+      LITESTREAM_REGION: "${LITESTREAM_REGION:-}"
+      LITESTREAM_ACCESS_KEY_ID: "${LITESTREAM_ACCESS_KEY_ID:-}"
+      LITESTREAM_SECRET_ACCESS_KEY: "${LITESTREAM_SECRET_ACCESS_KEY:-}"
+      OfflineAnime__FilePath: /app/data/anime-offline-database.jsonl
+      # Set to enable the admin endpoints (X-Admin-Key header) and claiming the first admin account. Empty keeps them closed.
+      Admin__ApiKey: "${ADMIN_API_KEY:-}"
+      # Discord bot: set DISCORD_ENABLED=true and the three values from the Discord developer portal.
+      Discord__Enabled: "${DISCORD_ENABLED:-false}"
+      Discord__ApplicationId: "${DISCORD_APPLICATION_ID:-}"
+      Discord__PublicKey: "${DISCORD_PUBLIC_KEY:-}"
+      Discord__BotToken: "${DISCORD_BOT_TOKEN:-}"
+      Rendering__CoverCacheDirectory: /app/data/covers
+      # The reverse proxy in front of the app (CIDR), so rate limits see the real client IP. Without it,
+      # X-Forwarded-For is ignored and every request looks like it comes from the proxy.
+      ReverseProxy__KnownNetworks__0: "${REVERSE_PROXY_NETWORK:-}"
+      # AniList and MyAnimeList logins stay off until both values are set.
+      Accounts__AniList__ClientId: "${ANILIST_CLIENT_ID:-}"
+      Accounts__AniList__ClientSecret: "${ANILIST_CLIENT_SECRET:-}"
+      Accounts__MyAnimeList__ClientId: "${MAL_CLIENT_ID:-}"
+      Accounts__MyAnimeList__ClientSecret: "${MAL_CLIENT_SECRET:-}"
+    volumes:
+      # Named volume, not a host folder: WAL mode needs a real Linux filesystem.
+      - anime-data:/app/data
+    # Litestream does a last sync on shutdown.
+    stop_grace_period: 30s
+    restart: unless-stopped
 
+volumes:
+  anime-data:

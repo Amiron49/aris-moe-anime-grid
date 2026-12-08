@@ -1,0 +1,157 @@
+﻿using Aris.Moe.Anime.Grid.Core;
+using Aris.Moe.Anime.Grid.Core.Errors;
+using Aris.Moe.Anime.Grid.Core.Grid;
+using Aris.Moe.Anime.Grid.Core.Scoring;
+using Aris.Moe.Anime.Grid.Discord;
+using Aris.Moe.Anime.Grid.Dtos;
+using Aris.Moe.Anime.Grid.RateLimiting;
+using Aris.Moe.Anime.Grid.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Aris.Moe.Anime.Grid.Controllers;
+
+/// <summary>
+/// The player's side of the daily puzzle. The player is identified by the anonymous player cookie.
+/// </summary>
+[ApiController]
+[Route("[controller]")]
+[Produces("application/json")]
+public class DailyAnimeGridController(
+    PlayerGridService playerGrids,
+    IAnimeGridRepository gridRepository,
+    IAnimeRepository animeRepository,
+    IAnimeSearch search,
+    IAnimeRarity rarity,
+    PlayerIdentity player,
+    GridFinishedNotifier finished,
+    TimeProvider timeProvider) : ControllerBase
+{
+    /// <summary>
+    /// The player's grid for a date (today if none is given).
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType<GridStateDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GridStateDto>> Get(DateOnly? date)
+    {
+        var (target, definition, error) = await playerGrids.ResolveGrid(date);
+        if (definition == null)
+            return NotFound(DateErrorDto(error));
+
+        var grid = await playerGrids.LoadOrCreate(definition);
+        return Ok(playerGrids.ToDto(target, grid));
+    }
+
+    /// <summary>
+    /// Guesses an anime for a cell. Wrong guesses are counted too; a right guess locks the cell.
+    /// </summary>
+    [HttpPost("SetCell")]
+    [EnableRateLimiting(RateLimits.Guess)]
+    [ProducesResponseType<SetCellResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SetCellResponse>> SetCell([FromBody] SetCellRequest request, CancellationToken ct)
+    {
+        var (target, definition, error) = await playerGrids.ResolveGrid(request.Date);
+        if (definition == null)
+            return NotFound(DateErrorDto(error));
+
+        var grid = await playerGrids.LoadOrCreate(definition);
+
+        var anime = await animeRepository.Get(request.AnimeId);
+        if (anime == null)
+            return Ok(new SetCellResponse(false, false, "That anime doesn't exist.", playerGrids.ToDto(target, grid)));
+
+        // Only correct guesses are scored, so wrong guesses never cause an AniList lookup.
+        var check = grid.Check(request.Index, anime);
+        var cellScore = check.Correct ? await rarity.CellScore(anime, ct) : 0;
+        var now = timeProvider.GetUtcNow();
+        var wasFinished = grid.IsFinished;
+        var outcome = grid.Guess(request.Index, anime, cellScore, now);
+
+        if (outcome.Counted)
+        {
+            await gridRepository.Update(grid);
+            await gridRepository.AddGuess(grid.Id, outcome, now);
+            if (!wasFinished && grid.IsFinished && player.CurrentPlayerId is { } playerId)
+                await finished.Finished(playerId, target);
+        }
+
+        return Ok(new SetCellResponse(
+            outcome.Correct,
+            outcome.Counted,
+            outcome.Correct ? null : UserMessage(outcome.Result),
+            playerGrids.ToDto(target, grid)));
+    }
+
+    /// <summary>
+    /// Ends the round. Empty cells stay empty.
+    /// </summary>
+    [HttpPost("GiveUp")]
+    [ProducesResponseType<GridStateDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GridStateDto>> GiveUp([FromBody] GiveUpRequest request)
+    {
+        var (target, definition, error) = await playerGrids.ResolveGrid(request.Date);
+        if (definition == null)
+            return NotFound(DateErrorDto(error));
+
+        var grid = await playerGrids.LoadOrCreate(definition);
+        if (grid.GiveUp(timeProvider.GetUtcNow()).IsSuccess)
+        {
+            await gridRepository.Update(grid);
+            if (player.CurrentPlayerId is { } playerId)
+                await finished.Finished(playerId, target);
+        }
+
+        return Ok(playerGrids.ToDto(target, grid));
+    }
+
+    /// <summary>
+    /// Some valid answers for each cell. Only available once the player's grid is finished.
+    /// </summary>
+    [HttpGet("Reveal")]
+    [ProducesResponseType<RevealDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RevealDto>> Reveal(DateOnly? date)
+    {
+        var (target, definition, error) = await playerGrids.ResolveGrid(date);
+        if (definition == null)
+            return NotFound(DateErrorDto(error));
+
+        var grid = await playerGrids.LoadExisting(definition);
+        if (grid is not { IsFinished: true })
+            return StatusCode(StatusCodes.Status403Forbidden, new ErrorDto("Finish the grid first."));
+
+        var cells = new List<RevealCellDto>();
+        for (var i = 0; i < definition.Slots; i++)
+        {
+            var (column, row) = definition.GetByIndex((uint)i)!.Value;
+            var matches = await search.Matches(column, row);
+
+            // The 3 best-known answers and 2 obscure ones. Estimates only, so revealing never calls AniList.
+            var picks = matches.Take(3).Concat(matches.Skip(3).TakeLast(2)).DistinctBy(a => a.Id);
+            var examples = new List<RevealExampleDto>();
+            foreach (var anime in picks)
+            {
+                var score = (int)Math.Round(100 * await rarity.EstimateObscurity(anime), MidpointRounding.AwayFromZero);
+                examples.Add(new RevealExampleDto(anime.Id, anime.Title, PlayerGridService.ToAnimeDto(anime).CoverUrl,
+                    score, rarity.Tier(score)));
+            }
+
+            cells.Add(new RevealCellDto(i, matches.Length, examples.ToArray()));
+        }
+
+        return Ok(new RevealDto(target, cells.ToArray()));
+    }
+
+    private static ErrorDto DateErrorDto(PlayerGridService.DateError error) => error switch
+    {
+        PlayerGridService.DateError.Future => new ErrorDto("That puzzle isn't out yet."),
+        _ => new ErrorDto("There is no grid for this date.")
+    };
+
+    private static string UserMessage(FluentResults.IResultBase result) =>
+        result.Errors.OfType<UserFacingError>().FirstOrDefault()?.Message ?? "Something went wrong.";
+}

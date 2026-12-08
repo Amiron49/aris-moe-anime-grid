@@ -4,9 +4,12 @@
   </Folder>
   <Project Path="Aris.Moe.Anime.Grid.Core.Tests/Aris.Moe.Anime.Grid.Core.Tests.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.Core/Aris.Moe.Anime.Grid.Core.csproj" />
+  <Project Path="Aris.Moe.Anime.Grid.DataAccess.AniList/Aris.Moe.Anime.Grid.DataAccess.AniList.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb/Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb.csproj" />
-  <Project Path="Aris.Moe.Anime.Grid.DataAccess.Postgresql/Aris.Moe.Anime.Grid.DataAccess.Postgresql.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess.Sqlite/Aris.Moe.Anime.Grid.DataAccess.Sqlite.csproj" />
+  <Project Path="Aris.Moe.Anime.Grid.DataAccess.Tests/Aris.Moe.Anime.Grid.DataAccess.Tests.csproj" />
   <Project Path="Aris.Moe.Anime.Grid.DataAccess/Aris.Moe.Anime.Grid.DataAccess.csproj" />
+  <Project Path="Aris.Moe.Anime.Grid.Rendering/Aris.Moe.Anime.Grid.Rendering.csproj" />
+  <Project Path="Aris.Moe.Anime.Grid.Tests/Aris.Moe.Anime.Grid.Tests.csproj" />
   <Project Path="Aris.Moe.Anime.Grid/Aris.Moe.Anime.Grid.csproj" />
 </Solution>

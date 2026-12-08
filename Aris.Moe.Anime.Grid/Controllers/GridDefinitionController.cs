@@ -1,7 +1,7 @@
-﻿using Aris.Moe.Anime.Grid.Core;
-using Aris.Moe.Anime.Grid.Core.Errors;
+﻿using Aris.Moe.Anime.Grid.Auth;
 using Aris.Moe.Anime.Grid.Core.Grid;
-using FluentResults;
+using Aris.Moe.Anime.Grid.Dtos;
+using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,63 +9,42 @@ namespace Aris.Moe.Anime.Grid.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class GridDefinitionController(IAnimeRepository animeRepository, IGridRepository gridRepository) : Controller
+[Produces("application/json")]
+public class GridDefinitionController(IGridRepository gridRepository, PlayerGridService playerGrids) : ControllerBase
 {
-    [Authorize(Roles = "create")]
-    [HttpPost]
-    [ProducesResponseType(201)]
-    public async Task<ActionResult<string>> Generate(uint size)
-    {
-        var allAnime = await animeRepository.GetAll();
-        var grid = GridDefinition.Generate(allAnime, size);
-        await gridRepository.Save(grid);
-        
-        return Created($"/gridDefinition/{grid.Id}", grid.Id.ToString());
-    }
-
+    /// <summary>
+    /// The requirements of a day's grid (today if no date is given).
+    /// </summary>
     [HttpGet("DefinitionOfTheDay")]
-    public async Task<ActionResult<GridDefinition>> GetDefinitionOfTheDay(DateOnly? date)
+    [ProducesResponseType<GridDefinitionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GridDefinitionDto>> GetDefinitionOfTheDay(DateOnly? date)
     {
-        var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        var grid = await gridRepository.GetByDate(targetDate);
-
+        var (target, grid, _) = await playerGrids.ResolveGrid(date);
         if (grid == null)
             return NotFound();
 
-        return Ok(grid);
+        return Ok(ToDto(target, grid));
     }
 
-    [Authorize(Roles = "create")]
+    /// <summary>
+    /// Any grid by ID. Admin only.
+    /// </summary>
+    [Authorize(Policy = AdminKey.Policy)]
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<GridDefinition>> GetById(Guid id)
+    [ProducesResponseType<GridDefinitionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GridDefinitionDto>> GetById(Guid id)
     {
         var grid = await gridRepository.Get(id);
-
-        if (grid == null)
-            return NotFound();
-
-        return Ok(grid);
-    }
-}
-
-public class ResultResponse
-{
-    public bool Success { get; }
-    public string? ErrorMessage { get; }
-
-    public ResultResponse(IResultBase result)
-    {
-        Success = result.IsSuccess;
-        ErrorMessage = result.Errors.OfType<UserFacingError>().FirstOrDefault()?.Message ?? "Something went wrong internally but I forgor to add an error message. Sorry.";
-    }
-}
-
-public class ResultResponse<T> : ResultResponse
-{
-    public ResultResponse(IResult<T> result) : base(result)
-    {
-        if (result.IsSuccess) Data = result.Value;
+        return grid == null ? NotFound() : Ok(ToDto(null, grid));
     }
 
-    public required T Data { get; init; }
+    private static GridDefinitionDto ToDto(DateOnly? date, GridDefinition grid) =>
+        new(date, grid.Columns.Length,
+            grid.Columns.Select(PlayerGridService.ToRestrictionDto).ToArray(),
+            grid.Rows.Select(PlayerGridService.ToRestrictionDto).ToArray(),
+            grid.IsDateRelated);
 }
+
+public record GridDefinitionDto(DateOnly? Date, int Size, RestrictionDto[] Columns, RestrictionDto[] Rows, bool IsDateRelated);

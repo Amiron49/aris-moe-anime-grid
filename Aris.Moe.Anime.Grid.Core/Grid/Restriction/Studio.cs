@@ -8,7 +8,9 @@ public class Studio(string studio) : IAnimeRestriction<string, Studio.Definition
 
     public bool Matches(AnimeInfo animeInfo) => animeInfo.Studios.Contains(Config, StringComparer.OrdinalIgnoreCase);
 
-    public string Explain() => $"Studio: {Config}";
+    public string Explain() => $"Studio: {Labels.TitleCase(Config)}";
+
+    public string Describe() => $"Animated by {Labels.TitleCase(Config)}.";
 
     public static Studio Create(string value) => new(value);
 
@@ -16,6 +18,7 @@ public class Studio(string studio) : IAnimeRestriction<string, Studio.Definition
     {
         public string Name => "Studio";
         public RestrictionValueType RestrictionValueType => RestrictionValueType.Specific;
+        public RestrictionFamily Family => RestrictionFamily.Studio;
     }
 
     public class ValueProvider : RestrictionSpecificValueProvider<Definition>

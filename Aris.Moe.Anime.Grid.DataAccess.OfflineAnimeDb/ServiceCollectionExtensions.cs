@@ -10,7 +10,8 @@ public static class ServiceCollectionExtensions
         services.AddOptions<OfflineAnimeOptions>().BindConfiguration("OfflineAnime")
             .Configure(o => configure?.Invoke(o));
 
-        services.AddSingleton<IAnimeRepository, OfflineAnimeRepository>();
+        services.AddSingleton<OfflineAnimeRepository>();
+        services.AddSingleton<IAnimeRepository>(sp => sp.GetRequiredService<OfflineAnimeRepository>());
         services.AddHttpClient<IOfflineAnimeDatabaseDownloader, OfflineAnimeDatabaseDownloader>();
         services.AddSingleton<IOfflineAnimeDatabaseUpdater, OfflineAnimeDatabaseUpdater>();
         services.AddHostedService<OfflineAnimeDatabaseUpdateService>();

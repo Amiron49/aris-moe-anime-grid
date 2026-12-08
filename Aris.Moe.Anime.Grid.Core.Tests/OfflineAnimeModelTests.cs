@@ -77,7 +77,7 @@ public class OfflineAnimeModelTests
           "score": {
             "arithmeticGeometricMean": 5.612192623160071,
             "arithmeticMean": 5.625,
-            "weightedMean": 5.612192623160071
+            "median": 5.5
           }
         }
         """;
@@ -86,6 +86,7 @@ public class OfflineAnimeModelTests
         var anime = JsonSerializer.Deserialize<OfflineAnime>(json, options);
 
         await Assert.That(anime!.Score).IsNotNull();
-        await Assert.That(anime.Score!.WeightedMean).IsEqualTo(5.612192623160071);
+        await Assert.That(anime.Score!.ArithmeticGeometricMean).IsEqualTo(5.612192623160071);
+        await Assert.That(anime.Score!.Median).IsEqualTo(5.5);
     }
 }

@@ -15,7 +15,20 @@ public class DbAnimeGrid
     [ForeignKey(nameof(GridDefinitionId))]
     public virtual DbGridDefinition GridDefinition { get; set; } = null!;
 
+    public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Every counted guess, right or wrong.
+    /// </summary>
+    public int GuessCount { get; set; }
+
+    public bool GaveUp { get; set; }
+
+    public DateTimeOffset? FinishedAt { get; set; }
+
     public virtual ICollection<DbAnimeGridEntry> Entries { get; set; } = new List<DbAnimeGridEntry>();
+
+    public virtual ICollection<DbGuess> Guesses { get; set; } = new List<DbGuess>();
 
     public virtual DbAnimeGridOwner Owner { get; set; } = null!;
 }

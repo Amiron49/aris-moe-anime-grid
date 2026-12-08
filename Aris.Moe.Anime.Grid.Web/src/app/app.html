@@ -1,0 +1,22 @@
+<header class="site">
+  <h1><a routerLink="/">Anime Grid</a></h1>
+  <nav aria-label="Main">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Today</a>
+    <a routerLink="/archive" routerLinkActive="active">Archive</a>
+    <a routerLink="/leaderboard" routerLinkActive="active">Leaderboard</a>
+    <a routerLink="/stats" routerLinkActive="active">Stats</a>
+    @if (isAdmin()) {
+      <a routerLink="/admin" routerLinkActive="active">Admin</a>
+    }
+    <a routerLink="/account" routerLinkActive="active">{{ accountLabel() }}</a>
+  </nav>
+</header>
+<main>
+  <router-outlet />
+</main>
+<footer class="site">
+  A daily anime puzzle. Anime data from anime-offline-database and AniList.
+  <a routerLink="/about">About</a>
+  <a routerLink="/imprint">Impressum</a>
+  <a routerLink="/privacy">Privacy</a>
+</footer>

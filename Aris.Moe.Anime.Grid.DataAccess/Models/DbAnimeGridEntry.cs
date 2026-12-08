@@ -23,4 +23,9 @@ public class DbAnimeGridEntry
 
     [ForeignKey(nameof(AnimeInfoId))]
     public virtual DbAnimeInfo AnimeInfo { get; set; } = null!;
+
+    /// <summary>
+    /// Our own rarity score (0 to 100), fixed when the guess was accepted.
+    /// </summary>
+    public int CellScore { get; set; }
 }

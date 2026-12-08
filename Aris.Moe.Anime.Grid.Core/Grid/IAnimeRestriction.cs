@@ -1,4 +1,4 @@
-﻿using Aris.Moe.Anime.Grid.Core.Anime;
+using Aris.Moe.Anime.Grid.Core.Anime;
 
 namespace Aris.Moe.Anime.Grid.Core.Grid;
 
@@ -9,7 +9,51 @@ public interface IAnimeRestriction
 {
     public IAnimeRestrictionDefinition RestrictionDefinition { get; }
     public bool Matches(AnimeInfo animeInfo);
+
+    /// <summary>
+    /// Short label shown on the grid, for example "Studio: MAPPA".
+    /// </summary>
     public string Explain();
+
+    /// <summary>
+    /// One sentence explaining the restriction, shown in the "?" tooltip.
+    /// </summary>
+    public string Describe() => Explain();
+
+    /// <summary>
+    /// Identifies the restriction by type and value, for example "Tag:isekai". Two restrictions with the same identity
+    /// match the same anime.
+    /// </summary>
+    public string Identity => $"{RestrictionDefinition.Name}:{Explain()}";
+}
+
+/// <summary>
+/// Groups restrictions that are based on the same data. A grid contains at most one restriction of each limited family
+/// so that it never pairs two near-identical rules (for example "Rated 8.0+" with "Top 250 rated").
+/// </summary>
+public enum RestrictionFamily
+{
+    Other,
+    Rating,
+    Popularity,
+    Source,
+    Time,
+    Format,
+    Studio,
+    Tag,
+    Season,
+    Length,
+    Producer
+}
+
+public static class RestrictionFamilyExtensions
+{
+    /// <summary>
+    /// Whether a grid may contain at most one restriction of this family.
+    /// </summary>
+    public static bool IsLimitedToOnePerGrid(this RestrictionFamily family) => family is
+        RestrictionFamily.Rating or RestrictionFamily.Popularity or RestrictionFamily.Source or
+        RestrictionFamily.Time or RestrictionFamily.Format or RestrictionFamily.Season or RestrictionFamily.Length;
 }
 
 public interface IAnimeRestrictionDefinition
@@ -17,6 +61,14 @@ public interface IAnimeRestrictionDefinition
     public static virtual IAnimeRestrictionDefinition Instance => throw new NotImplementedException();
     public string Name { get; }
     public RestrictionValueType RestrictionValueType { get; }
+
+    public RestrictionFamily Family => RestrictionFamily.Other;
+
+    /// <summary>
+    /// Whether the restriction is about when an anime aired. Search results hide the year on grids with such a
+    /// restriction, since it would give the answer away.
+    /// </summary>
+    public bool IsDateRelated => false;
 }
 
 public interface IAnimeRestriction<TValue, TDefinition, out TSelf> : IAnimeRestriction
@@ -26,6 +78,9 @@ public interface IAnimeRestriction<TValue, TDefinition, out TSelf> : IAnimeRestr
     public TValue Config { get; }
 
     IAnimeRestrictionDefinition IAnimeRestriction.RestrictionDefinition => TDefinition.Instance;
+
+    string IAnimeRestriction.Identity =>
+        $"{TDefinition.Instance.Name}:{Convert.ToString(Config, System.Globalization.CultureInfo.InvariantCulture)?.ToLowerInvariant()}";
 
     static abstract TSelf Create(TValue value);
 }

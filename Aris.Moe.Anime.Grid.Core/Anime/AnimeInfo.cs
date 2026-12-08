@@ -1,4 +1,4 @@
-﻿namespace Aris.Moe.Anime.Grid.Core.Anime;
+namespace Aris.Moe.Anime.Grid.Core.Anime;
 
 public class AnimeInfo
 {
@@ -18,6 +18,17 @@ public class AnimeInfo
     };
 
     public required int Id { get; set; }
+
+    /// <summary>
+    /// MyAnimeList ID, if the anime is listed there. Used to match external data such as AniList popularity.
+    /// </summary>
+    public int? MalId { get; set; }
+
+    /// <summary>
+    /// AniList ID, if the anime is listed there. Used to match external data when there is no MyAnimeList ID.
+    /// </summary>
+    public int? AniListId { get; set; }
+
     public required string Title { get; set; }
     public required string[] Synonyms { get; set; }
     public required int Year { get; set; }
@@ -25,7 +36,30 @@ public class AnimeInfo
     public required string ImageUrl { get; set; }
     public double? Score { get; set; }
     public int? Top { get; set; }
+
+    /// <summary>
+    /// How many anime databases list this anime. A rough signal of how well-known it is.
+    /// </summary>
+    public int SourceCount { get; set; }
+
+    /// <summary>
+    /// Rank in the AniList popularity list (1 = most popular), if the anime is in the currently loaded list.
+    /// Kept in memory only and refreshed whenever the popularity list changes.
+    /// </summary>
+    public int? PopularityRank { get; set; }
     public required string[] Tags { get; set; }
     public required string[] Studios { get; set; }
+
+    /// <summary>
+    /// Companies listed as producers (not the animation studio).
+    /// </summary>
+    public string[] Producers { get; set; } = [];
+
+    public AiringSeason Season { get; set; }
+
+    /// <summary>
+    /// Number of episodes, 0 when unknown.
+    /// </summary>
+    public int Episodes { get; set; }
     public required Relation[] Relations { get; set; }
 }

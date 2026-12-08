@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Nodes;
+using System.Text.Json.Nodes;
 
 namespace Aris.Moe.Anime.Grid.Core.Grid;
 
@@ -37,6 +37,16 @@ public abstract class SpecificAnimeRestrictionSerializer<TAnimeRestriction, TVal
 
     protected virtual TValue DeserializeValue(JsonNode valueJson)
     {
+        var type = typeof(TValue);
+        if (type.IsEnum)
+        {
+            // Enums are stored by name; older entries may hold the number.
+            var element = valueJson.GetValueKind();
+            return element == System.Text.Json.JsonValueKind.String
+                ? (TValue)Enum.Parse(type, valueJson.GetValue<string>(), ignoreCase: true)
+                : (TValue)Enum.ToObject(type, valueJson.GetValue<int>());
+        }
+
         return valueJson.GetValue<TValue>();
     }
 }
@@ -54,6 +64,9 @@ public class SpecificAnimeRestrictionSerializer<TAnimeRestriction, TValue, TDefi
 
     protected override JsonNode SerializeValue(TAnimeRestriction restriction)
     {
+        if (restriction.Config is Enum value)
+            return JsonValue.Create(value.ToString())!;
+
         return JsonValue.Create(restriction.Config)!;
     }
 }

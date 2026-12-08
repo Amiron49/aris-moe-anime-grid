@@ -1,10 +1,18 @@
-﻿using Microsoft.EntityFrameworkCore;
-
 using Aris.Moe.Anime.Grid.DataAccess.Models;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Aris.Moe.Anime.Grid.DataAccess;
 
-public abstract class GridDbContext : DbContext
+/// <summary>
+/// The game data plus the ASP.NET Identity tables for accounts. Passkeys need Identity schema version 3, which Identity
+/// reads from <c>IdentityOptions.Stores.SchemaVersion</c> in the application's services (see
+/// <see cref="IdentitySchema"/> for contexts created without them). Also holds the ASP.NET Data Protection keys that
+/// encrypt the player cookie, so they survive restarts and redeploys.
+/// </summary>
+public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDataProtectionKeyContext
 {
     protected GridDbContext(DbContextOptions options) : base(options)
     {
@@ -16,6 +24,21 @@ public abstract class GridDbContext : DbContext
     public DbSet<DbAnimeGrid> AnimeGrids { get; set; } = null!;
     public DbSet<DbAnimeGridEntry> AnimeGridEntries { get; set; } = null!;
     public DbSet<DbAnimeGridOwner> AnimeGridOwners { get; set; } = null!;
+    public DbSet<DbGuess> Guesses { get; set; } = null!;
+    public DbSet<DbPlayer> Players { get; set; } = null!;
+    public DbSet<DbDiscordGuild> DiscordGuilds { get; set; } = null!;
+    public DbSet<DbDiscordLink> DiscordLinks { get; set; } = null!;
+    public DbSet<DbDiscordAutopost> DiscordAutoposts { get; set; } = null!;
+    public DbSet<DbDiscordOutbox> DiscordOutbox { get; set; } = null!;
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        // Discord IDs (snowflakes) fit in a signed 64-bit integer, which every database supports.
+        configurationBuilder.Properties<ulong>().HaveConversion<long>();
+        configurationBuilder.Properties<ulong?>().HaveConversion<long?>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,6 +55,44 @@ public abstract class GridDbContext : DbContext
             .WithMany()
             .HasForeignKey(e => e.AnimeInfoId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DbGuess>()
+            .HasOne(g => g.AnimeGrid)
+            .WithMany(g => g.Guesses)
+            .HasForeignKey(g => g.AnimeGridId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<DbGuess>()
+            .HasIndex(g => g.AnimeGridId);
+
+        modelBuilder.Entity<DbDailyChallenge>()
+            .HasIndex(c => c.GridDefinitionId)
+            .IsUnique();
+
+        modelBuilder.Entity<DbAnimeGrid>()
+            .HasIndex(g => g.GridDefinitionId);
+
+        modelBuilder.Entity<DbAnimeGridOwner>()
+            .HasIndex(o => o.OwnerId);
+
+        modelBuilder.Entity<DbPlayer>()
+            .HasIndex(p => p.LastSeenAt);
+
+        modelBuilder.Entity<DbPlayer>()
+            .HasIndex(p => p.DisplayName);
+
+        modelBuilder.Entity<DbDiscordLink>().HasIndex(l => l.PlayerId);
+        modelBuilder.Entity<DbDiscordAutopost>().HasKey(a => new { a.PlayerId, a.GuildId });
+        modelBuilder.Entity<DbDiscordAutopost>().HasIndex(a => a.GuildId);
+        modelBuilder.Entity<DbDiscordOutbox>().HasIndex(o => o.DedupKey).IsUnique();
+        modelBuilder.Entity<DbDiscordOutbox>().HasIndex(o => o.SentAt);
+        modelBuilder.Entity<DbDiscordOutbox>().Property(o => o.Kind).HasConversion<string>().HasMaxLength(16);
+
+        modelBuilder.Entity<DbAccount>().ToTable("Accounts");
+        modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("ExternalLogins");
+        modelBuilder.Entity<IdentityUserPasskey<Guid>>().ToTable("Passkeys");
+        modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("AccountClaims");
+        modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("AccountTokens");
 
         modelBuilder.Entity<DbAnimeGridOwner>()
             .HasOne(o => o.AnimeGrid)

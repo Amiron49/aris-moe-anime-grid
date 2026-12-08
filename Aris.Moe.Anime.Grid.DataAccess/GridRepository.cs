@@ -6,28 +6,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Aris.Moe.Anime.Grid.DataAccess;
 
-public class GridRepository(GridDbContext db, AnimeRestrictionSerializer serializer) : IGridRepository
+public class GridRepository(GridDbContext db, AnimeRestrictionSerializer serializer, TimeProvider timeProvider) : IGridRepository
 {
     public async Task Save(GridDefinition grid)
     {
+        await Stage(grid);
+        await db.SaveChangesAsync();
+    }
+
+    private async Task Stage(GridDefinition grid)
+    {
+        var existing = await db.GridDefinitions.FindAsync(grid.Id);
         var dbGrid = new DbGridDefinition
         {
             Id = grid.Id,
+            CreatedAt = existing?.CreatedAt ?? timeProvider.GetUtcNow(),
             ColumnsJson = JsonSerializer.Serialize(grid.Columns.Select(serializer.Serialize)),
             RowsJson = JsonSerializer.Serialize(grid.Rows.Select(serializer.Serialize))
         };
 
-        var existing = await db.GridDefinitions.FindAsync(grid.Id);
         if (existing != null)
-        {
             db.Entry(existing).CurrentValues.SetValues(dbGrid);
-        }
         else
-        {
             db.GridDefinitions.Add(dbGrid);
-        }
-
-        await db.SaveChangesAsync();
     }
 
     public async Task<GridDefinition?> Get(Guid id)
@@ -44,6 +45,81 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
             .FirstOrDefaultAsync();
 
         return dbGrid == null ? null : Map(dbGrid);
+    }
+
+    public async Task<bool> AssignToDate(Guid gridId, DateOnly date)
+    {
+        if (await db.DailyChallenges.AnyAsync(x => x.Date == date || x.GridDefinitionId == gridId))
+            return false;
+
+        var challenge = new DbDailyChallenge { Date = date, GridDefinitionId = gridId };
+        db.DailyChallenges.Add(challenge);
+        try
+        {
+            await db.SaveChangesAsync();
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            // Someone else assigned the date at the same time.
+            db.Entry(challenge).State = EntityState.Detached;
+            return false;
+        }
+    }
+
+    public Task<bool> HasBeenPlayed(Guid gridDefinitionId) =>
+        db.AnimeGrids.AnyAsync(g => g.GridDefinitionId == gridDefinitionId);
+
+    public async Task ReplaceForDate(DateOnly date, GridDefinition grid)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var challenge = await db.DailyChallenges.FirstOrDefaultAsync(x => x.Date == date);
+        if (challenge != null && await HasBeenPlayed(challenge.GridDefinitionId))
+            throw new GridAlreadyPlayedException(date);
+
+        await Stage(grid);
+
+        if (challenge == null)
+        {
+            db.DailyChallenges.Add(new DbDailyChallenge { Date = date, GridDefinitionId = grid.Id });
+        }
+        else
+        {
+            var oldGridId = challenge.GridDefinitionId;
+            db.DailyChallenges.Remove(challenge);
+            await db.SaveChangesAsync();
+
+            db.DailyChallenges.Add(new DbDailyChallenge { Date = date, GridDefinitionId = grid.Id });
+
+            // The old grid was never played and is no longer scheduled.
+            var oldGrid = await db.GridDefinitions.FindAsync(oldGridId);
+            if (oldGrid != null)
+                db.GridDefinitions.Remove(oldGrid);
+        }
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
+
+    public async Task<IReadOnlyList<IAnimeRestriction>> GetRestrictionsUsedBetween(DateOnly from, DateOnly to, DateOnly? except = null)
+    {
+        var schedule = await GetSchedule(from, to);
+        return schedule
+            .Where(s => s.Date != except)
+            .SelectMany(s => s.Grid.Restrictions)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ScheduledGrid>> GetSchedule(DateOnly from, DateOnly to)
+    {
+        var rows = await db.DailyChallenges
+            .Where(x => x.Date >= from && x.Date <= to)
+            .OrderBy(x => x.Date)
+            .Select(x => new { x.Date, x.GridDefinition })
+            .ToListAsync();
+
+        return rows.Select(r => new ScheduledGrid(r.Date, Map(r.GridDefinition))).ToList();
     }
 
     private GridDefinition Map(DbGridDefinition dbGrid)

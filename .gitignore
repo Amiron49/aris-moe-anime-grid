@@ -7,3 +7,16 @@ riderModule.iml
 .junie
 *.DotSettings.user
 /TestResults
+# Built Angular app (pnpm build:host)
+/Aris.Moe.Anime.Grid/wwwroot/
+
+# Runtime data: anime database, caches, cover images, data protection keys
+**/data/covers/
+**/data/keys/
+**/data/*.db
+**/data/*.db-*
+**/data/.*.db-litestream/
+
+# Server secrets for docker compose
+.env
+!.env.example
