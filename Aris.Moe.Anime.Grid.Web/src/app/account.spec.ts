@@ -18,17 +18,32 @@ const signedIn = {
 };
 
 describe('AccountPage', () => {
-  it('offers sign-up, sign-in and the configured logins to an anonymous player', async () => {
+  it('sends an anonymous player to sign in, without offering registration directly', async () => {
     const account = vi.fn().mockResolvedValue(anonymous);
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: { account } }] });
     const fixture = TestBed.createComponent(AccountPage);
     await fixture.whenStable();
 
     const el = fixture.nativeElement as HTMLElement;
-    const buttons = [...el.querySelectorAll('button, a.button')].map((b) => b.textContent?.trim());
-    expect(buttons).toContain('Continue with AniList');
-    expect(el.querySelector('a.button')?.getAttribute('href')).toBe('/auth/external/AniList');
-    expect(el.textContent).toContain('Create an account');
+    const links = [...el.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links).toContain('/signin');
+    expect(links).not.toContain('/register');
+    expect(links.some((h) => h?.startsWith('/auth/external'))).toBe(false);
+    expect(el.textContent).toContain('playing anonymously');
+  });
+
+  it('says so after a passkey sign-in and after registering', async () => {
+    const account = vi.fn().mockResolvedValue(signedIn);
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: { account } }] });
+    const fixture = TestBed.createComponent(AccountPage);
+    fixture.componentRef.setInput('signedIn', 'passkey');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[role=status]')?.textContent).toContain('Signed in with your passkey');
+
+    const created = TestBed.createComponent(AccountPage);
+    created.componentRef.setInput('created', '1');
+    await created.whenStable();
+    expect(created.nativeElement.querySelector('[role=status]')?.textContent).toContain('Account created');
   });
 
   it('shows the message from an external login and the account details', async () => {

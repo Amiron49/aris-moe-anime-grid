@@ -37,7 +37,7 @@ import { ApiService, errorMessage } from '../core/api.service';
           <p class="problem" role="alert">{{ problem() }}</p>
         }
       } @else {
-        <p>The admin area is for admin accounts. <a routerLink="/account">Sign in</a> first.</p>
+        <p>The admin area is for admin accounts. <a routerLink="/signin">Sign in</a> first.</p>
       }
     } @else {
       <p>Loading…</p>

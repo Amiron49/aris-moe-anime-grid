@@ -5,9 +5,9 @@ import { RouterLink } from '@angular/router';
 import { DiscordStatusDto } from '../api/models';
 import { AccountStore } from '../core/account.store';
 import { ApiService, errorMessage, exportUrl, externalLoginUrl } from '../core/api.service';
-import { createPasskey, passkeysSupported, signInWithPasskey } from '../core/passkeys';
+import { createPasskey, passkeysSupported } from '../core/passkeys';
 
-const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList: 'MyAnimeList' };
+const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList: 'MyAnimeList', passkey: 'your passkey' };
 
 @Component({
   selector: 'app-account-page',
@@ -97,32 +97,7 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
           played here comes along.
         </p>
 
-        <section>
-          <h3>Create an account</h3>
-          @if (supported) {
-            <form (ngSubmit)="create()" class="column">
-              <label for="new-name">Display name</label>
-              <div class="row">
-                <input id="new-name" name="newName" [(ngModel)]="nameInput" maxlength="24" autocomplete="nickname"
-                       placeholder="3 to 24 characters" />
-                <button type="submit" [disabled]="busy() || nameInput.trim().length < 3">Create with a passkey</button>
-              </div>
-              <p class="note">A passkey uses your device's fingerprint, face or PIN. There is no password.</p>
-            </form>
-          } @else {
-            <p class="note">This browser doesn't support passkeys.</p>
-          }
-          @for (p of a.providers ?? []; track p) {
-            <a class="button" [href]="loginUrl(p)">Continue with {{ label(p) }}</a>
-          }
-        </section>
-
-        @if (supported) {
-          <section>
-            <h3>Already have an account?</h3>
-            <button type="button" (click)="signIn()" [disabled]="busy()">Sign in with a passkey</button>
-          </section>
-        }
+        <p><a class="button" routerLink="/signin">Sign in</a></p>
       }
 
       @if (discord()?.enabled) {
@@ -184,6 +159,8 @@ export class AccountPage implements OnInit {
   readonly error = input<string>();
   readonly signedIn = input<string>();
   readonly merged = input<string>();
+  /** Set by the register page after a passkey account was created. */
+  readonly created = input<string>();
 
   readonly account = computed(() => this.store.account());
   readonly busy = signal(false);
@@ -199,6 +176,7 @@ export class AccountPage implements OnInit {
   async ngOnInit(): Promise<void> {
     if (this.error()) this.problem.set(this.error()!);
     if (this.signedIn()) this.message.set(signedInMessage(this.label(this.signedIn()!), Number(this.merged() ?? 0)));
+    if (this.created()) this.message.set('Account created. This device signs in with its passkey from now on.');
 
     void this.loadDiscord();
 
@@ -215,27 +193,10 @@ export class AccountPage implements OnInit {
     return externalLoginUrl(provider);
   }
 
-  create(): Promise<void> {
-    return this.run(async () => {
-      this.store.set(await createPasskey(this.nameInput.trim()));
-      this.message.set('Account created. This device signs in with its passkey from now on.');
-    });
-  }
-
   addPasskey(): Promise<void> {
     return this.run(async () => {
       this.store.set(await createPasskey());
       this.message.set('Passkey added.');
-    });
-  }
-
-  signIn(): Promise<void> {
-    return this.run(async () => {
-      const result = await signInWithPasskey();
-      this.store.set(result.account);
-      this.nameInput = result.account?.displayName ?? '';
-      await this.loadDiscord();
-      this.message.set(signedInMessage('your passkey', result.mergedGrids ?? 0));
     });
   }
 
