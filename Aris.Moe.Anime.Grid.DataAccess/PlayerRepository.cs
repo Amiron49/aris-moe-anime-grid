@@ -1,0 +1,160 @@
+using Aris.Moe.Anime.Grid.Core;
+using Aris.Moe.Anime.Grid.Core.Grid;
+using Aris.Moe.Anime.Grid.Core.Players;
+using Aris.Moe.Anime.Grid.DataAccess.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Aris.Moe.Anime.Grid.DataAccess;
+
+public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, IAnimeRepository animeRepository)
+    : IPlayerRepository
+{
+    public async Task Touch(Guid id, DateTimeOffset now, TimeSpan touchInterval)
+    {
+        var player = await db.Players.FindAsync(id);
+        if (player == null)
+        {
+            db.Players.Add(new DbPlayer { Id = id, CreatedAt = now, LastSeenAt = now });
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Two first requests of the same new player raced; the other one created the row.
+                db.ChangeTracker.Clear();
+            }
+
+            return;
+        }
+
+        if (now - player.LastSeenAt < touchInterval)
+            return;
+
+        player.LastSeenAt = now;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<Player?> Get(Guid id)
+    {
+        var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        return player == null ? null : ToPlayer(player);
+    }
+
+    public async Task<IReadOnlyList<PlayerGridSummary>> GetGrids(Guid id)
+    {
+        var rows = await (
+                from grid in db.AnimeGrids.AsNoTracking().Include(g => g.Entries)
+                where grid.Owner.OwnerId == id
+                join challenge in db.DailyChallenges on grid.GridDefinitionId equals challenge.GridDefinitionId into daily
+                from challenge in daily.DefaultIfEmpty()
+                select new { Grid = grid, Date = challenge == null ? (DateOnly?)null : challenge.Date })
+            .ToListAsync();
+
+        var slots = new Dictionary<Guid, int>();
+        var result = new List<PlayerGridSummary>();
+        foreach (var row in rows)
+        {
+            if (!slots.TryGetValue(row.Grid.GridDefinitionId, out var count))
+            {
+                var definition = await gridRepository.Get(row.Grid.GridDefinitionId);
+                count = definition?.Slots ?? 0;
+                slots[row.Grid.GridDefinitionId] = count;
+            }
+
+            var scores = new int?[count];
+            foreach (var entry in row.Grid.Entries.Where(e => e.Index >= 0 && e.Index < count))
+                scores[entry.Index] = entry.CellScore;
+
+            result.Add(new PlayerGridSummary(row.Grid.Id, row.Grid.GridDefinitionId, row.Date, row.Grid.CreatedAt,
+                row.Grid.FinishedAt != null, row.Grid.GaveUp, row.Grid.GuessCount, scores));
+        }
+
+        return result;
+    }
+
+    public async Task<PlayerExport?> Export(Guid id)
+    {
+        var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        var grids = await (
+                from grid in db.AnimeGrids.AsNoTracking().Include(g => g.Entries).Include(g => g.Guesses)
+                where grid.Owner.OwnerId == id
+                join challenge in db.DailyChallenges on grid.GridDefinitionId equals challenge.GridDefinitionId into daily
+                from challenge in daily.DefaultIfEmpty()
+                select new { Grid = grid, Date = challenge == null ? (DateOnly?)null : challenge.Date })
+            .ToListAsync();
+
+        if (player == null && grids.Count == 0)
+            return null;
+
+        var exportGrids = new List<PlayerExportGrid>();
+        foreach (var row in grids.OrderBy(r => r.Grid.CreatedAt))
+        {
+            var entries = new List<PlayerExportEntry>();
+            foreach (var entry in row.Grid.Entries.OrderBy(e => e.Index))
+            {
+                var anime = await animeRepository.Get(entry.AnimeInfoId);
+                entries.Add(new PlayerExportEntry(entry.Index, entry.AnimeInfoId, anime?.Title ?? "(no longer available)",
+                    entry.CellScore));
+            }
+
+            exportGrids.Add(new PlayerExportGrid(row.Grid.Id, row.Date, row.Grid.CreatedAt, row.Grid.FinishedAt,
+                row.Grid.GaveUp, row.Grid.GuessCount, entries.ToArray(),
+                row.Grid.Guesses.OrderBy(g => g.CreatedAt)
+                    .Select(g => new PlayerExportGuess(g.CellIndex, g.AnimeId, g.IsCorrect, g.CreatedAt)).ToArray()));
+        }
+
+        // A player from before the Players table existed has grids but no row.
+        var exportPlayer = player != null
+            ? ToPlayer(player)
+            : new Player(id, grids.Min(r => r.Grid.CreatedAt), grids.Max(r => r.Grid.CreatedAt), false, null);
+
+        return new PlayerExport(exportPlayer, exportGrids.ToArray());
+    }
+
+    public async Task<bool> Delete(Guid id)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var grids = await DeleteGrids(db.AnimeGrids.Where(g => g.Owner.OwnerId == id));
+        var players = await db.Players.Where(p => p.Id == id).ExecuteDeleteAsync();
+        await transaction.CommitAsync();
+        return grids + players > 0;
+    }
+
+    public async Task<int> DeleteInactive(DateTimeOffset cutoff, CancellationToken ct = default)
+    {
+        // SQLite can't compare DateTimeOffset in queries, so the cutoff check runs on the loaded rows.
+        var candidates = await db.Players.AsNoTracking()
+            .Where(p => !p.IsAdmin)
+            .Select(p => new { p.Id, p.LastSeenAt })
+            .ToListAsync(ct);
+
+        var inactive = candidates.Where(p => p.LastSeenAt < cutoff).Select(p => p.Id).ToList();
+        foreach (var batch in inactive.Chunk(500))
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await DeleteGrids(db.AnimeGrids.Where(g => batch.Contains(g.Owner.OwnerId)), ct);
+            await db.Players.Where(p => batch.Contains(p.Id)).ExecuteDeleteAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        return inactive.Count;
+    }
+
+    /// <summary>
+    /// Deletes grids with their entries, guesses and owner rows, without relying on database cascades.
+    /// </summary>
+    private async Task<int> DeleteGrids(IQueryable<DbAnimeGrid> grids, CancellationToken ct = default)
+    {
+        var ids = await grids.Select(g => g.Id).ToListAsync(ct);
+        if (ids.Count == 0)
+            return 0;
+
+        await db.Guesses.Where(g => ids.Contains(g.AnimeGridId)).ExecuteDeleteAsync(ct);
+        await db.AnimeGridEntries.Where(e => ids.Contains(e.AnimeGridId)).ExecuteDeleteAsync(ct);
+        await db.AnimeGridOwners.Where(o => ids.Contains(o.AnimeGridId)).ExecuteDeleteAsync(ct);
+        return await db.AnimeGrids.Where(g => ids.Contains(g.Id)).ExecuteDeleteAsync(ct);
+    }
+
+    private static Player ToPlayer(DbPlayer p) => new(p.Id, p.CreatedAt, p.LastSeenAt, p.IsAdmin, p.DisplayName);
+}

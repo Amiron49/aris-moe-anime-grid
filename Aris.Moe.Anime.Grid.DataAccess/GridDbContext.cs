@@ -17,6 +17,7 @@ public abstract class GridDbContext : DbContext
     public DbSet<DbAnimeGridEntry> AnimeGridEntries { get; set; } = null!;
     public DbSet<DbAnimeGridOwner> AnimeGridOwners { get; set; } = null!;
     public DbSet<DbGuess> Guesses { get; set; } = null!;
+    public DbSet<DbPlayer> Players { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -52,6 +53,9 @@ public abstract class GridDbContext : DbContext
 
         modelBuilder.Entity<DbAnimeGridOwner>()
             .HasIndex(o => o.OwnerId);
+
+        modelBuilder.Entity<DbPlayer>()
+            .HasIndex(p => p.LastSeenAt);
 
         modelBuilder.Entity<DbAnimeGridOwner>()
             .HasOne(o => o.AnimeGrid)

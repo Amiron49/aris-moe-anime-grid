@@ -230,6 +230,54 @@
         }
       }
     },
+    "/archive": {
+      "get": {
+        "tags": [
+          "Archive"
+        ],
+        "summary": "Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows future\r\npuzzles.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/DailyAnimeGrid": {
       "get": {
         "tags": [
@@ -500,6 +548,72 @@
           }
         }
       }
+    },
+    "/players/me/stats": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Stats and streaks. A player without a cookie gets all zeros.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerStatsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me/export": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Everything stored about the current player, as a JSON download.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerExport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/me": {
+      "delete": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Deletes the current player with all their grids and guesses, and removes the cookie.",
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -642,6 +756,74 @@
           }
         },
         "description": "One search result. Year is null on grids with a date-related restriction."
+      },
+      "ArchiveDto": {
+        "required": [
+          "from",
+          "to",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchiveEntryDto"
+            }
+          }
+        }
+      },
+      "ArchiveEntryDto": {
+        "required": [
+          "date",
+          "status",
+          "score",
+          "maxScore",
+          "gaveUp"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArchiveStatus"
+          },
+          "score": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "gaveUp": {
+            "type": "boolean"
+          }
+        },
+        "description": "One past puzzle and how far the current player got."
+      },
+      "ArchiveStatus": {
+        "enum": [
+          "NotStarted",
+          "InProgress",
+          "Finished"
+        ]
       },
       "CellDto": {
         "required": [
@@ -830,6 +1012,217 @@
         },
         "description": "The player's state of a day's grid."
       },
+      "Player": {
+        "required": [
+          "id",
+          "createdAt",
+          "lastSeenAt",
+          "isAdmin",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PlayerExport": {
+        "required": [
+          "player",
+          "grids"
+        ],
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/Player"
+          },
+          "grids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerExportGrid"
+            }
+          }
+        }
+      },
+      "PlayerExportEntry": {
+        "required": [
+          "cellIndex",
+          "animeId",
+          "animeTitle",
+          "cellScore"
+        ],
+        "type": "object",
+        "properties": {
+          "cellIndex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "animeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "animeTitle": {
+            "type": "string"
+          },
+          "cellScore": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PlayerExportGrid": {
+        "required": [
+          "gridId",
+          "date",
+          "createdAt",
+          "finishedAt",
+          "gaveUp",
+          "guessCount",
+          "entries",
+          "guesses"
+        ],
+        "type": "object",
+        "properties": {
+          "gridId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "gaveUp": {
+            "type": "boolean"
+          },
+          "guessCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerExportEntry"
+            }
+          },
+          "guesses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerExportGuess"
+            }
+          }
+        }
+      },
+      "PlayerExportGuess": {
+        "required": [
+          "cellIndex",
+          "animeId",
+          "isCorrect",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "cellIndex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "animeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlayerStatsDto": {
+        "required": [
+          "played",
+          "finished",
+          "completionRate",
+          "averageScore",
+          "bestScore",
+          "averageGuesses",
+          "currentStreak",
+          "bestStreak",
+          "tierCounts"
+        ],
+        "type": "object",
+        "properties": {
+          "played": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completionRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "bestScore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageGuesses": {
+            "type": "number",
+            "format": "double"
+          },
+          "currentStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bestStreak": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tierCounts": {
+            "$ref": "#/components/schemas/TierCountsDto"
+          }
+        },
+        "description": "The current player's stats. Only finished grids of daily puzzles count; archive plays count too."
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1017,6 +1410,34 @@
             "$ref": "#/components/schemas/GridStateDto"
           }
         }
+      },
+      "TierCountsDto": {
+        "required": [
+          "common",
+          "uncommon",
+          "rare",
+          "veryRare"
+        ],
+        "type": "object",
+        "properties": {
+          "common": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uncommon": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rare": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "veryRare": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "How many correct answers of each rarity tier, over all finished grids."
       }
     }
   },
@@ -1028,10 +1449,16 @@
       "name": "Anime"
     },
     {
+      "name": "Archive"
+    },
+    {
       "name": "DailyAnimeGrid"
     },
     {
       "name": "GridDefinition"
+    },
+    {
+      "name": "Players"
     }
   ]
 }

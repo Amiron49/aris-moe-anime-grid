@@ -4,4 +4,35 @@
     build:
       context: .
       dockerfile: Aris.Moe.Anime.Grid/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=db;Database=anime_grid;Username=anime_grid;Password=${POSTGRES_PASSWORD:-anime_grid}"
+      OfflineAnime__FilePath: /app/data/anime-offline-database.jsonl
+      # Set to enable the admin endpoints (X-Admin-Key header). Empty keeps them closed.
+      Admin__ApiKey: "${ADMIN_API_KEY:-}"
+    volumes:
+      - anime-data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: anime_grid
+      POSTGRES_USER: anime_grid
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-anime_grid}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U anime_grid -d anime_grid"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  anime-data:
+  postgres-data:

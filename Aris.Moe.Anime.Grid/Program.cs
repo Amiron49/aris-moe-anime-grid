@@ -65,6 +65,14 @@ builder.Services.AddSingleton<IAnimeRarity, AnimeRarity>();
 builder.Services.AddScoped<IDailyPuzzleService, DailyPuzzleService>();
 builder.Services.AddScoped<PlayerIdentity>();
 builder.Services.AddScoped<PlayerGridService>();
+builder.Services.AddMemoryCache(o => o.SizeLimit = 100_000);
+builder.Services.AddOptions<PlayerOptions>().BindConfiguration(PlayerOptions.SectionName);
+builder.Services.AddHostedService<PlayerCleanupService>();
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<GridDbContext>("database")
+    .AddCheck<AnimeDataHealthCheck>("anime-data")
+    .AddCheck<PopularityHealthCheck>("anilist-popularity");
 builder.Services.AddHostedService<DailyGridScheduler>();
 
 var useSqlite = builder.Configuration.GetValue("Database:UseSqliteInMemory", builder.Environment.IsDevelopment());
@@ -114,6 +122,19 @@ app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Creates the player's row on their first visit and keeps LastSeenAt current (at most daily).
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+        await context.RequestServices.GetRequiredService<PlayerIdentity>().Touch();
+    await next();
+});
+
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    ResponseWriter = HealthResponse.Write
+});
 
 app.MapControllers();
 
