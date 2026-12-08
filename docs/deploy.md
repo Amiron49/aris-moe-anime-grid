@@ -100,10 +100,8 @@ The `compose.yaml` in the repository root is for trying the image locally on por
    Append `anime-grid-deploy.pub` to `~deploy/.ssh/authorized_keys` on the server.
 4. Get the server's host key for the workflow to check: `ssh-keyscan -t ed25519 <server>` (compare its fingerprint
    with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server).
-5. If the package on GitHub is private (new packages are), log the server in to the registry once, as the deploy user:
-   make a classic personal access token with only `read:packages`, then
-   `echo <token> | docker login ghcr.io -u amiron49 --password-stdin`. Docker keeps it in `~/.docker/config.json`.
-   Alternatively make the package public under the repository's Packages, Package settings, and skip this.
+5. Nothing to do for the registry: the package is private, and each deployment logs the server in with the job's own
+   short-lived token, pulls, and logs out again.
 
 ### Repository secrets
 

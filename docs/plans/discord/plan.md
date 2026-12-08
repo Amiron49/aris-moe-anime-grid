@@ -59,7 +59,7 @@ Per server, configured with slash commands that need the Manage Server permissio
 
 Per player, opt-in per server, so nobody's results show up in a server they didn't choose:
 
-- `/animegrid autopost on|off` in a server: post my results here when I finish.
+- `/animegrid-autopost on|off` in a server: post my results here when I finish. It is a separate top-level command because Discord sets command permissions per command, not per subcommand: server owners can limit who may use it (Server Settings, Integrations) without limiting the rest of `/animegrid`. Open to everyone by default.
 - `/animegrid result [date]`: post my result for today (or an archive date) here, once.
 
 Results are posted only for today's puzzle automatically. Archive plays are posted only on request.
