@@ -301,6 +301,18 @@ public class RestrictionTests
         await Assert.That(new Producer("Aniplex").Matches(Make(producers: ["aniplex", "dentsu"]))).IsTrue();
         await Assert.That(new Producer("bones").Matches(Make(producers: ["aniplex"]))).IsFalse();
         await Assert.That(new Producer("aniplex").Explain()).IsEqualTo("Producer: Aniplex");
+        await Assert.That(new Producer("tv tokyo").Explain()).IsEqualTo("Producer: TV Tokyo");
+        await Assert.That(new Producer("at-x").Explain()).IsEqualTo("Producer: AT-X");
+    }
+
+    [Test]
+    public async Task MetaTags_AreExcludedByDefault()
+    {
+        var options = new GridGenerationOptions();
+        await Assert.That(options.ExcludedTags).Contains("japanese production");
+        await Assert.That(options.ExcludedTags).Contains("based on a manga");
+        await Assert.That(options.ExcludedTags).Contains("hentai");
+        await Assert.That(options.ExcludedTags).DoesNotContain("isekai");
     }
 
     [Test]

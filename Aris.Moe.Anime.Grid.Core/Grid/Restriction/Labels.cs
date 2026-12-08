@@ -28,7 +28,21 @@ public static class Labels
         ["cgi"] = "CGI",
         ["ova"] = "OVA",
         ["ona"] = "ONA",
-        ["sci-fi"] = "Sci-Fi"
+        ["sci-fi"] = "Sci-Fi",
+        // Producers
+        ["tv"] = "TV",
+        ["nhk"] = "NHK",
+        ["kbs"] = "KBS",
+        ["avex"] = "avex",
+        ["bandai namco"] = "Bandai Namco",
+        ["vap"] = "VAP",
+        ["dax production"] = "DAX Production",
+        ["sme"] = "SME",
+        ["bs11"] = "BS11",
+        ["at-x"] = "AT-X",
+        ["nbcuniversal"] = "NBCUniversal",
+        ["mbs"] = "MBS",
+        ["abc"] = "ABC"
     };
 
     /// <summary>

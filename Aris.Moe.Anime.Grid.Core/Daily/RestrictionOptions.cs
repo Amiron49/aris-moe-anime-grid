@@ -12,7 +12,7 @@ public class RestrictionOptions
     public int WellKnownPoolSize { get; set; } = 3000;
     public int MinWellKnownMatches { get; set; } = 30;
     /// <summary>
-    /// Tags that are never used as Tag restrictions. Empty means the default (the tags BasedOn covers).
+    /// Tags that are never used as Tag restrictions. Empty means the default: the tags BasedOn covers plus Tag.MetaTags.
     /// </summary>
     public string[] ExcludedTags { get; set; } = [];
 
@@ -31,6 +31,6 @@ public class RestrictionOptions
     public int[] PopularThresholds { get; set; } = [];
 
     // Arrays have no defaults in the properties because the configuration binder appends to existing arrays.
-    public string[] EffectiveExcludedTags => ExcludedTags.Length > 0 ? ExcludedTags : BasedOn.SourceTags;
+    public string[] EffectiveExcludedTags => ExcludedTags.Length > 0 ? ExcludedTags : Tag.DefaultExcludedTags;
     public int[] EffectivePopularThresholds => PopularThresholds.Length > 0 ? PopularThresholds : [100, 250, 500];
 }

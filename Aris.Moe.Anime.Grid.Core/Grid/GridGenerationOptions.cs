@@ -43,7 +43,7 @@ public class GridGenerationOptions
     /// <summary>
     /// Tags that are never used as <c>Tag</c> restrictions.
     /// </summary>
-    public IReadOnlyCollection<string> ExcludedTags { get; set; } = Restriction.BasedOn.SourceTags;
+    public IReadOnlyCollection<string> ExcludedTags { get; set; } = Restriction.Tag.DefaultExcludedTags;
 
     /// <summary>
     /// A tag or studio is only used if at least this many anime of the well-known pool have it.
