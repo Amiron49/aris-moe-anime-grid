@@ -18,6 +18,8 @@ public class OfflineAnimeRepositoryTests
         var first = animes.FirstOrDefault(a => a.Title == "!NVADE SHOW!");
         await Assert.That(first).IsNotNull();
         await Assert.That(first!.Id).IsEqualTo(51478); // MAL ID
+        await Assert.That(first.MalId).IsEqualTo(51478);
+        await Assert.That(first.AniListId).IsEqualTo(142051);
         await Assert.That(first.Year).IsEqualTo(2020);
         await Assert.That(first.Format).IsEqualTo(Anime.Format.Special);
         await Assert.That(first.Studios).Contains("sanzigen");

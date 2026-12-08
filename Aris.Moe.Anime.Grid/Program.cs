@@ -1,5 +1,6 @@
 using Aris.Moe.Anime.Grid.Core.Grid.Restriction;
 using Aris.Moe.Anime.Grid.DataAccess;
+using Aris.Moe.Anime.Grid.DataAccess.AniList;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 using Aris.Moe.Anime.Grid.DataAccess.Postgresql;
 using Aris.Moe.Anime.Grid.DataAccess.Sqlite;
@@ -11,11 +12,15 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddAuthentication("Cookies").AddCookie("Cookies");
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 builder.Services.AddGridDataAccess();
 builder.Services.AddOfflineAnimeRepository();
+builder.Services.AddAniListPopularity();
 builder.Services.AddAnimeRestrictionSerializers();
 
 if (builder.Environment.IsDevelopment())
@@ -55,6 +60,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseSession();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

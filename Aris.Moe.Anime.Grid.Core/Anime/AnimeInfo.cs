@@ -18,6 +18,17 @@ public class AnimeInfo
     };
 
     public required int Id { get; set; }
+
+    /// <summary>
+    /// MyAnimeList ID, if the anime is listed there. Used to match external data such as AniList popularity.
+    /// </summary>
+    public int? MalId { get; set; }
+
+    /// <summary>
+    /// AniList ID, if the anime is listed there. Used to match external data when there is no MyAnimeList ID.
+    /// </summary>
+    public int? AniListId { get; set; }
+
     public required string Title { get; set; }
     public required string[] Synonyms { get; set; }
     public required int Year { get; set; }

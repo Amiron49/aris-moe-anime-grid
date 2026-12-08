@@ -94,6 +94,8 @@ public class OfflineAnimeRepository : IAnimeRepository
         return new AnimeInfo
         {
             Id = ExtractId(offline.Sources),
+            MalId = TryExtractSourceId(offline.Sources, MalSourceMarker),
+            AniListId = TryExtractSourceId(offline.Sources, AniListSourceMarker),
             Title = offline.Title,
             Synonyms = offline.Synonyms,
             Year = offline.AnimeSeason.Year ?? 0,
@@ -104,6 +106,15 @@ public class OfflineAnimeRepository : IAnimeRepository
             Studios = offline.Studios,
             Relations = [] // Relations need to be resolved after all animes are loaded
         };
+    }
+
+    private const string MalSourceMarker = "myanimelist.net/anime/";
+    private const string AniListSourceMarker = "anilist.co/anime/";
+
+    private static int? TryExtractSourceId(string[] sources, string marker)
+    {
+        var source = sources.FirstOrDefault(s => s.Contains(marker));
+        return source != null && int.TryParse(source.Split('/').Last(), out var id) ? id : null;
     }
 
     private int ExtractId(string[] sources)

@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Aris.Moe.Anime.Grid.Core\Aris.Moe.Anime.Grid.Core.csproj" />
     <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb\Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb.csproj" />
+    <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.AniList\Aris.Moe.Anime.Grid.DataAccess.AniList.csproj" />
   </ItemGroup>
 
 </Project>

@@ -27,6 +27,7 @@
       <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.Postgresql\Aris.Moe.Anime.Grid.DataAccess.Postgresql.csproj" />
       <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.Sqlite\Aris.Moe.Anime.Grid.DataAccess.Sqlite.csproj" />
       <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb\Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb.csproj" />
+      <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.AniList\Aris.Moe.Anime.Grid.DataAccess.AniList.csproj" />
     </ItemGroup>
 
 </Project>
