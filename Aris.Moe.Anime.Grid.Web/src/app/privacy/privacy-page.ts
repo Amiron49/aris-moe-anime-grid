@@ -46,13 +46,17 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
       </li>
     </ul>
 
-    <h3>The cookie</h3>
+    <h3>Cookies</h3>
     <p>
       <strong><code>ag_player</code></strong> holds a random player ID, signed so it can't be forged, so the site
       remembers your grids, and your account if you have one. It is strictly necessary for the game you asked to play
       (§ 25(2) no. 2 TDDDG), so there is no consent banner. It expires 400 days after your last visit. While you sign in
-      with AniList or MyAnimeList, a short-lived cookie protects that sign-in and is deleted right after. Nothing else is
-      stored in your browser.
+      with AniList or MyAnimeList, a short-lived cookie protects that sign-in and is deleted right after.
+    </p>
+    <p>
+      <strong><code>theme</code></strong> is only set if you pick Light or Dark at the bottom of the page, and holds
+      just that choice so the page opens in it. It lasts a year and is removed when you switch back to Auto. Nothing else
+      is stored in your browser.
     </p>
 
     <h3>What the game stores</h3>
@@ -148,8 +152,8 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
   `,
   styles: `
     h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
-    button { min-height: 44px; padding: 0 1rem; font: inherit; border: 1px solid #000; background: #fff; cursor: pointer; }
-    button.danger { background: #000; color: #fff; }
+    button { min-height: 44px; padding: 0 1rem; font: inherit; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
+    button.danger { background: var(--fg); color: var(--bg); }
     .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   `,
 })

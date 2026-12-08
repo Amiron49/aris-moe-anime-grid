@@ -63,20 +63,20 @@ import { emojiFor, tierLabel } from '../core/tiers';
   `,
   styles: `
     :host { display: block; margin-top: 1rem; }
-    .summary { border: 1px solid #000; padding: 0.75rem; }
+    .summary { border: 1px solid var(--fg); padding: 0.75rem; }
     h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
     .score strong { font-size: 1.5rem; }
     .emoji { font-size: 1.4rem; line-height: 1.2; margin: 0.5rem 0; font-family: inherit; }
-    .share { min-height: 44px; min-width: 8rem; font: inherit; border: 1px solid #000; background: #000; color: #fff; cursor: pointer; }
+    .share { min-height: 44px; min-width: 8rem; font: inherit; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .copy { min-height: 44px; font: inherit; border: 1px solid #000; background: #fff; color: #000; cursor: pointer;
+    .copy { min-height: 44px; font: inherit; border: 1px solid var(--fg); background: var(--bg); color: var(--fg); cursor: pointer;
       padding: 0 0.75rem; }
     .status { display: inline-block; margin-top: 0.35rem; }
-    .legend { font-size: 0.8rem; color: #444; }
+    .legend { font-size: 0.8rem; color: var(--muted); }
     .reveal ol { list-style: none; padding: 0; margin: 0; }
-    .reveal > ol > li { border-top: 1px solid #000; padding: 0.5rem 0; }
+    .reveal > ol > li { border-top: 1px solid var(--fg); padding: 0.5rem 0; }
     h3 { font-size: 0.95rem; margin: 0 0 0.25rem; }
-    .count { font-weight: normal; color: #444; margin-left: 0.25rem; }
+    .count { font-weight: normal; color: var(--muted); margin-left: 0.25rem; }
     .reveal ul { list-style: none; padding: 0; margin: 0; }
     .reveal ul li { display: flex; align-items: center; gap: 0.5rem; padding: 2px 0; }
     .reveal img { width: 28px; height: 40px; object-fit: cover; }

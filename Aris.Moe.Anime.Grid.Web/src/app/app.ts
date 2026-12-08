@@ -1,9 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountStore } from './core/account.store';
+import { ThemeSwitch } from './core/theme-switch';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

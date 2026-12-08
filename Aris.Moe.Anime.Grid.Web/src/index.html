@@ -5,6 +5,14 @@
   <title>Anime Grid</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // Applies a picked theme (cookie set by the theme switch) before anything draws. Auto follows the device.
+    (function () {
+      var m = document.cookie.match(/(?:^|; )theme=(light|dark)(?:;|$)/);
+      if (m) document.documentElement.setAttribute('data-theme', m[1]);
+    })();
+  </script>
   <meta name="description" content="A daily anime puzzle. Fill the grid with anime that match each row and column.">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">

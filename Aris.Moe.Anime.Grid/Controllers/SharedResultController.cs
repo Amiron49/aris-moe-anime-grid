@@ -10,6 +10,7 @@ using Aris.Moe.Anime.Grid.Rendering;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace Aris.Moe.Anime.Grid.Controllers;
 
@@ -27,7 +28,8 @@ public partial class SharedResultController(
     IGridImageRenderer renderer,
     IPuzzleClock clock,
     IMemoryCache cache,
-    IWebHostEnvironment environment) : ControllerBase
+    IWebHostEnvironment environment,
+    IOptionsMonitor<DiscordOptions> site) : ControllerBase
 {
     /// <summary>
     /// A shared result. The anime are only included when the viewer played this grid or finished that day's grid.
@@ -77,7 +79,8 @@ public partial class SharedResultController(
             if (shared == null)
                 return null;
             var state = await gridDtos.ToDto(shared.Date, shared.Grid);
-            return await renderer.RenderPng(SpoilerFreeImage(state, shared.OwnerName, Request.Host.Host), ct);
+            var host = Uri.TryCreate(SiteUrl, UriKind.Absolute, out var url) ? url.Host : Request.Host.Host;
+            return await renderer.RenderPng(SpoilerFreeImage(state, shared.OwnerName, host), ct);
         });
 
         return png == null ? NotFound(new ErrorDto("There is no shared result at this link.")) : File(png, "image/png");
@@ -96,13 +99,17 @@ public partial class SharedResultController(
         if (shared != null)
         {
             var state = await gridDtos.ToDto(shared.Date, shared.Grid);
-            var site = $"{Request.Scheme}://{Request.Host}";
             html = WithPreview(html, Title(state, shared.OwnerName), Description(state),
-                $"{site}/r/{shareId}", $"{site}/shared/{shareId}/image.png");
+                $"{SiteUrl}/r/{shareId}", $"{SiteUrl}/shared/{shareId}/image.png");
         }
 
         return Content(html, "text/html; charset=utf-8");
     }
+
+    /// <summary>
+    /// The public address of the site, for absolute links in previews (behind the proxy the request may say http).
+    /// </summary>
+    private string SiteUrl => site.CurrentValue.SiteUrl.TrimEnd('/');
 
     private async Task<SharedGrid?> Load(string shareId) =>
         ShareIds.Decode(shareId) is { } id ? await grids.GetShared(id) : null;

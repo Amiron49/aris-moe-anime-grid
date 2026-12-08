@@ -48,13 +48,13 @@ import { tierEmoji, tierLabel } from '../core/tiers';
   `,
   styles: `
     .numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.5rem; margin: 0; }
-    .numbers div { border: 1px solid #000; padding: 0.5rem; }
+    .numbers div { border: 1px solid var(--fg); padding: 0.5rem; }
     dt { font-size: 0.8rem; }
     dd { margin: 0; font-size: 1.6rem; font-weight: 600; }
     .tiers { border-collapse: collapse; }
-    .tiers th, .tiers td { border: 1px solid #000; padding: 0.3rem 0.75rem; text-align: left; font-weight: normal; }
+    .tiers th, .tiers td { border: 1px solid var(--fg); padding: 0.3rem 0.75rem; text-align: left; font-weight: normal; }
     .tiers td { text-align: right; min-width: 3rem; }
-    .note { font-size: 0.85rem; color: #444; }
+    .note { font-size: 0.85rem; color: var(--muted); }
   `,
 })
 export class StatsPage {

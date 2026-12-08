@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, effect } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { SharedCellDto, SharedResultDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
@@ -83,9 +84,9 @@ import { emojiFor, tierLabel } from '../core/tiers';
     .grid { border-collapse: collapse; table-layout: fixed; width: 100%; max-width: 32rem; margin: 0.75rem 0; }
     .grid th { font-size: 0.8rem; font-weight: 600; padding: 0.25rem; vertical-align: bottom; }
     .grid tbody th { text-align: left; vertical-align: middle; width: 6.5rem; }
-    .cell { border: 1px solid #000; height: 5.5rem; text-align: center; vertical-align: middle; position: relative;
-      color: #fff; overflow: hidden; padding: 0; }
-    .cell.empty { background: #eee; color: #666; }
+    .cell { border: 1px solid var(--fg); height: 5.5rem; text-align: center; vertical-align: middle; position: relative;
+      color: white; overflow: hidden; padding: 0; }
+    .cell.empty { background: var(--surface); color: var(--muted); }
     .cell.Common { background: #2e9e44; }
     .cell.Uncommon { background: #d9a400; }
     .cell.Rare { background: #d03030; }
@@ -93,14 +94,15 @@ import { emojiFor, tierLabel } from '../core/tiers';
     .cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; }
     .title { position: relative; display: block; font-size: 0.7rem; padding: 0 0.2rem; }
     .points, .dash { position: relative; font-weight: 700; font-size: 1.3rem; }
-    .legend, .note { font-size: 0.85rem; color: #444; }
+    .legend, .note { font-size: 0.85rem; color: var(--muted); }
     .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
-    .button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; background: #000;
-      color: #fff; text-decoration: none; border: 1px solid #000; }
+    .button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; background: var(--fg);
+      color: var(--bg); text-decoration: none; border: 1px solid var(--fg); }
   `,
 })
 export class SharedResultPage {
   private readonly api = inject(ApiService);
+  private readonly title = inject(Title);
 
   /** The share id from the link. */
   readonly id = input.required<string>();
@@ -123,6 +125,7 @@ export class SharedResultPage {
     this.problem.set(null);
     try {
       this.result.set(await this.api.sharedResult(id));
+      this.title.setTitle(`${this.heading()} · Anime Grid`);
     } catch (e) {
       this.problem.set(errorMessage(e));
     }

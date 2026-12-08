@@ -89,11 +89,11 @@ import { RouterLink } from '@angular/router';
   styles: `
     h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
     .lead { font-size: 1.15rem; font-weight: 600; }
-    .human { border: 1px solid #000; padding: 0 0.75rem 0.25rem; margin-bottom: 1.5rem; }
+    .human { border: 1px solid var(--fg); padding: 0 0.75rem 0.25rem; margin-bottom: 1.5rem; }
     .human h3 { margin-top: 0.75rem; }
-    .quotes { list-style: none; padding: 0; border-left: 3px solid #000; padding-left: 0.75rem; }
+    .quotes { list-style: none; padding: 0; border-left: 3px solid var(--fg); padding-left: 0.75rem; }
     .quotes li { margin: 0.35rem 0; }
-    .aside { display: block; font-size: 0.85rem; color: #444; }
+    .aside { display: block; font-size: 0.85rem; color: var(--muted); }
   `,
 })
 export class AboutPage {}

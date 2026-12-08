@@ -99,24 +99,24 @@ interface PuzzleDay {
   `,
   styles: `
     .bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
-    button { font: inherit; padding: 0.3rem 0.75rem; border: 1px solid #000; background: #fff; cursor: pointer;
+    button { font: inherit; padding: 0.3rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer;
       margin-right: 0.35rem; }
     button:disabled { opacity: 0.5; cursor: default; }
-    button.danger { background: #000; color: #fff; }
-    article { border: 1px solid #000; padding: 0.75rem; margin-bottom: 0.75rem; }
+    button.danger { background: var(--fg); color: var(--bg); }
+    article { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 0.75rem; }
     article.today { border-width: 3px; }
     header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }
     h3 { font-size: 1rem; margin: 0 0 0.5rem; }
-    .tag { font-size: 0.75rem; border: 1px solid #000; padding: 0 0.3rem; margin-left: 0.35rem; font-weight: normal; }
+    .tag { font-size: 0.75rem; border: 1px solid var(--fg); padding: 0 0.3rem; margin-left: 0.35rem; font-weight: normal; }
     .grid { border-collapse: collapse; margin: 0.25rem 0; font-size: 0.85rem; }
-    .grid th, .grid td { border: 1px solid #ccc; padding: 0.3rem 0.45rem; }
+    .grid th, .grid td { border: 1px solid var(--line); padding: 0.3rem 0.45rem; }
     .grid thead th { vertical-align: bottom; max-width: 9rem; }
     .grid tbody th { text-align: left; max-width: 11rem; font-weight: normal; }
     .grid td { text-align: center; min-width: 3rem; font-variant-numeric: tabular-nums; }
-    .grid td.thin { background: #fde8e8; }
-    .note { font-size: 0.85rem; color: #444; }
-    .message { border: 1px solid #000; padding: 0.5rem; }
-    .problem { border: 2px solid #b00; padding: 0.5rem; }
+    .grid td.thin { background: var(--danger-bg); }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    .message { border: 1px solid var(--fg); padding: 0.5rem; }
+    .problem { border: 2px solid var(--danger); padding: 0.5rem; }
   `,
 })
 export class AdminPuzzles implements OnInit {

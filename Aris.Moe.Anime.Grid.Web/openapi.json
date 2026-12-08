@@ -3086,7 +3086,7 @@
             ]
           }
         },
-        "description": "One cell of a shared result. Anime is only filled in for a viewer who finished that day's grid\r\nthemselves (or played this one)."
+        "description": "One cell of a shared result. Anime is only filled in for a viewer who finished that day's grid themselves (or played this one)."
       },
       "SharedResultDto": {
         "required": [

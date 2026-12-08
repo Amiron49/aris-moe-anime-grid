@@ -88,15 +88,15 @@ const periods: { value: LeaderboardPeriod; label: string }[] = [
   `,
   styles: `
     .tabs { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
-    .tabs button { font: inherit; padding: 0.3rem 0.75rem; border: 1px solid #000; background: #fff; cursor: pointer; }
-    .tabs button[aria-selected='true'] { background: #000; color: #fff; }
+    .tabs button { font: inherit; padding: 0.3rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
+    .tabs button[aria-selected='true'] { background: var(--fg); color: var(--bg); }
     table { border-collapse: collapse; width: 100%; max-width: 36rem; }
-    th, td { border-bottom: 1px solid #ccc; padding: 0.3rem 0.5rem; text-align: left; }
+    th, td { border-bottom: 1px solid var(--line); padding: 0.3rem 0.5rem; text-align: left; }
     .num { text-align: right; }
-    tr.me { font-weight: 600; background: #f3f3f3; }
+    tr.me { font-weight: 600; background: var(--surface); }
     tr.gap td { text-align: center; border: none; }
     .you { margin-left: 0.35em; }
-    .note { font-size: 0.85rem; color: #444; }
+    .note { font-size: 0.85rem; color: var(--muted); }
   `,
 })
 export class LeaderboardPage implements OnInit {

@@ -40,14 +40,14 @@ import { LoginOptions } from './login-options';
   `,
   styles: `
     .box { display: flex; flex-direction: column; gap: 0.5rem; max-width: 22rem; }
-    .primary { font: inherit; min-height: 44px; padding: 0.35rem 0.75rem; border: 1px solid #000; background: #000;
-      color: #fff; cursor: pointer; }
+    .primary { font: inherit; min-height: 44px; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--fg);
+      color: var(--bg); cursor: pointer; }
     .primary:disabled { opacity: 0.5; cursor: default; }
-    .or { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; color: #555; font-size: 0.9rem; }
-    .or::before, .or::after { content: ''; flex: 1; border-top: 1px solid #ccc; }
+    .or { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; color: var(--muted); font-size: 0.9rem; }
+    .or::before, .or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
     .register { margin-top: 1.25rem; }
-    .note { font-size: 0.85rem; color: #444; }
-    .problem { border: 2px solid #b00; padding: 0.5rem; }
+    .note { font-size: 0.85rem; color: var(--muted); }
+    .problem { border: 2px solid var(--danger); padding: 0.5rem; }
   `,
 })
 export class SignInPage implements OnInit {

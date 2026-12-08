@@ -36,7 +36,7 @@ import { RouterLink } from '@angular/router';
   styles: `
     h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
     address { font-style: normal; }
-    .note { margin-top: 1.5rem; font-size: 0.9rem; color: #444; }
+    .note { margin-top: 1.5rem; font-size: 0.9rem; color: var(--muted); }
   `,
 })
 export class ImprintPage {}
