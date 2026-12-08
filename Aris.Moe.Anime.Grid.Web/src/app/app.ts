@@ -17,6 +17,8 @@ export class App {
     return account?.signedIn ? (account.displayName ?? 'Account') : 'Sign in';
   });
 
+  readonly isAdmin = computed(() => this.store.account()?.isAdmin === true);
+
   constructor() {
     void this.store.refresh();
   }

@@ -4,6 +4,11 @@ import { FetchRequestAdapter } from '@microsoft/kiota-http-fetchlibrary';
 import { AnimeGridClient, createAnimeGridClient } from '../api/animeGridClient';
 import {
   AccountDto,
+  AdminDailyPreviewDto,
+  AdminPlayerDto,
+  AdminPlayerFilter,
+  AdminPlayerListDto,
+  AdminStatsDto,
   AnimeSearchResultDto,
   DiscordLinkPreviewDto,
   DiscordStatusDto,
@@ -134,6 +139,55 @@ export class ApiService {
     const status = await this.client.discord.me.delete();
     if (!status) throw new Error('The server sent no answer.');
     return status;
+  }
+
+  /** Makes the signed-in account an admin, given the server's admin key. */
+  async claimAdmin(key: string): Promise<AccountDto> {
+    const account = await this.client.admin.claim.post({ headers: { 'X-Admin-Key': key } });
+    if (!account) throw new Error('The server sent no account.');
+    return account;
+  }
+
+  async adminStats(): Promise<AdminStatsDto> {
+    const stats = await this.client.admin.stats.get();
+    if (!stats) throw new Error('The server sent no stats.');
+    return stats;
+  }
+
+  async adminPlayers(q: string, filter: AdminPlayerFilter, page: number, pageSize = 25): Promise<AdminPlayerListDto> {
+    const list = await this.client.admin.players.get({
+      queryParameters: { q: q || undefined, filter, page, pageSize },
+    });
+    if (!list) throw new Error('The server sent no players.');
+    return list;
+  }
+
+  async setAdmin(id: string, isAdmin: boolean): Promise<AdminPlayerDto> {
+    const player = await this.client.admin.players.byId(id).admin.put({ isAdmin });
+    if (!player) throw new Error('The server sent no player.');
+    return player;
+  }
+
+  async deletePlayer(id: string): Promise<void> {
+    await this.client.admin.players.byId(id).delete();
+  }
+
+  async adminPuzzles(from: string, to: string): Promise<AdminDailyPreviewDto[]> {
+    return (
+      (await this.client.admin.daily.get({ queryParameters: { from: toDateOnly(from), to: toDateOnly(to) } })) ?? []
+    );
+  }
+
+  async generatePuzzle(date: string): Promise<AdminDailyPreviewDto> {
+    const puzzle = await this.client.admin.daily.byDate(DateOnly.parse(date)!).generate.post();
+    if (!puzzle) throw new Error('The server sent no grid.');
+    return puzzle;
+  }
+
+  async replacePuzzle(date: string): Promise<AdminDailyPreviewDto> {
+    const puzzle = await this.client.admin.daily.byDate(DateOnly.parse(date)!).replace.put();
+    if (!puzzle) throw new Error('The server sent no grid.');
+    return puzzle;
   }
 
   /** Deletes the player and all their data; the server also removes the cookie. */

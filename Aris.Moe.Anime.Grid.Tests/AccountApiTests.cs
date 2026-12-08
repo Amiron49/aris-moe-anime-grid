@@ -11,19 +11,19 @@ namespace Aris.Moe.Anime.Grid.Tests;
 
 public class AccountApiTests
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     /// <summary>
     /// A client that sends an Origin header like a browser; passkey checks compare it with the signed origin.
     /// </summary>
-    private static HttpClient Browser(TestApp app)
+    internal static HttpClient Browser(TestApp app)
     {
         var client = app.CreateClient();
         client.DefaultRequestHeaders.Add("Origin", "http://localhost");
         return client;
     }
 
-    private static async Task<AccountDto> Register(HttpClient client, FakeAuthenticator authenticator, string? displayName)
+    internal static async Task<AccountDto> Register(HttpClient client, FakeAuthenticator authenticator, string? displayName)
     {
         var options = await client.PostAsJsonAsync("/auth/passkey/creation-options", new PasskeyCreationRequest(displayName), Json);
         await Assert.That(options.StatusCode).IsEqualTo(HttpStatusCode.OK);
@@ -41,7 +41,7 @@ public class AccountApiTests
         return await client.PostAsJsonAsync("/auth/passkey/login", new PasskeyLoginRequest(credential), Json);
     }
 
-    private static async Task GiveUp(HttpClient client)
+    internal static async Task GiveUp(HttpClient client)
     {
         await client.GetAsync("/DailyAnimeGrid");
         await client.PostAsJsonAsync("/DailyAnimeGrid/GiveUp", new GiveUpRequest(null), Json);

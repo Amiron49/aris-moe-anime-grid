@@ -49,6 +49,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         // This is an API: answer with status codes instead of redirecting to a login page.
         o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
         o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+        // Promoting or demoting an admin reaches their cookie within a minute.
+        o.Events.OnValidatePrincipal = AdminRoles.Validate;
     })
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AdminKeyAuthenticationHandler>(
         AdminKeyAuthenticationHandler.SchemeName, null);
@@ -71,6 +73,8 @@ builder.Services.AddOptions<IdentityPasskeyOptions>().BindConfiguration("Account
 builder.Services.TryAddScoped<IPasskeyHandler<DbAccount>, PasskeyHandler<DbAccount>>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<AccountDtoFactory>();
+builder.Services.AddScoped<AdminService>();
+builder.Services.AddSingleton<AdminRoles>();
 builder.Services.AddDiscordBot();
 builder.Services.AddGridRateLimiting(builder.Configuration);
 

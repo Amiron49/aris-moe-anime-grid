@@ -17,7 +17,8 @@ public class PlayerIdentity(
     IOptionsMonitor<AdminOptions> adminOptions,
     IPlayerRepository players,
     IMemoryCache cache,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    AdminRoles adminRoles)
 {
     public const string CookieName = "ag_player";
     public const string AccountClaim = "account";
@@ -96,6 +97,7 @@ public class PlayerIdentity(
         List<Claim> claims = [new(ClaimTypes.NameIdentifier, accountId.ToString()), new(AccountClaim, "1")];
         if (isAdmin)
             claims.Add(new Claim(ClaimTypes.Role, AdminKey.Role));
+        adminRoles.Remember(accountId, isAdmin);
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await Context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),

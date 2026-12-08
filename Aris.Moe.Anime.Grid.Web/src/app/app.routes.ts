@@ -29,6 +29,16 @@ export const routes: Routes = [
     title: 'Link Discord · Anime Grid',
   },
   {
+    path: 'admin',
+    loadComponent: () => import('./admin/admin-page').then((m) => m.AdminPage),
+    title: 'Admin · Anime Grid',
+    children: [
+      { path: '', loadComponent: () => import('./admin/admin-overview').then((m) => m.AdminOverview) },
+      { path: 'puzzles', loadComponent: () => import('./admin/admin-puzzles').then((m) => m.AdminPuzzles) },
+      { path: 'players', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
+    ],
+  },
+  {
     path: 'privacy',
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
     title: 'Privacy · Anime Grid',

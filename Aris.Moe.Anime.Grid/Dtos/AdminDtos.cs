@@ -13,4 +13,76 @@ public record AdminDailyPreviewDto(
     bool HasBeenPlayed,
     AdminRestrictionDto[] Columns,
     AdminRestrictionDto[] Rows,
-    AdminCellPreviewDto[] Cells);
+    AdminCellPreviewDto[] Cells,
+    AdminPuzzleStatsDto Stats);
+
+/// <summary>
+/// How a daily grid has been played so far.
+/// </summary>
+/// <param name="AverageScore">Over finished grids where the player didn't give up; null if there are none.</param>
+public record AdminPuzzleStatsDto(int Players, int Finished, int GaveUp, double? AverageScore, double? AverageGuesses);
+
+/// <summary>
+/// Numbers about the whole instance.
+/// </summary>
+/// <param name="Active7Days">Players seen in the last 7 days (to the day: last-seen is updated at most daily).</param>
+/// <param name="ScheduledUntil">The last date that has a grid, or null if none is scheduled from today on.</param>
+/// <param name="DiscordPending">Discord posts waiting to be sent.</param>
+/// <param name="DiscordFailed">Discord posts that gave up in the last 7 days.</param>
+public record AdminStatsDto(
+    DateOnly Today,
+    int Players,
+    int Accounts,
+    int Guests,
+    int Admins,
+    int Active7Days,
+    int Active30Days,
+    int NewPlayers7Days,
+    int NewAccounts7Days,
+    int GridsPlayed,
+    int GridsFinished,
+    int Guesses,
+    int AnimeCount,
+    DateOnly? ScheduledUntil,
+    int DiscordLinks,
+    int DiscordServers,
+    int DiscordPending,
+    int DiscordFailed,
+    AdminDayStatsDto[] Days);
+
+/// <summary>
+/// The daily grid of one date and how it was played.
+/// </summary>
+public record AdminDayStatsDto(DateOnly Date, AdminPuzzleStatsDto Stats);
+
+public enum AdminPlayerFilter
+{
+    Accounts,
+    Guests,
+    Admins,
+    All
+}
+
+/// <summary>
+/// One page of players, most recently seen first.
+/// </summary>
+public record AdminPlayerListDto(int Total, int Page, int PageSize, AdminPlayerDto[] Players);
+
+/// <param name="HasAccount">False for an anonymous guest.</param>
+/// <param name="Logins">AniList, MyAnimeList.</param>
+/// <param name="IsMe">The admin looking at the list.</param>
+public record AdminPlayerDto(
+    Guid Id,
+    string? DisplayName,
+    bool HasAccount,
+    bool IsAdmin,
+    bool IsMe,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset LastSeenAt,
+    int GridsPlayed,
+    int GridsFinished,
+    int Passkeys,
+    string[] Logins,
+    string? DiscordUsername);
+
+public record AdminSetAdminRequest(bool IsAdmin);

@@ -5,6 +5,9 @@
     <a routerLink="/archive" routerLinkActive="active">Archive</a>
     <a routerLink="/leaderboard" routerLinkActive="active">Leaderboard</a>
     <a routerLink="/stats" routerLinkActive="active">Stats</a>
+    @if (isAdmin()) {
+      <a routerLink="/admin" routerLinkActive="active">Admin</a>
+    }
     <a routerLink="/account" routerLinkActive="active">{{ accountLabel() }}</a>
   </nav>
 </header>

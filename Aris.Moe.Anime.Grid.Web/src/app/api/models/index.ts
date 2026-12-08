@@ -71,6 +71,120 @@ export interface AdminDailyPreviewDto extends AdditionalDataHolder, Parsable {
      * The rows property
      */
     rows?: AdminRestrictionDto[] | null;
+    /**
+     * How a daily grid has been played so far.
+     */
+    stats?: AdminPuzzleStatsDto | null;
+}
+/**
+ * The daily grid of one date and how it was played.
+ */
+export interface AdminDayStatsDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The date property
+     */
+    date?: DateOnly | null;
+    /**
+     * How a daily grid has been played so far.
+     */
+    stats?: AdminPuzzleStatsDto | null;
+}
+export interface AdminPlayerDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * The discordUsername property
+     */
+    discordUsername?: string | null;
+    /**
+     * The displayName property
+     */
+    displayName?: string | null;
+    /**
+     * The gridsFinished property
+     */
+    gridsFinished?: number | null;
+    /**
+     * The gridsPlayed property
+     */
+    gridsPlayed?: number | null;
+    /**
+     * False for an anonymous guest.
+     */
+    hasAccount?: boolean | null;
+    /**
+     * The id property
+     */
+    id?: Guid | null;
+    /**
+     * The isAdmin property
+     */
+    isAdmin?: boolean | null;
+    /**
+     * The admin looking at the list.
+     */
+    isMe?: boolean | null;
+    /**
+     * The lastSeenAt property
+     */
+    lastSeenAt?: Date | null;
+    /**
+     * AniList, MyAnimeList.
+     */
+    logins?: string[] | null;
+    /**
+     * The passkeys property
+     */
+    passkeys?: number | null;
+}
+export type AdminPlayerFilter = (typeof AdminPlayerFilterObject)[keyof typeof AdminPlayerFilterObject];
+/**
+ * One page of players, most recently seen first.
+ */
+export interface AdminPlayerListDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The page property
+     */
+    page?: number | null;
+    /**
+     * The pageSize property
+     */
+    pageSize?: number | null;
+    /**
+     * The players property
+     */
+    players?: AdminPlayerDto[] | null;
+    /**
+     * The total property
+     */
+    total?: number | null;
+}
+/**
+ * How a daily grid has been played so far.
+ */
+export interface AdminPuzzleStatsDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The averageGuesses property
+     */
+    averageGuesses?: number | null;
+    /**
+     * Over finished grids where the player didn't give up; null if there are none.
+     */
+    averageScore?: number | null;
+    /**
+     * The finished property
+     */
+    finished?: number | null;
+    /**
+     * The gaveUp property
+     */
+    gaveUp?: number | null;
+    /**
+     * The players property
+     */
+    players?: number | null;
 }
 export interface AdminRestrictionDto extends AdditionalDataHolder, Parsable {
     /**
@@ -89,6 +203,93 @@ export interface AdminRestrictionDto extends AdditionalDataHolder, Parsable {
      * The type property
      */
     type?: string | null;
+}
+export interface AdminSetAdminRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The isAdmin property
+     */
+    isAdmin?: boolean | null;
+}
+/**
+ * Numbers about the whole instance.
+ */
+export interface AdminStatsDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The accounts property
+     */
+    accounts?: number | null;
+    /**
+     * The active30Days property
+     */
+    active30Days?: number | null;
+    /**
+     * Players seen in the last 7 days (to the day: last-seen is updated at most daily).
+     */
+    active7Days?: number | null;
+    /**
+     * The admins property
+     */
+    admins?: number | null;
+    /**
+     * The animeCount property
+     */
+    animeCount?: number | null;
+    /**
+     * The days property
+     */
+    days?: AdminDayStatsDto[] | null;
+    /**
+     * Discord posts that gave up in the last 7 days.
+     */
+    discordFailed?: number | null;
+    /**
+     * The discordLinks property
+     */
+    discordLinks?: number | null;
+    /**
+     * Discord posts waiting to be sent.
+     */
+    discordPending?: number | null;
+    /**
+     * The discordServers property
+     */
+    discordServers?: number | null;
+    /**
+     * The gridsFinished property
+     */
+    gridsFinished?: number | null;
+    /**
+     * The gridsPlayed property
+     */
+    gridsPlayed?: number | null;
+    /**
+     * The guesses property
+     */
+    guesses?: number | null;
+    /**
+     * The guests property
+     */
+    guests?: number | null;
+    /**
+     * The newAccounts7Days property
+     */
+    newAccounts7Days?: number | null;
+    /**
+     * The newPlayers7Days property
+     */
+    newPlayers7Days?: number | null;
+    /**
+     * The players property
+     */
+    players?: number | null;
+    /**
+     * The last date that has a grid, or null if none is scheduled from today on.
+     */
+    scheduledUntil?: DateOnly | null;
+    /**
+     * The today property
+     */
+    today?: DateOnly | null;
 }
 /**
  * An anime as shown in a filled cell: no tags, studios or ratings.
@@ -223,11 +424,65 @@ export function createAdminDailyPreviewDtoFromDiscriminatorValue(parseNode: Pars
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminDayStatsDto}
+ */
+// @ts-ignore
+export function createAdminDayStatsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminDayStatsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminPlayerDto}
+ */
+// @ts-ignore
+export function createAdminPlayerDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminPlayerDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminPlayerListDto}
+ */
+// @ts-ignore
+export function createAdminPlayerListDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminPlayerListDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminPuzzleStatsDto}
+ */
+// @ts-ignore
+export function createAdminPuzzleStatsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminPuzzleStatsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {AdminRestrictionDto}
  */
 // @ts-ignore
 export function createAdminRestrictionDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAdminRestrictionDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminSetAdminRequest}
+ */
+// @ts-ignore
+export function createAdminSetAdminRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminSetAdminRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminStatsDto}
+ */
+// @ts-ignore
+export function createAdminStatsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminStatsDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -604,6 +859,70 @@ export function deserializeIntoAdminDailyPreviewDto(adminDailyPreviewDto: Partia
         "gridId": n => { adminDailyPreviewDto.gridId = n.getGuidValue(); },
         "hasBeenPlayed": n => { adminDailyPreviewDto.hasBeenPlayed = n.getBooleanValue(); },
         "rows": n => { adminDailyPreviewDto.rows = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
+        "stats": n => { adminDailyPreviewDto.stats = n.getObjectValue<AdminPuzzleStatsDto>(createAdminPuzzleStatsDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminDayStatsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminDayStatsDto(adminDayStatsDto: Partial<AdminDayStatsDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "date": n => { adminDayStatsDto.date = n.getDateOnlyValue(); },
+        "stats": n => { adminDayStatsDto.stats = n.getObjectValue<AdminPuzzleStatsDto>(createAdminPuzzleStatsDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminPlayerDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminPlayerDto(adminPlayerDto: Partial<AdminPlayerDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "createdAt": n => { adminPlayerDto.createdAt = n.getDateValue(); },
+        "discordUsername": n => { adminPlayerDto.discordUsername = n.getStringValue(); },
+        "displayName": n => { adminPlayerDto.displayName = n.getStringValue(); },
+        "gridsFinished": n => { adminPlayerDto.gridsFinished = n.getNumberValue(); },
+        "gridsPlayed": n => { adminPlayerDto.gridsPlayed = n.getNumberValue(); },
+        "hasAccount": n => { adminPlayerDto.hasAccount = n.getBooleanValue(); },
+        "id": n => { adminPlayerDto.id = n.getGuidValue(); },
+        "isAdmin": n => { adminPlayerDto.isAdmin = n.getBooleanValue(); },
+        "isMe": n => { adminPlayerDto.isMe = n.getBooleanValue(); },
+        "lastSeenAt": n => { adminPlayerDto.lastSeenAt = n.getDateValue(); },
+        "logins": n => { adminPlayerDto.logins = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "passkeys": n => { adminPlayerDto.passkeys = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminPlayerListDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminPlayerListDto(adminPlayerListDto: Partial<AdminPlayerListDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "page": n => { adminPlayerListDto.page = n.getNumberValue(); },
+        "pageSize": n => { adminPlayerListDto.pageSize = n.getNumberValue(); },
+        "players": n => { adminPlayerListDto.players = n.getCollectionOfObjectValues<AdminPlayerDto>(createAdminPlayerDtoFromDiscriminatorValue); },
+        "total": n => { adminPlayerListDto.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminPuzzleStatsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminPuzzleStatsDto(adminPuzzleStatsDto: Partial<AdminPuzzleStatsDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "averageGuesses": n => { adminPuzzleStatsDto.averageGuesses = n.getNumberValue(); },
+        "averageScore": n => { adminPuzzleStatsDto.averageScore = n.getNumberValue(); },
+        "finished": n => { adminPuzzleStatsDto.finished = n.getNumberValue(); },
+        "gaveUp": n => { adminPuzzleStatsDto.gaveUp = n.getNumberValue(); },
+        "players": n => { adminPuzzleStatsDto.players = n.getNumberValue(); },
     }
 }
 /**
@@ -618,6 +937,46 @@ export function deserializeIntoAdminRestrictionDto(adminRestrictionDto: Partial<
         "identity": n => { adminRestrictionDto.identity = n.getStringValue(); },
         "label": n => { adminRestrictionDto.label = n.getStringValue(); },
         "type": n => { adminRestrictionDto.type = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminSetAdminRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminSetAdminRequest(adminSetAdminRequest: Partial<AdminSetAdminRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "isAdmin": n => { adminSetAdminRequest.isAdmin = n.getBooleanValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminStatsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminStatsDto(adminStatsDto: Partial<AdminStatsDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "accounts": n => { adminStatsDto.accounts = n.getNumberValue(); },
+        "active30Days": n => { adminStatsDto.active30Days = n.getNumberValue(); },
+        "active7Days": n => { adminStatsDto.active7Days = n.getNumberValue(); },
+        "admins": n => { adminStatsDto.admins = n.getNumberValue(); },
+        "animeCount": n => { adminStatsDto.animeCount = n.getNumberValue(); },
+        "days": n => { adminStatsDto.days = n.getCollectionOfObjectValues<AdminDayStatsDto>(createAdminDayStatsDtoFromDiscriminatorValue); },
+        "discordFailed": n => { adminStatsDto.discordFailed = n.getNumberValue(); },
+        "discordLinks": n => { adminStatsDto.discordLinks = n.getNumberValue(); },
+        "discordPending": n => { adminStatsDto.discordPending = n.getNumberValue(); },
+        "discordServers": n => { adminStatsDto.discordServers = n.getNumberValue(); },
+        "gridsFinished": n => { adminStatsDto.gridsFinished = n.getNumberValue(); },
+        "gridsPlayed": n => { adminStatsDto.gridsPlayed = n.getNumberValue(); },
+        "guesses": n => { adminStatsDto.guesses = n.getNumberValue(); },
+        "guests": n => { adminStatsDto.guests = n.getNumberValue(); },
+        "newAccounts7Days": n => { adminStatsDto.newAccounts7Days = n.getNumberValue(); },
+        "newPlayers7Days": n => { adminStatsDto.newPlayers7Days = n.getNumberValue(); },
+        "players": n => { adminStatsDto.players = n.getNumberValue(); },
+        "scheduledUntil": n => { adminStatsDto.scheduledUntil = n.getDateOnlyValue(); },
+        "today": n => { adminStatsDto.today = n.getDateOnlyValue(); },
     }
 }
 /**
@@ -1653,7 +2012,75 @@ export function serializeAdminDailyPreviewDto(writer: SerializationWriter, admin
     writer.writeGuidValue("gridId", adminDailyPreviewDto.gridId);
     writer.writeBooleanValue("hasBeenPlayed", adminDailyPreviewDto.hasBeenPlayed);
     writer.writeCollectionOfObjectValues<AdminRestrictionDto>("rows", adminDailyPreviewDto.rows, serializeAdminRestrictionDto);
+    writer.writeObjectValue<AdminPuzzleStatsDto>("stats", adminDailyPreviewDto.stats, serializeAdminPuzzleStatsDto);
     writer.writeAdditionalData(adminDailyPreviewDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminDayStatsDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminDayStatsDto(writer: SerializationWriter, adminDayStatsDto: Partial<AdminDayStatsDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminDayStatsDto || isSerializingDerivedType) { return; }
+    writer.writeDateOnlyValue("date", adminDayStatsDto.date);
+    writer.writeObjectValue<AdminPuzzleStatsDto>("stats", adminDayStatsDto.stats, serializeAdminPuzzleStatsDto);
+    writer.writeAdditionalData(adminDayStatsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminPlayerDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminPlayerDto(writer: SerializationWriter, adminPlayerDto: Partial<AdminPlayerDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminPlayerDto || isSerializingDerivedType) { return; }
+    writer.writeDateValue("createdAt", adminPlayerDto.createdAt);
+    writer.writeStringValue("discordUsername", adminPlayerDto.discordUsername);
+    writer.writeStringValue("displayName", adminPlayerDto.displayName);
+    writer.writeNumberValue("gridsFinished", adminPlayerDto.gridsFinished);
+    writer.writeNumberValue("gridsPlayed", adminPlayerDto.gridsPlayed);
+    writer.writeBooleanValue("hasAccount", adminPlayerDto.hasAccount);
+    writer.writeGuidValue("id", adminPlayerDto.id);
+    writer.writeBooleanValue("isAdmin", adminPlayerDto.isAdmin);
+    writer.writeBooleanValue("isMe", adminPlayerDto.isMe);
+    writer.writeDateValue("lastSeenAt", adminPlayerDto.lastSeenAt);
+    writer.writeCollectionOfPrimitiveValues<string>("logins", adminPlayerDto.logins);
+    writer.writeNumberValue("passkeys", adminPlayerDto.passkeys);
+    writer.writeAdditionalData(adminPlayerDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminPlayerListDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminPlayerListDto(writer: SerializationWriter, adminPlayerListDto: Partial<AdminPlayerListDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminPlayerListDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("page", adminPlayerListDto.page);
+    writer.writeNumberValue("pageSize", adminPlayerListDto.pageSize);
+    writer.writeCollectionOfObjectValues<AdminPlayerDto>("players", adminPlayerListDto.players, serializeAdminPlayerDto);
+    writer.writeNumberValue("total", adminPlayerListDto.total);
+    writer.writeAdditionalData(adminPlayerListDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminPuzzleStatsDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminPuzzleStatsDto(writer: SerializationWriter, adminPuzzleStatsDto: Partial<AdminPuzzleStatsDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminPuzzleStatsDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("averageGuesses", adminPuzzleStatsDto.averageGuesses);
+    writer.writeNumberValue("averageScore", adminPuzzleStatsDto.averageScore);
+    writer.writeNumberValue("finished", adminPuzzleStatsDto.finished);
+    writer.writeNumberValue("gaveUp", adminPuzzleStatsDto.gaveUp);
+    writer.writeNumberValue("players", adminPuzzleStatsDto.players);
+    writer.writeAdditionalData(adminPuzzleStatsDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -1669,6 +2096,48 @@ export function serializeAdminRestrictionDto(writer: SerializationWriter, adminR
     writer.writeStringValue("label", adminRestrictionDto.label);
     writer.writeStringValue("type", adminRestrictionDto.type);
     writer.writeAdditionalData(adminRestrictionDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminSetAdminRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminSetAdminRequest(writer: SerializationWriter, adminSetAdminRequest: Partial<AdminSetAdminRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminSetAdminRequest || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("isAdmin", adminSetAdminRequest.isAdmin);
+    writer.writeAdditionalData(adminSetAdminRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminStatsDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminStatsDto(writer: SerializationWriter, adminStatsDto: Partial<AdminStatsDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminStatsDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("accounts", adminStatsDto.accounts);
+    writer.writeNumberValue("active30Days", adminStatsDto.active30Days);
+    writer.writeNumberValue("active7Days", adminStatsDto.active7Days);
+    writer.writeNumberValue("admins", adminStatsDto.admins);
+    writer.writeNumberValue("animeCount", adminStatsDto.animeCount);
+    writer.writeCollectionOfObjectValues<AdminDayStatsDto>("days", adminStatsDto.days, serializeAdminDayStatsDto);
+    writer.writeNumberValue("discordFailed", adminStatsDto.discordFailed);
+    writer.writeNumberValue("discordLinks", adminStatsDto.discordLinks);
+    writer.writeNumberValue("discordPending", adminStatsDto.discordPending);
+    writer.writeNumberValue("discordServers", adminStatsDto.discordServers);
+    writer.writeNumberValue("gridsFinished", adminStatsDto.gridsFinished);
+    writer.writeNumberValue("gridsPlayed", adminStatsDto.gridsPlayed);
+    writer.writeNumberValue("guesses", adminStatsDto.guesses);
+    writer.writeNumberValue("guests", adminStatsDto.guests);
+    writer.writeNumberValue("newAccounts7Days", adminStatsDto.newAccounts7Days);
+    writer.writeNumberValue("newPlayers7Days", adminStatsDto.newPlayers7Days);
+    writer.writeNumberValue("players", adminStatsDto.players);
+    writer.writeDateOnlyValue("scheduledUntil", adminStatsDto.scheduledUntil);
+    writer.writeDateOnlyValue("today", adminStatsDto.today);
+    writer.writeAdditionalData(adminStatsDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -2309,6 +2778,13 @@ export interface ValidationProblemDetails extends AdditionalDataHolder, ApiError
 }
 export interface ValidationProblemDetails_errors extends AdditionalDataHolder, Parsable {
 }
+export const AdminPlayerFilterObject = {
+    Accounts: "Accounts",
+    Guests: "Guests",
+    Admins: "Admins",
+    All: "All",
+    OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464: "openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464",
+} as const;
 export const ArchiveStatusObject = {
     NotStarted: "NotStarted",
     InProgress: "InProgress",

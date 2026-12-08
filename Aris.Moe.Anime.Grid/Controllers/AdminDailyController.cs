@@ -2,19 +2,24 @@ using Aris.Moe.Anime.Grid.Auth;
 using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Dtos;
+using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Aris.Moe.Anime.Grid.Controllers;
 
 /// <summary>
-/// Generate, preview and replace daily grids. Requires the X-Admin-Key header.
+/// Generate, preview and replace daily grids. For admins (an admin account or the X-Admin-Key header).
 /// </summary>
 [ApiController]
 [Route("admin/daily")]
 [Authorize(Policy = AdminKey.Policy)]
 [Produces("application/json")]
-public class AdminDailyController(IDailyPuzzleService dailyPuzzle, IGridRepository gridRepository, IPuzzleClock clock) : ControllerBase
+public class AdminDailyController(
+    IDailyPuzzleService dailyPuzzle,
+    IGridRepository gridRepository,
+    IPuzzleClock clock,
+    AdminService admin) : ControllerBase
 {
     /// <summary>
     /// Scheduled grids between two dates (default: today to a week ahead).
@@ -84,13 +89,15 @@ public class AdminDailyController(IDailyPuzzleService dailyPuzzle, IGridReposito
     private async Task<AdminDailyPreviewDto> Preview(DateOnly date, GridDefinition grid)
     {
         var matches = await dailyPuzzle.PossibleMatches(grid);
+        var stats = await admin.PuzzleStats([grid.Id], HttpContext.RequestAborted);
         return new AdminDailyPreviewDto(
             date,
             grid.Id,
             await gridRepository.HasBeenPlayed(grid.Id),
             grid.Columns.Select(ToDto).ToArray(),
             grid.Rows.Select(ToDto).ToArray(),
-            matches.Select((count, index) => new AdminCellPreviewDto(index, count)).ToArray());
+            matches.Select((count, index) => new AdminCellPreviewDto(index, count)).ToArray(),
+            stats[grid.Id]);
     }
 
     private static AdminRestrictionDto ToDto(IAnimeRestriction r) =>
