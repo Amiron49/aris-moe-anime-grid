@@ -44,6 +44,13 @@ import { RouterLink } from '@angular/router';
       show, an AI wrote that search. Complaints go to the human, who will paste them into the AI.
     </p>
 
+    <h3>Read the evidence</h3>
+    <p>
+      Every line is on <a href="https://github.com/Amiron49/aris-moe-anime-grid" rel="noopener">GitHub</a>, MIT
+      licensed. The commit history is a long list of an AI doing what it was told. Issues and pull requests go to the
+      human, who will, again, paste them into the AI.
+    </p>
+
     <h3>What people actually made</h3>
     <ul>
       <li>

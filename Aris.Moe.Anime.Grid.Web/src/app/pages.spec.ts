@@ -90,6 +90,7 @@ describe('AboutPage', () => {
     const links = [...el.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(links).toContain('https://github.com/manami-project/anime-offline-database');
     expect(links).toContain('https://anilist.co');
+    expect(links).toContain('https://github.com/Amiron49/aris-moe-anime-grid');
   });
 });
 
