@@ -1,0 +1,13 @@
+{
+  "name": "Anime Grid",
+  "short_name": "Anime Grid",
+  "description": "A daily anime puzzle. Fill the grid with anime that match each row and column.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080f21",
+  "theme_color": "#080f21",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
