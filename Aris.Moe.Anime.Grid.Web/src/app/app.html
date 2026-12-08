@@ -1,5 +1,6 @@
 <header class="site">
   <h1><a routerLink="/">Anime Grid</a></h1>
+  <button type="button" class="how" (click)="howToPlay.show()">How to play</button>
   <nav aria-label="Main">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Today</a>
     <a routerLink="/archive" routerLinkActive="active">Archive</a>
@@ -14,6 +15,9 @@
 <main>
   <router-outlet />
 </main>
+@if (howToPlay.open()) {
+  <app-how-to-play />
+}
 <footer class="site">
   A daily anime puzzle. Anime data from anime-offline-database and AniList.
   <a routerLink="/about">About</a>

@@ -11,3 +11,5 @@ nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 
 nav a.active { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
 footer.site a { margin-left: 0.5rem; }
 footer.site app-theme-switch { display: flex; margin-top: 0.75rem; }
+.how { font: inherit; font-size: 0.85rem; min-height: 32px; padding: 0 0.6rem; border: 1px solid var(--fg);
+  border-radius: 1rem; background: var(--bg); color: var(--fg); cursor: pointer; align-self: center; }

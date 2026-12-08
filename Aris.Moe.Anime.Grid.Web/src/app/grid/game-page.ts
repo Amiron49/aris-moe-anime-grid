@@ -17,6 +17,7 @@ import { animeOf } from '../core/tiers';
 import { PickerComponent } from '../picker/picker';
 import { ResultComponent } from '../result/result';
 import { CellComponent } from './cell';
+import { HowToPlay } from '../help/how-to-play';
 
 /**
  * The daily puzzle: the grid, the picker and, once finished, the result.
@@ -31,6 +32,7 @@ import { CellComponent } from './cell';
 export class GamePage {
   private readonly api = inject(ApiService);
   private readonly clock = inject(ClockService);
+  protected readonly howToPlay = inject(HowToPlay);
 
   /** From the `?date=` query parameter, for archive plays. */
   readonly date = input<string | undefined>(undefined);
