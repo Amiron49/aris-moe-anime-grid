@@ -36,6 +36,27 @@ public class GameplayApiTests
     }
 
     [Test]
+    public async Task EveryCell_SaysHowManyAnimeFit_WithoutSayingWhich()
+    {
+        await using var app = new TestApp();
+        var client = app.CreateClient();
+        var state = await client.GetFromJsonAsync<GridStateDto>("/DailyAnimeGrid", Json);
+        var (grid, search) = await TodaysGrid(app);
+
+        for (var i = 0; i < 9; i++)
+        {
+            var expected = (await Answers(grid, search, i)).Length;
+            await Assert.That(state!.Cells[i].PossibleMatches).IsEqualTo(expected);
+            await Assert.That(expected).IsGreaterThan(0);
+        }
+
+        // Still there once a cell is filled.
+        var answer = (await Answers(grid, search, 4))[0];
+        var after = await Guess(client, 4, answer);
+        await Assert.That(after.Grid.Cells[4].PossibleMatches).IsEqualTo(state!.Cells[4].PossibleMatches);
+    }
+
+    [Test]
     public async Task FullRound_WrongRightLockedGiveUpReveal()
     {
         await using var app = new TestApp();

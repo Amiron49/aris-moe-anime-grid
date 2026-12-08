@@ -15,7 +15,8 @@ public record AnimeDto(int Id, string Title, string? CoverUrl);
 /// <summary>
 /// One cell of the player's grid. Index runs row by row: index = row * size + column.
 /// </summary>
-public record CellDto(int Index, AnimeDto? Anime, int? Score, RarityTier? Tier, bool IsPlaceholder);
+/// <param name="PossibleMatches">How many anime fit this cell's row and column (not which ones).</param>
+public record CellDto(int Index, AnimeDto? Anime, int? Score, RarityTier? Tier, bool IsPlaceholder, int PossibleMatches);
 
 /// <summary>
 /// The player's state of a day's grid.

@@ -107,4 +107,24 @@ describe('PickerComponent', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain("doesn't match");
     expect(fixture.nativeElement.querySelector('li.active')).toBeNull();
   });
+
+  it('shows how many anime fit the cell, before and while searching', async () => {
+    const fixture = await render();
+    fixture.componentRef.setInput('possible', 142);
+    await fixture.whenStable();
+    const count = () => (fixture.nativeElement.querySelector('.possible') as HTMLElement | null)?.textContent?.trim();
+    expect(count()).toBe('142 possible anime fit this cell');
+
+    await type(fixture, 'gundam');
+    expect(count()).toBe('142 possible anime fit this cell');
+
+    fixture.componentRef.setInput('possible', 1);
+    await fixture.whenStable();
+    expect(count()).toBe('1 possible anime fits this cell');
+  });
+
+  it('leaves the count out when the server sent none', async () => {
+    const fixture = await render();
+    expect(fixture.nativeElement.querySelector('.possible')).toBeNull();
+  });
 });

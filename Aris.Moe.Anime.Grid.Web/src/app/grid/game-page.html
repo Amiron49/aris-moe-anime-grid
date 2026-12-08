@@ -84,6 +84,7 @@
     <app-picker
       [column]="pickerColumn()"
       [row]="pickerRow()"
+      [possible]="pickerPossible()"
       [date]="date()"
       [error]="pickerError()"
       (picked)="guess($event)"

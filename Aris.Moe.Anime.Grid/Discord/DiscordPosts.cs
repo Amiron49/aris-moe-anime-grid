@@ -73,7 +73,7 @@ public class DiscordPosts(
         if (grid == null || !grid.IsFinished)
             return null;
 
-        var state = gridDtos.ToDto(payload.Date, grid);
+        var state = await gridDtos.ToDto(payload.Date, grid);
         var image = await renderer.RenderPng(ToImage(state), ct);
         return new DiscordMessage(
             ResultText(state, payload.DiscordUserId),
