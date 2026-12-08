@@ -12,6 +12,14 @@ if [ -z "${LITESTREAM_REPLICA_URL:-}" ]; then
     exec dotnet Aris.Moe.Anime.Grid.dll
 fi
 
+# Cloudflare shows the bucket's S3 API address with the bucket at the end (https://<account>.r2.cloudflarestorage.com/
+# <bucket>). The bucket already comes from the replica URL, so drop it from the endpoint, or every request misses.
+BUCKET="${LITESTREAM_REPLICA_URL#s3://}"
+BUCKET="${BUCKET%%/*}"
+LITESTREAM_ENDPOINT="${LITESTREAM_ENDPOINT:-}"
+LITESTREAM_ENDPOINT="${LITESTREAM_ENDPOINT%/}"
+LITESTREAM_ENDPOINT="${LITESTREAM_ENDPOINT%/"$BUCKET"}"
+
 # The config is written here so optional settings are only present when they're set. Credentials are read by
 # Litestream from LITESTREAM_ACCESS_KEY_ID and LITESTREAM_SECRET_ACCESS_KEY.
 CONFIG=/tmp/litestream.yml
