@@ -3,5 +3,20 @@ import { GamePage } from './grid/game-page';
 
 export const routes: Routes = [
   { path: '', component: GamePage, title: 'Anime Grid' },
+  {
+    path: 'stats',
+    loadComponent: () => import('./stats/stats-page').then((m) => m.StatsPage),
+    title: 'Your stats · Anime Grid',
+  },
+  {
+    path: 'archive',
+    loadComponent: () => import('./archive/archive-page').then((m) => m.ArchivePage),
+    title: 'Archive · Anime Grid',
+  },
+  {
+    path: 'privacy',
+    loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
+    title: 'Privacy · Anime Grid',
+  },
   { path: '**', redirectTo: '' },
 ];

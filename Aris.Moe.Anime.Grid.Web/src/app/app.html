@@ -1,7 +1,15 @@
 <header class="site">
   <h1><a routerLink="/">Anime Grid</a></h1>
+  <nav aria-label="Main">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Today</a>
+    <a routerLink="/archive" routerLinkActive="active">Archive</a>
+    <a routerLink="/stats" routerLinkActive="active">Stats</a>
+  </nav>
 </header>
 <main>
   <router-outlet />
 </main>
-<footer class="site">A daily anime puzzle. Anime data from anime-offline-database and AniList.</footer>
+<footer class="site">
+  A daily anime puzzle. Anime data from anime-offline-database and AniList.
+  <a routerLink="/privacy">Privacy</a>
+</footer>

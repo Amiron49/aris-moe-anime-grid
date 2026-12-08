@@ -99,6 +99,46 @@ export interface AnimeSearchResultDto extends AdditionalDataHolder, Parsable {
      */
     year?: number | null;
 }
+export interface ArchiveDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The entries property
+     */
+    entries?: ArchiveEntryDto[] | null;
+    /**
+     * The from property
+     */
+    from?: DateOnly | null;
+    /**
+     * The to property
+     */
+    to?: DateOnly | null;
+}
+/**
+ * One past puzzle and how far the current player got.
+ */
+export interface ArchiveEntryDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The date property
+     */
+    date?: DateOnly | null;
+    /**
+     * The gaveUp property
+     */
+    gaveUp?: boolean | null;
+    /**
+     * The maxScore property
+     */
+    maxScore?: number | null;
+    /**
+     * The score property
+     */
+    score?: number | null;
+    /**
+     * The status property
+     */
+    status?: ArchiveStatus | null;
+}
+export type ArchiveStatus = (typeof ArchiveStatusObject)[keyof typeof ArchiveStatusObject];
 /**
  * One cell of the player's grid. Index runs row by row: index = row * size + column.
  */
@@ -172,6 +212,24 @@ export function createAnimeSearchResultDtoFromDiscriminatorValue(parseNode: Pars
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ArchiveDto}
+ */
+// @ts-ignore
+export function createArchiveDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoArchiveDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ArchiveEntryDto}
+ */
+// @ts-ignore
+export function createArchiveEntryDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoArchiveEntryDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CellDto}
  */
 // @ts-ignore
@@ -213,6 +271,60 @@ export function createGridDefinitionDtoFromDiscriminatorValue(parseNode: ParseNo
 // @ts-ignore
 export function createGridStateDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoGridStateDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PlayerExportEntry}
+ */
+// @ts-ignore
+export function createPlayerExportEntryFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlayerExportEntry;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PlayerExport}
+ */
+// @ts-ignore
+export function createPlayerExportFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlayerExport;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PlayerExportGrid}
+ */
+// @ts-ignore
+export function createPlayerExportGridFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlayerExportGrid;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PlayerExportGuess}
+ */
+// @ts-ignore
+export function createPlayerExportGuessFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlayerExportGuess;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {Player}
+ */
+// @ts-ignore
+export function createPlayerFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlayer;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PlayerStatsDto}
+ */
+// @ts-ignore
+export function createPlayerStatsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPlayerStatsDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -276,6 +388,15 @@ export function createSetCellRequestFromDiscriminatorValue(parseNode: ParseNode 
 // @ts-ignore
 export function createSetCellResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoSetCellResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {TierCountsDto}
+ */
+// @ts-ignore
+export function createTierCountsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoTierCountsDto;
 }
 /**
  * The deserialization information for the current model
@@ -344,6 +465,34 @@ export function deserializeIntoAnimeSearchResultDto(animeSearchResultDto: Partia
         "id": n => { animeSearchResultDto.id = n.getNumberValue(); },
         "title": n => { animeSearchResultDto.title = n.getStringValue(); },
         "year": n => { animeSearchResultDto.year = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ArchiveDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoArchiveDto(archiveDto: Partial<ArchiveDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "entries": n => { archiveDto.entries = n.getCollectionOfObjectValues<ArchiveEntryDto>(createArchiveEntryDtoFromDiscriminatorValue); },
+        "from": n => { archiveDto.from = n.getDateOnlyValue(); },
+        "to": n => { archiveDto.to = n.getDateOnlyValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ArchiveEntryDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoArchiveEntryDto(archiveEntryDto: Partial<ArchiveEntryDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "date": n => { archiveEntryDto.date = n.getDateOnlyValue(); },
+        "gaveUp": n => { archiveEntryDto.gaveUp = n.getBooleanValue(); },
+        "maxScore": n => { archiveEntryDto.maxScore = n.getNumberValue(); },
+        "score": n => { archiveEntryDto.score = n.getNumberValue(); },
+        "status": n => { archiveEntryDto.status = n.getEnumValue<ArchiveStatus>(ArchiveStatusObject); },
     }
 }
 /**
@@ -419,6 +568,98 @@ export function deserializeIntoGridStateDto(gridStateDto: Partial<GridStateDto> 
         "size": n => { gridStateDto.size = n.getNumberValue(); },
         "today": n => { gridStateDto.today = n.getDateOnlyValue(); },
         "totalScore": n => { gridStateDto.totalScore = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param Player The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlayer(player: Partial<Player> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "createdAt": n => { player.createdAt = n.getDateValue(); },
+        "displayName": n => { player.displayName = n.getStringValue(); },
+        "id": n => { player.id = n.getGuidValue(); },
+        "isAdmin": n => { player.isAdmin = n.getBooleanValue(); },
+        "lastSeenAt": n => { player.lastSeenAt = n.getDateValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PlayerExport The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlayerExport(playerExport: Partial<PlayerExport> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "grids": n => { playerExport.grids = n.getCollectionOfObjectValues<PlayerExportGrid>(createPlayerExportGridFromDiscriminatorValue); },
+        "player": n => { playerExport.player = n.getObjectValue<Player>(createPlayerFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PlayerExportEntry The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlayerExportEntry(playerExportEntry: Partial<PlayerExportEntry> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "animeId": n => { playerExportEntry.animeId = n.getNumberValue(); },
+        "animeTitle": n => { playerExportEntry.animeTitle = n.getStringValue(); },
+        "cellIndex": n => { playerExportEntry.cellIndex = n.getNumberValue(); },
+        "cellScore": n => { playerExportEntry.cellScore = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PlayerExportGrid The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlayerExportGrid(playerExportGrid: Partial<PlayerExportGrid> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "createdAt": n => { playerExportGrid.createdAt = n.getDateValue(); },
+        "date": n => { playerExportGrid.date = n.getDateOnlyValue(); },
+        "entries": n => { playerExportGrid.entries = n.getCollectionOfObjectValues<PlayerExportEntry>(createPlayerExportEntryFromDiscriminatorValue); },
+        "finishedAt": n => { playerExportGrid.finishedAt = n.getDateValue(); },
+        "gaveUp": n => { playerExportGrid.gaveUp = n.getBooleanValue(); },
+        "gridId": n => { playerExportGrid.gridId = n.getGuidValue(); },
+        "guessCount": n => { playerExportGrid.guessCount = n.getNumberValue(); },
+        "guesses": n => { playerExportGrid.guesses = n.getCollectionOfObjectValues<PlayerExportGuess>(createPlayerExportGuessFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PlayerExportGuess The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlayerExportGuess(playerExportGuess: Partial<PlayerExportGuess> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "animeId": n => { playerExportGuess.animeId = n.getNumberValue(); },
+        "at": n => { playerExportGuess.at = n.getDateValue(); },
+        "cellIndex": n => { playerExportGuess.cellIndex = n.getNumberValue(); },
+        "isCorrect": n => { playerExportGuess.isCorrect = n.getBooleanValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PlayerStatsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPlayerStatsDto(playerStatsDto: Partial<PlayerStatsDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "averageGuesses": n => { playerStatsDto.averageGuesses = n.getNumberValue(); },
+        "averageScore": n => { playerStatsDto.averageScore = n.getNumberValue(); },
+        "bestScore": n => { playerStatsDto.bestScore = n.getNumberValue(); },
+        "bestStreak": n => { playerStatsDto.bestStreak = n.getNumberValue(); },
+        "completionRate": n => { playerStatsDto.completionRate = n.getNumberValue(); },
+        "currentStreak": n => { playerStatsDto.currentStreak = n.getNumberValue(); },
+        "finished": n => { playerStatsDto.finished = n.getNumberValue(); },
+        "played": n => { playerStatsDto.played = n.getNumberValue(); },
+        "tierCounts": n => { playerStatsDto.tierCounts = n.getObjectValue<TierCountsDto>(createTierCountsDtoFromDiscriminatorValue); },
     }
 }
 /**
@@ -515,6 +756,20 @@ export function deserializeIntoSetCellResponse(setCellResponse: Partial<SetCellR
         "success": n => { setCellResponse.success = n.getBooleanValue(); },
     }
 }
+/**
+ * The deserialization information for the current model
+ * @param TierCountsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoTierCountsDto(tierCountsDto: Partial<TierCountsDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "common": n => { tierCountsDto.common = n.getNumberValue(); },
+        "rare": n => { tierCountsDto.rare = n.getNumberValue(); },
+        "uncommon": n => { tierCountsDto.uncommon = n.getNumberValue(); },
+        "veryRare": n => { tierCountsDto.veryRare = n.getNumberValue(); },
+    }
+}
 export interface ErrorDto extends AdditionalDataHolder, ApiError, Parsable {
     /**
      * The message property
@@ -605,6 +860,149 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      * The totalScore property
      */
     totalScore?: number | null;
+}
+export interface Player extends AdditionalDataHolder, Parsable {
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * The displayName property
+     */
+    displayName?: string | null;
+    /**
+     * The id property
+     */
+    id?: Guid | null;
+    /**
+     * The isAdmin property
+     */
+    isAdmin?: boolean | null;
+    /**
+     * The lastSeenAt property
+     */
+    lastSeenAt?: Date | null;
+}
+export interface PlayerExport extends AdditionalDataHolder, Parsable {
+    /**
+     * The grids property
+     */
+    grids?: PlayerExportGrid[] | null;
+    /**
+     * The player property
+     */
+    player?: Player | null;
+}
+export interface PlayerExportEntry extends AdditionalDataHolder, Parsable {
+    /**
+     * The animeId property
+     */
+    animeId?: number | null;
+    /**
+     * The animeTitle property
+     */
+    animeTitle?: string | null;
+    /**
+     * The cellIndex property
+     */
+    cellIndex?: number | null;
+    /**
+     * The cellScore property
+     */
+    cellScore?: number | null;
+}
+export interface PlayerExportGrid extends AdditionalDataHolder, Parsable {
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * The date property
+     */
+    date?: DateOnly | null;
+    /**
+     * The entries property
+     */
+    entries?: PlayerExportEntry[] | null;
+    /**
+     * The finishedAt property
+     */
+    finishedAt?: Date | null;
+    /**
+     * The gaveUp property
+     */
+    gaveUp?: boolean | null;
+    /**
+     * The gridId property
+     */
+    gridId?: Guid | null;
+    /**
+     * The guessCount property
+     */
+    guessCount?: number | null;
+    /**
+     * The guesses property
+     */
+    guesses?: PlayerExportGuess[] | null;
+}
+export interface PlayerExportGuess extends AdditionalDataHolder, Parsable {
+    /**
+     * The animeId property
+     */
+    animeId?: number | null;
+    /**
+     * The at property
+     */
+    at?: Date | null;
+    /**
+     * The cellIndex property
+     */
+    cellIndex?: number | null;
+    /**
+     * The isCorrect property
+     */
+    isCorrect?: boolean | null;
+}
+/**
+ * The current player's stats. Only finished grids of daily puzzles count; archive plays count too.
+ */
+export interface PlayerStatsDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The averageGuesses property
+     */
+    averageGuesses?: number | null;
+    /**
+     * The averageScore property
+     */
+    averageScore?: number | null;
+    /**
+     * The bestScore property
+     */
+    bestScore?: number | null;
+    /**
+     * The bestStreak property
+     */
+    bestStreak?: number | null;
+    /**
+     * The completionRate property
+     */
+    completionRate?: number | null;
+    /**
+     * The currentStreak property
+     */
+    currentStreak?: number | null;
+    /**
+     * The finished property
+     */
+    finished?: number | null;
+    /**
+     * The played property
+     */
+    played?: number | null;
+    /**
+     * How many correct answers of each rarity tier, over all finished grids.
+     */
+    tierCounts?: TierCountsDto | null;
 }
 export interface ProblemDetails extends AdditionalDataHolder, ApiError, Parsable {
     /**
@@ -767,6 +1165,36 @@ export function serializeAnimeSearchResultDto(writer: SerializationWriter, anime
 }
 /**
  * Serializes information the current object
+ * @param ArchiveDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeArchiveDto(writer: SerializationWriter, archiveDto: Partial<ArchiveDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!archiveDto || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<ArchiveEntryDto>("entries", archiveDto.entries, serializeArchiveEntryDto);
+    writer.writeDateOnlyValue("from", archiveDto.from);
+    writer.writeDateOnlyValue("to", archiveDto.to);
+    writer.writeAdditionalData(archiveDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param ArchiveEntryDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeArchiveEntryDto(writer: SerializationWriter, archiveEntryDto: Partial<ArchiveEntryDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!archiveEntryDto || isSerializingDerivedType) { return; }
+    writer.writeDateOnlyValue("date", archiveEntryDto.date);
+    writer.writeBooleanValue("gaveUp", archiveEntryDto.gaveUp);
+    writer.writeNumberValue("maxScore", archiveEntryDto.maxScore);
+    writer.writeNumberValue("score", archiveEntryDto.score);
+    writer.writeEnumValue<ArchiveStatus>("status", archiveEntryDto.status);
+    writer.writeAdditionalData(archiveEntryDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param CellDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -844,6 +1272,104 @@ export function serializeGridStateDto(writer: SerializationWriter, gridStateDto:
     writer.writeDateOnlyValue("today", gridStateDto.today);
     writer.writeNumberValue("totalScore", gridStateDto.totalScore);
     writer.writeAdditionalData(gridStateDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param Player The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlayer(writer: SerializationWriter, player: Partial<Player> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!player || isSerializingDerivedType) { return; }
+    writer.writeDateValue("createdAt", player.createdAt);
+    writer.writeStringValue("displayName", player.displayName);
+    writer.writeGuidValue("id", player.id);
+    writer.writeBooleanValue("isAdmin", player.isAdmin);
+    writer.writeDateValue("lastSeenAt", player.lastSeenAt);
+    writer.writeAdditionalData(player.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PlayerExport The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlayerExport(writer: SerializationWriter, playerExport: Partial<PlayerExport> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!playerExport || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<PlayerExportGrid>("grids", playerExport.grids, serializePlayerExportGrid);
+    writer.writeObjectValue<Player>("player", playerExport.player, serializePlayer);
+    writer.writeAdditionalData(playerExport.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PlayerExportEntry The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlayerExportEntry(writer: SerializationWriter, playerExportEntry: Partial<PlayerExportEntry> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!playerExportEntry || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("animeId", playerExportEntry.animeId);
+    writer.writeStringValue("animeTitle", playerExportEntry.animeTitle);
+    writer.writeNumberValue("cellIndex", playerExportEntry.cellIndex);
+    writer.writeNumberValue("cellScore", playerExportEntry.cellScore);
+    writer.writeAdditionalData(playerExportEntry.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PlayerExportGrid The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlayerExportGrid(writer: SerializationWriter, playerExportGrid: Partial<PlayerExportGrid> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!playerExportGrid || isSerializingDerivedType) { return; }
+    writer.writeDateValue("createdAt", playerExportGrid.createdAt);
+    writer.writeDateOnlyValue("date", playerExportGrid.date);
+    writer.writeCollectionOfObjectValues<PlayerExportEntry>("entries", playerExportGrid.entries, serializePlayerExportEntry);
+    writer.writeDateValue("finishedAt", playerExportGrid.finishedAt);
+    writer.writeBooleanValue("gaveUp", playerExportGrid.gaveUp);
+    writer.writeGuidValue("gridId", playerExportGrid.gridId);
+    writer.writeNumberValue("guessCount", playerExportGrid.guessCount);
+    writer.writeCollectionOfObjectValues<PlayerExportGuess>("guesses", playerExportGrid.guesses, serializePlayerExportGuess);
+    writer.writeAdditionalData(playerExportGrid.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PlayerExportGuess The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlayerExportGuess(writer: SerializationWriter, playerExportGuess: Partial<PlayerExportGuess> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!playerExportGuess || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("animeId", playerExportGuess.animeId);
+    writer.writeDateValue("at", playerExportGuess.at);
+    writer.writeNumberValue("cellIndex", playerExportGuess.cellIndex);
+    writer.writeBooleanValue("isCorrect", playerExportGuess.isCorrect);
+    writer.writeAdditionalData(playerExportGuess.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PlayerStatsDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePlayerStatsDto(writer: SerializationWriter, playerStatsDto: Partial<PlayerStatsDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!playerStatsDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("averageGuesses", playerStatsDto.averageGuesses);
+    writer.writeNumberValue("averageScore", playerStatsDto.averageScore);
+    writer.writeNumberValue("bestScore", playerStatsDto.bestScore);
+    writer.writeNumberValue("bestStreak", playerStatsDto.bestStreak);
+    writer.writeNumberValue("completionRate", playerStatsDto.completionRate);
+    writer.writeNumberValue("currentStreak", playerStatsDto.currentStreak);
+    writer.writeNumberValue("finished", playerStatsDto.finished);
+    writer.writeNumberValue("played", playerStatsDto.played);
+    writer.writeObjectValue<TierCountsDto>("tierCounts", playerStatsDto.tierCounts, serializeTierCountsDto);
+    writer.writeAdditionalData(playerStatsDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -946,6 +1472,21 @@ export function serializeSetCellResponse(writer: SerializationWriter, setCellRes
     writer.writeBooleanValue("success", setCellResponse.success);
     writer.writeAdditionalData(setCellResponse.additionalData);
 }
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param TierCountsDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeTierCountsDto(writer: SerializationWriter, tierCountsDto: Partial<TierCountsDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!tierCountsDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("common", tierCountsDto.common);
+    writer.writeNumberValue("rare", tierCountsDto.rare);
+    writer.writeNumberValue("uncommon", tierCountsDto.uncommon);
+    writer.writeNumberValue("veryRare", tierCountsDto.veryRare);
+    writer.writeAdditionalData(tierCountsDto.additionalData);
+}
 export interface SetCellRequest extends AdditionalDataHolder, Parsable {
     /**
      * The animeId property
@@ -978,6 +1519,32 @@ export interface SetCellResponse extends AdditionalDataHolder, Parsable {
      */
     success?: boolean | null;
 }
+/**
+ * How many correct answers of each rarity tier, over all finished grids.
+ */
+export interface TierCountsDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The common property
+     */
+    common?: number | null;
+    /**
+     * The rare property
+     */
+    rare?: number | null;
+    /**
+     * The uncommon property
+     */
+    uncommon?: number | null;
+    /**
+     * The veryRare property
+     */
+    veryRare?: number | null;
+}
+export const ArchiveStatusObject = {
+    NotStarted: "NotStarted",
+    InProgress: "InProgress",
+    Finished: "Finished",
+} as const;
 export const RarityTierObject = {
     Common: "Common",
     Uncommon: "Uncommon",

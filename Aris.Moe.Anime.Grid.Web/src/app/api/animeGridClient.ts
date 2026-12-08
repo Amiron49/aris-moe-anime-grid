@@ -6,9 +6,13 @@ import { AdminRequestBuilderNavigationMetadata, type AdminRequestBuilder } from 
 // @ts-ignore
 import { AnimeRequestBuilderNavigationMetadata, type AnimeRequestBuilder } from './anime/index.js';
 // @ts-ignore
+import { ArchiveRequestBuilderRequestsMetadata, type ArchiveRequestBuilder } from './archive/index.js';
+// @ts-ignore
 import { DailyAnimeGridRequestBuilderNavigationMetadata, DailyAnimeGridRequestBuilderRequestsMetadata, type DailyAnimeGridRequestBuilder } from './dailyAnimeGrid/index.js';
 // @ts-ignore
 import { GridDefinitionRequestBuilderNavigationMetadata, type GridDefinitionRequestBuilder } from './gridDefinition/index.js';
+// @ts-ignore
+import { PlayersRequestBuilderNavigationMetadata, type PlayersRequestBuilder } from './players/index.js';
 // @ts-ignore
 import { apiClientProxifier, ParseNodeFactoryRegistry, SerializationWriterFactoryRegistry, type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type RequestAdapter } from '@microsoft/kiota-abstractions';
 // @ts-ignore
@@ -33,6 +37,10 @@ export interface AnimeGridClient extends BaseRequestBuilder<AnimeGridClient> {
      */
     get anime(): AnimeRequestBuilder;
     /**
+     * The archive property
+     */
+    get archive(): ArchiveRequestBuilder;
+    /**
      * The DailyAnimeGrid property
      */
     get dailyAnimeGrid(): DailyAnimeGridRequestBuilder;
@@ -40,6 +48,10 @@ export interface AnimeGridClient extends BaseRequestBuilder<AnimeGridClient> {
      * The GridDefinition property
      */
     get gridDefinition(): GridDefinitionRequestBuilder;
+    /**
+     * The players property
+     */
+    get players(): PlayersRequestBuilder;
 }
 /**
  * Instantiates a new {@link AnimeGridClient} and sets the default values.
@@ -86,12 +98,18 @@ export const AnimeGridClientNavigationMetadata: Record<Exclude<keyof AnimeGridCl
     anime: {
         navigationMetadata: AnimeRequestBuilderNavigationMetadata,
     },
+    archive: {
+        requestsMetadata: ArchiveRequestBuilderRequestsMetadata,
+    },
     dailyAnimeGrid: {
         requestsMetadata: DailyAnimeGridRequestBuilderRequestsMetadata,
         navigationMetadata: DailyAnimeGridRequestBuilderNavigationMetadata,
     },
     gridDefinition: {
         navigationMetadata: GridDefinitionRequestBuilderNavigationMetadata,
+    },
+    players: {
+        navigationMetadata: PlayersRequestBuilderNavigationMetadata,
     },
 };
 /* tslint:enable */

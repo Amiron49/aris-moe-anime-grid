@@ -4,6 +4,8 @@ import { FetchRequestAdapter } from '@microsoft/kiota-http-fetchlibrary';
 import { AnimeGridClient, createAnimeGridClient } from '../api/animeGridClient';
 import {
   AnimeSearchResultDto,
+  ArchiveDto,
+  PlayerStatsDto,
   GridStateDto,
   RevealDto,
   SetCellResponse,
@@ -55,6 +57,25 @@ export class ApiService {
     return reveal;
   }
 
+  async stats(): Promise<PlayerStatsDto> {
+    const stats = await this.client.players.me.stats.get();
+    if (!stats) throw new Error('The server sent no stats.');
+    return stats;
+  }
+
+  async archive(from?: string, to?: string): Promise<ArchiveDto> {
+    const archive = await this.client.archive.get({
+      queryParameters: { from: toDateOnly(from), to: toDateOnly(to) },
+    });
+    if (!archive) throw new Error('The server sent no archive.');
+    return archive;
+  }
+
+  /** Deletes the player and all their data; the server also removes the cookie. */
+  async deleteMe(): Promise<void> {
+    await this.client.players.me.delete();
+  }
+
   async search(query: string, date?: string, max = 10): Promise<AnimeSearchResultDto[]> {
     return (
       (await this.client.anime.search.get({
@@ -63,6 +84,9 @@ export class ApiService {
     );
   }
 }
+
+/** Download link for the player's data export (a plain navigation, so the browser saves the file). */
+export const exportUrl = '/players/me/export';
 
 function toDateOnly(date?: string): DateOnly | undefined {
   return date ? (DateOnly.parse(date) ?? undefined) : undefined;
