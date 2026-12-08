@@ -1,4 +1,5 @@
 using Aris.Moe.Anime.Grid.DataAccess.Models;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -8,9 +9,10 @@ namespace Aris.Moe.Anime.Grid.DataAccess;
 /// <summary>
 /// The game data plus the ASP.NET Identity tables for accounts. Passkeys need Identity schema version 3, which Identity
 /// reads from <c>IdentityOptions.Stores.SchemaVersion</c> in the application's services (see
-/// <see cref="IdentitySchema"/> for contexts created without them).
+/// <see cref="IdentitySchema"/> for contexts created without them). Also holds the ASP.NET Data Protection keys that
+/// encrypt the player cookie, so they survive restarts and redeploys.
 /// </summary>
-public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>
+public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDataProtectionKeyContext
 {
     protected GridDbContext(DbContextOptions options) : base(options)
     {
@@ -28,6 +30,7 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>
     public DbSet<DbDiscordLink> DiscordLinks { get; set; } = null!;
     public DbSet<DbDiscordAutopost> DiscordAutoposts { get; set; } = null!;
     public DbSet<DbDiscordOutbox> DiscordOutbox { get; set; } = null!;
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

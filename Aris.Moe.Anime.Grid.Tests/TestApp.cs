@@ -41,7 +41,6 @@ public class TestApp : WebApplicationFactory<Program>
         builder.UseSetting("DailyPuzzle:MaxMatchesPerCell", "600");
         builder.UseSetting("DailyPuzzle:ScheduleDaysAhead", "2");
         builder.UseSetting("Restrictions:MinWellKnownMatches", "0");
-        builder.UseSetting("DataProtection:KeysDirectory", Path.Combine(Path.GetTempPath(), "anime-grid-test-keys"));
         // Tests send many requests from one client; RateLimitingTests turn this back on.
         builder.UseSetting("RateLimiting:Enabled", "false");
         builder.UseSetting("Rendering:CoverCacheDirectory", Path.Combine(Path.GetTempPath(), "anime-grid-test-covers"));

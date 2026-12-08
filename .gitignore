@@ -11,5 +11,5 @@ riderModule.iml
 /Aris.Moe.Anime.Grid/wwwroot/
 
 # Runtime data: anime database, caches, cover images, data protection keys
-**/data/keys/
 **/data/covers/
+**/data/keys/

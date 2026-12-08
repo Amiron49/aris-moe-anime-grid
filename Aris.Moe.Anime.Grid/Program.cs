@@ -29,11 +29,10 @@ builder.Services.ConfigureHttpJsonOptions(o => ConfigureJson(o.SerializerOptions
 builder.Services.AddOpenApi();
 builder.Services.AddHttpContextAccessor();
 
-// Keys for the player cookie (and passkey, OAuth and Discord link tokens). They must survive restarts, or every player
-// loses their cookie and with it their history; in Docker this directory is on the data volume.
-builder.Services.AddDataProtection()
-    .SetApplicationName("Aris.Moe.Anime.Grid")
-    .PersistKeysToFileSystem(new DirectoryInfo(builder.Configuration.GetValue("DataProtection:KeysDirectory", "data/keys")!));
+var useSqlite = builder.Configuration.GetValue("Database:UseSqliteInMemory", builder.Environment.IsDevelopment());
+
+// Keys for the player cookie, stored in the database (see CookieKeys).
+builder.Services.AddCookieKeys(inDatabase: !useSqlite);
 builder.Services.AddProblemDetails();
 
 // Players are anonymous and identified by a long-lived cookie that holds their player ID.
@@ -107,7 +106,6 @@ builder.Services.AddHealthChecks()
     .AddCheck<PopularityHealthCheck>("anilist-popularity");
 builder.Services.AddHostedService<DailyGridScheduler>();
 
-var useSqlite = builder.Configuration.GetValue("Database:UseSqliteInMemory", builder.Environment.IsDevelopment());
 if (useSqlite)
 {
     var connection = new SqliteConnection("DataSource=:memory:");

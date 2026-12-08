@@ -6,6 +6,11 @@ using Aris.Moe.Anime.Grid.DataAccess;
 using Aris.Moe.Anime.Grid.Dtos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Aris.Moe.Anime.Grid.DataAccess.Postgresql;
+using Aris.Moe.Anime.Grid.Services;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.Extensions.Options;
 
 namespace Aris.Moe.Anime.Grid.Tests;
 
@@ -24,6 +29,21 @@ public class PlayersApiTests
     {
         using var scope = app.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<GridDbContext>().Players.CountAsync();
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task CookieKeys_AreStoredInTheDatabase_UnlessItIsInMemory(bool inDatabase)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<GridDbContext, PostgresGridDbContext>(o => o.UseNpgsql("Host=unused"));
+        services.AddCookieKeys(inDatabase);
+        await using var provider = services.BuildServiceProvider();
+
+        var repository = provider.GetRequiredService<IOptions<KeyManagementOptions>>().Value.XmlRepository;
+        await Assert.That(repository is EntityFrameworkCoreXmlRepository<GridDbContext>).IsEqualTo(inDatabase);
     }
 
     [Test]
