@@ -2139,6 +2139,13 @@
           "autopostServers": {
             "type": "integer",
             "format": "int32"
+          },
+          "inviteUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Adds the bot to a Discord server; null while the bot is off."
           }
         }
       },
