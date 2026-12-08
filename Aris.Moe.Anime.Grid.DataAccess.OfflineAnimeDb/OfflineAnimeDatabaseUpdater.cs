@@ -83,9 +83,10 @@ public class OfflineAnimeDatabaseUpdater : IOfflineAnimeDatabaseUpdater
             }
 
             File.Move(tempPath, filePath, overwrite: true);
-            await File.WriteAllTextAsync(TagFilePath(filePath), info.TagName, ct);
-
             await _repository.Reload(ct);
+
+            // Only once the new data is in use: if loading it fails (out of memory, say), the next check tries again.
+            await File.WriteAllTextAsync(TagFilePath(filePath), info.TagName, ct);
 
             _logger.LogInformation("Successfully updated offline anime database to version {TagName}.", info.TagName);
             return Result.Ok();

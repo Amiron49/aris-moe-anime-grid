@@ -1,3 +1,4 @@
+using FluentResults;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -10,6 +11,13 @@ public class OfflineAnimeDatabaseUpdateService(
     ILogger<OfflineAnimeDatabaseUpdateService> logger)
     : BackgroundService
 {
+    /// <summary>
+    /// The exceptions behind an error, so the log says why (out of memory, a network error) and not only that it failed.
+    /// </summary>
+    private static IEnumerable<Exception> Causes(IError error) =>
+        (error is ExceptionalError { Exception: { } exception } ? [exception] : Enumerable.Empty<Exception>())
+        .Concat(error.Reasons.SelectMany(Causes));
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!options.CurrentValue.AutoUpdate)
@@ -28,7 +36,8 @@ public class OfflineAnimeDatabaseUpdateService(
                 {
                     var result = await updater.Update(stoppingToken);
                     if (result.IsFailed)
-                        logger.LogWarning("Updating the offline anime database failed: {Errors}",
+                        logger.LogWarning(result.Errors.SelectMany(Causes).FirstOrDefault(),
+                            "Updating the offline anime database failed: {Errors}",
                             string.Join("; ", result.Errors.Select(e => e.Message)));
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)

@@ -77,3 +77,22 @@ only the app's own CPU and memory and the free space on the data volume are show
 
 Behind nginx, the stream sets `X-Accel-Buffering: no`; other proxies must not buffer `text/event-stream` responses.
 Settings live under `ServerMetrics__*` (`Interval`, `History`, `StreamDuration`, `Enabled`).
+
+## Small servers (512 MB)
+
+Measured with the full anime database, 300 simulated players at once (about 300 to 400 requests a second) on one
+CPU core, with the app's memory capped at 300 MB:
+
+- Idle: about 260 MB resident, 180 MB private. Under load: up to about 345 MB resident, 250 MB private.
+- The weekly anime data update while under that load also fits, but it is the tightest moment: about 1 request in
+  50,000 failed for lack of memory while the new search index was built. At 250 MB the update fails (and is retried
+  at the next check, the old data stays in use).
+
+Next to the OS (about 150 MB) and Litestream (20 to 50 MB) that is tight on a 512 MB droplet. If you use one:
+
+1. Add a swap file (1 GB), so the short peak during the data update pages out instead of failing.
+2. Give the container a memory limit, for example `mem_limit: 320m` in compose.yaml. .NET sizes its heap to
+   the limit (75 % of it by default) and collects harder near it, instead of growing until the kernel kills something.
+3. Leave the GC settings alone: Server and Workstation GC behaved the same here.
+
+A 1 GB server avoids all of this.

@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentResults;
-using ZstdNet;
 
 namespace Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 
@@ -9,7 +8,9 @@ public class OfflineAnimeDatabaseDownloader : IOfflineAnimeDatabaseDownloader
 {
     private readonly HttpClient _httpClient;
     private const string LatestReleaseUrl = "https://api.github.com/repos/manami-project/anime-offline-database/releases/latest";
-    private const string AssetName = "anime-offline-database.jsonl.zst";
+    // The uncompressed file. The .zst one is ten times smaller, but it is compressed with a 128 MB window, which the
+    // decompressor has to hold in memory: too much for a small server, and only a few seconds of download saved.
+    private const string AssetName = "anime-offline-database.jsonl";
 
     public OfflineAnimeDatabaseDownloader(HttpClient httpClient)
     {
@@ -77,8 +78,7 @@ public class OfflineAnimeDatabaseDownloader : IOfflineAnimeDatabaseDownloader
                 return Result.Fail($"An error occurred while downloading the file. Status code: {downloadResponse.StatusCode}");
             }
 
-            var compressedStream = await downloadResponse.Content.ReadAsStreamAsync();
-            return Result.Ok<Stream>(new DecompressionStream(compressedStream));
+            return Result.Ok(await downloadResponse.Content.ReadAsStreamAsync());
         }
         catch (Exception ex)
         {

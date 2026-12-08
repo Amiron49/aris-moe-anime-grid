@@ -55,6 +55,8 @@ public class InMemoryAnimeSearch(IAnimeRepository repository) : IAnimeSearch
             if (index != null && ReferenceEquals(index.Source, anime))
                 return index;
 
+            // Let go of the old index first, so the old and new one never have to fit in memory together.
+            _index = null;
             index = new SearchIndex(anime);
             _index = index;
             return index;
@@ -70,6 +72,11 @@ public class InMemoryAnimeSearch(IAnimeRepository repository) : IAnimeSearch
         private readonly Name[] _names;
         private readonly Dictionary<int, (int Popularity, double Proxy)> _rankKeys;
         private readonly ConcurrentDictionary<string, AnimeInfo[]> _matchCache = new();
+
+        // Players type the same beginnings ("nar", "one p") over and over, and every search scans all names. Results
+        // only change with the data, which builds a new index, so they're kept until the cache is full and then dropped.
+        private const int FindCacheSize = 20_000;
+        private readonly ConcurrentDictionary<(string Query, int Max), AnimeInfo[]> _findCache = new();
 
         public SearchIndex(AnimeInfo[] anime)
         {
@@ -115,6 +122,18 @@ public class InMemoryAnimeSearch(IAnimeRepository repository) : IAnimeSearch
         }
 
         public AnimeInfo[] Find(string query, int max)
+        {
+            if (_findCache.TryGetValue((query, max), out var cached))
+                return cached;
+
+            var found = Search(query, max);
+            if (_findCache.Count >= FindCacheSize)
+                _findCache.Clear();
+            _findCache[(query, max)] = found;
+            return found;
+        }
+
+        private AnimeInfo[] Search(string query, int max)
         {
             var queryWords = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var prefixWords = queryWords.Select(MatchingWords(fuzzy: false)).ToArray();
@@ -216,7 +235,7 @@ public class InMemoryAnimeSearch(IAnimeRepository repository) : IAnimeSearch
 
                 // A typo in a word that isn't finished yet: compare with the start of the word.
                 if (word.Length > queryWord.Length &&
-                    EditDistance.Within(queryWord, word[..queryWord.Length], maxDistance))
+                    EditDistance.Within(queryWord.AsSpan(), word.AsSpan(0, queryWord.Length), maxDistance))
                     result.Add(id);
             }
 

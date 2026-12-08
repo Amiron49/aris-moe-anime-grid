@@ -114,7 +114,12 @@ public class OfflineAnimeRepository : IAnimeRepository
             return Snapshot.Empty;
         }
 
-        var temp = new List<(OfflineAnime offline, AnimeInfo core)>();
+        // Only what relations need is kept from each entry; the rest (thumbnails, scores, durations) can go at once,
+        // which keeps the peak low while a new release loads next to the current one.
+        var temp = new List<(string[] Sources, string[] RelatedAnime, AnimeInfo core)>();
+        // Tags, studios and producers repeat across thousands of anime (about 640,000 strings, 11,000 different ones);
+        // sharing one copy of each saves about 28 MB of memory.
+        var shared = new Dictionary<string, string>(StringComparer.Ordinal);
         var skipped = 0;
         var seenIds = new HashSet<int>();
 
@@ -139,7 +144,10 @@ public class OfflineAnimeRepository : IAnimeRepository
                     continue;
                 }
 
-                temp.Add((offlineAnime, core));
+                Share(core.Tags, shared);
+                Share(core.Studios, shared);
+                Share(core.Producers, shared);
+                temp.Add((offlineAnime.Sources, offlineAnime.RelatedAnime, core));
             }
         }
 
@@ -148,15 +156,15 @@ public class OfflineAnimeRepository : IAnimeRepository
 
         // Build URL to Core Map for relation resolution
         var urlToCore = new Dictionary<string, AnimeInfo>();
-        foreach (var (offline, core) in temp)
-        foreach (var source in offline.Sources)
+        foreach (var (sources, _, core) in temp)
+        foreach (var source in sources)
             urlToCore[source] = core;
 
         // Resolve relations
-        foreach (var (offline, core) in temp)
+        foreach (var (_, relatedAnime, core) in temp)
         {
             var relations = new List<Relation>();
-            foreach (var relatedUrl in offline.RelatedAnime)
+            foreach (var relatedUrl in relatedAnime)
             {
                 if (urlToCore.TryGetValue(relatedUrl, out var relatedCore) && relatedCore != core &&
                     relations.All(r => r.Related != relatedCore))
@@ -187,6 +195,17 @@ public class OfflineAnimeRepository : IAnimeRepository
         AnnotatePopularity(all);
         _logger.LogInformation("Loaded {Count} anime from {Path}.", all.Length, _filePath);
         return new Snapshot(all, all.ToDictionary(a => a.Id));
+    }
+
+    private static void Share(string[] values, Dictionary<string, string> shared)
+    {
+        for (var i = 0; i < values.Length; i++)
+        {
+            if (shared.TryGetValue(values[i], out var existing))
+                values[i] = existing;
+            else
+                shared[values[i]] = values[i];
+        }
     }
 
     internal static AnimeInfo? MapToCore(OfflineAnime offline)
