@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/anime-grid-1024.png" alt="Anime Grid logo: a 3 by 3 grid of coloured squares" width="160">
+</p>
+
 # Anime Grid
 
 [![Deploy](https://github.com/Amiron49/aris-moe-anime-grid/actions/workflows/deploy.yml/badge.svg?branch=dev)](https://github.com/Amiron49/aris-moe-anime-grid/actions/workflows/deploy.yml)
