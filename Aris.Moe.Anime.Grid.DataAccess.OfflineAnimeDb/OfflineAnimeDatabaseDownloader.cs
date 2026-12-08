@@ -78,7 +78,10 @@ public class OfflineAnimeDatabaseDownloader : IOfflineAnimeDatabaseDownloader
                 return Result.Fail($"An error occurred while downloading the file. Status code: {downloadResponse.StatusCode}");
             }
 
-            return Result.Ok(await downloadResponse.Content.ReadAsStreamAsync());
+            var stream = await downloadResponse.Content.ReadAsStreamAsync();
+            return Result.Ok(downloadResponse.Content.Headers.ContentLength is { } length
+                ? new LengthCheckingStream(stream, length)
+                : stream);
         }
         catch (Exception ex)
         {
@@ -103,4 +106,48 @@ internal class GithubAsset
 
     [JsonPropertyName("browser_download_url")]
     public string BrowserDownloadUrl { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Throws when the stream ends before or after the length the server announced, so a download cut short is never
+/// taken for a whole file.
+/// </summary>
+internal sealed class LengthCheckingStream(Stream inner, long expectedLength) : Stream
+{
+    private long _read;
+
+    public override int Read(byte[] buffer, int offset, int count) => Count(inner.Read(buffer, offset, count));
+
+    public override int Read(Span<byte> buffer) => Count(inner.Read(buffer));
+
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+        Count(await inner.ReadAsync(buffer, cancellationToken));
+
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+    private int Count(int read)
+    {
+        _read += read;
+        if (read == 0 && _read != expectedLength || _read > expectedLength)
+            throw new IOException($"The download has {_read} bytes, the server announced {expectedLength}.");
+        return read;
+    }
+
+    public override bool CanRead => true;
+    public override bool CanSeek => false;
+    public override bool CanWrite => false;
+    public override long Length => expectedLength;
+    public override long Position { get => _read; set => throw new NotSupportedException(); }
+    public override void Flush() { }
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    public override void SetLength(long value) => throw new NotSupportedException();
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            inner.Dispose();
+        base.Dispose(disposing);
+    }
 }

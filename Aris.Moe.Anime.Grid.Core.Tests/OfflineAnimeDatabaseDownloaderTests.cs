@@ -104,6 +104,23 @@ public class OfflineAnimeDatabaseDownloaderTests
     }
 
     [Test]
+    public async Task Download_ShorterThanAnnounced_Throws()
+    {
+        var handler = new TestHttpMessageHandler(_ =>
+        {
+            var content = new ByteArrayContent(Encoding.UTF8.GetBytes("test content"));
+            content.Headers.ContentLength = 100;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        });
+
+        var result = await new OfflineAnimeDatabaseDownloader(new HttpClient(handler)).Download("https://example.com/download");
+
+        await Assert.That(result.IsSuccess).IsTrue();
+        await using var stream = result.Value;
+        await Assert.That(async () => await stream.CopyToAsync(Stream.Null)).Throws<IOException>();
+    }
+
+    [Test]
     public async Task DownloadLatest_NoReleaseFound()
     {
         var handler = new TestHttpMessageHandler(request => 

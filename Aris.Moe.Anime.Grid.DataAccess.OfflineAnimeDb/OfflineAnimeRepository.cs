@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Aris.Moe.Anime.Grid.Core;
+using FluentResults;
 using Aris.Moe.Anime.Grid.Core.Anime;
 using Aris.Moe.Anime.Grid.Core.Popularity;
 using Microsoft.Extensions.Logging;
@@ -24,6 +25,7 @@ public class OfflineAnimeRepository : IAnimeRepository
     };
 
     private readonly string _filePath;
+    private readonly OfflineAnimeOptions _options;
     private readonly ILogger<OfflineAnimeRepository> _logger;
     private readonly IAnimePopularity? _popularity;
     private readonly SemaphoreSlim _loadLock = new(1, 1);
@@ -32,7 +34,8 @@ public class OfflineAnimeRepository : IAnimeRepository
     public OfflineAnimeRepository(IOptions<OfflineAnimeOptions> options, ILogger<OfflineAnimeRepository>? logger = null,
         IAnimePopularity? popularity = null)
     {
-        _filePath = options.Value.FilePath;
+        _options = options.Value;
+        _filePath = _options.FilePath;
         _logger = logger ?? NullLogger<OfflineAnimeRepository>.Instance;
         _popularity = popularity;
 
@@ -62,19 +65,93 @@ public class OfflineAnimeRepository : IAnimeRepository
 
     public async Task<AnimeInfo?> Get(int id) => (await GetSnapshot()).ById.GetValueOrDefault(id);
 
+    /// <summary>The last file that passed the checks, kept when a new release replaces it.</summary>
+    public static string BackupFilePath(string filePath) => filePath + ".bak";
+
+    /// <summary>
+    /// Reads the file again and swaps it in, but only if it passes the same checks as a new release; otherwise the data
+    /// in use stays.
+    /// </summary>
     public async Task Reload(CancellationToken ct = default)
     {
         await _loadLock.WaitAsync(ct);
         try
         {
             // Build the new data completely before swapping, so readers never see a half-built cache.
-            _snapshot = await Load(ct);
+            var loaded = await Load(_filePath, ct);
+            var check = Check(loaded, _snapshot?.All.Length ?? 0);
+            if (check.IsFailed)
+            {
+                _logger.LogWarning("Not reloading {Path}, keeping the data in use: {Errors}", _filePath, Messages(check));
+                return;
+            }
+
+            _snapshot = loaded.Snapshot;
         }
         finally
         {
             _loadLock.Release();
         }
     }
+
+    /// <summary>
+    /// Loads <paramref name="candidatePath"/> (a new release) and, only if it passes every check, makes it the live file,
+    /// keeps the previous live file as <see cref="BackupFilePath"/> and swaps the new data in. On failure nothing changes:
+    /// not the files, not the data in use. The candidate is parsed once; the data built for the check is the data used.
+    /// </summary>
+    public async Task<Result> Install(string candidatePath, CancellationToken ct = default)
+    {
+        await _loadLock.WaitAsync(ct);
+        try
+        {
+            var loaded = await Load(candidatePath, ct);
+            var check = Check(loaded, _snapshot?.All.Length ?? 0);
+            if (check.IsFailed)
+                return check;
+
+            var directory = Path.GetDirectoryName(Path.GetFullPath(_filePath));
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
+
+            if (File.Exists(_filePath))
+                File.Replace(candidatePath, _filePath, BackupFilePath(_filePath), ignoreMetadataErrors: true);
+            else
+                File.Move(candidatePath, _filePath);
+
+            _snapshot = loaded.Snapshot;
+            return Result.Ok();
+        }
+        finally
+        {
+            _loadLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Whether loaded data is fit to replace the data in use: the metadata line is there, no line is broken, there are at
+    /// least <see cref="OfflineAnimeOptions.MinimumEntries"/> anime, and not fewer than
+    /// <see cref="OfflineAnimeOptions.MinimumRatio"/> of the <paramref name="currentCount"/> in use.
+    /// </summary>
+    private Result Check(LoadResult loaded, int currentCount)
+    {
+        if (loaded.Error != null)
+            return Result.Fail(loaded.Error);
+
+        if (loaded.Broken > 0)
+            return Result.Fail($"{loaded.Broken} entries could not be read.");
+
+        var count = loaded.Snapshot.All.Length;
+        if (count < _options.MinimumEntries)
+            return Result.Fail($"Only {count} anime could be read, expected at least {_options.MinimumEntries}.");
+
+        if (currentCount > 0 && count < currentCount * _options.MinimumRatio)
+            return Result.Fail($"Only {count} anime could be read, down from {currentCount} in use " +
+                               $"(the minimum is {_options.MinimumRatio:P0}).");
+
+        return Result.Ok();
+    }
+
+    private static string Messages(ResultBase result) => string.Join("; ", result.Errors.Select(e => e.Message));
 
     public Task InsertOrUpdate(AnimeInfo[] anime)
     {
@@ -94,7 +171,7 @@ public class OfflineAnimeRepository : IAnimeRepository
             if (_snapshot is { All.Length: > 0 })
                 return _snapshot;
 
-            var loaded = await Load(CancellationToken.None);
+            var loaded = await LoadAtStartup();
             // An empty result (file missing) is not cached, so the next call tries again once the file exists.
             if (loaded.All.Length > 0)
                 _snapshot = loaded;
@@ -106,19 +183,74 @@ public class OfflineAnimeRepository : IAnimeRepository
         }
     }
 
-    private async Task<Snapshot> Load(CancellationToken ct)
+    /// <summary>
+    /// The first load. If the live file fails the checks (cut short by a crash, edited by hand) and the last good copy
+    /// passes them, that copy is restored and used, and the release tag is deleted so the updater downloads again. If
+    /// neither passes, whichever has anime is used anyway: some data beats none.
+    /// </summary>
+    private async Task<Snapshot> LoadAtStartup()
     {
-        if (!File.Exists(_filePath))
+        LoadResult? main = await Load(_filePath, CancellationToken.None);
+        var check = Check(main, 0);
+        if (check.IsSuccess)
+            return main.Snapshot;
+
+        var backupPath = BackupFilePath(_filePath);
+        if (main.Error is not MissingFile)
+            _logger.LogWarning("Offline anime database file {Path} failed its checks: {Errors}", _filePath, Messages(check));
+
+        if (!File.Exists(backupPath))
+            return main.Snapshot;
+
+        var mainCount = main.Snapshot.All.Length;
+        main = null; // Let it go before loading the backup next to it.
+
+        LoadResult? backup = await Load(backupPath, CancellationToken.None);
+        var backupCheck = Check(backup, 0);
+        if (backupCheck.IsSuccess)
         {
-            _logger.LogWarning("Offline anime database file {Path} does not exist (yet).", _filePath);
-            return Snapshot.Empty;
+            _logger.LogWarning("Using the last good copy {Path} instead.", backupPath);
+            try
+            {
+                File.Copy(backupPath, _filePath, overwrite: true);
+                var tagPath = OfflineAnimeDatabaseUpdater.TagFilePath(_filePath);
+                if (File.Exists(tagPath))
+                    File.Delete(tagPath);
+            }
+            catch (IOException ex)
+            {
+                _logger.LogWarning(ex, "Could not restore {Path} from {Backup}.", _filePath, backupPath);
+            }
+
+            return backup.Snapshot;
+        }
+
+        _logger.LogWarning("The last good copy {Path} failed its checks too: {Errors}", backupPath, Messages(backupCheck));
+        if (mainCount == 0 && backup.Snapshot.All.Length > 0)
+            return backup.Snapshot;
+
+        backup = null; // As above.
+        return mainCount > 0 ? (await Load(_filePath, CancellationToken.None)).Snapshot : Snapshot.Empty;
+    }
+
+    private sealed class MissingFile(string path) : Error($"The file {path} does not exist.");
+
+    private sealed record LoadResult(Snapshot Snapshot, IError? Error, int Broken);
+
+    private async Task<LoadResult> Load(string path, CancellationToken ct)
+    {
+        if (!File.Exists(path))
+        {
+            _logger.LogWarning("Offline anime database file {Path} does not exist (yet).", path);
+            return new LoadResult(Snapshot.Empty, new MissingFile(path), 0);
         }
 
         // The file is read in chunks and each line parsed straight from its bytes: no string per line, no intermediate
         // objects, and of the URLs only hashes are kept. A new release loads next to the one in use, so this is where
         // the weekly update peaks.
         var state = new LoadState();
-        await using (var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read,
+        IError? error = null;
+        await using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                          FileShare.ReadWrite | FileShare.Delete, bufferSize: 0, FileOptions.Asynchronous | FileOptions.SequentialScan))
         {
             var buffer = new byte[64 * 1024];
@@ -151,7 +283,10 @@ public class OfflineAnimeRepository : IAnimeRepository
 
                 var lineEnd = newline < 0 ? end : newline;
                 if (!metadataSkipped)
+                {
                     metadataSkipped = true; // The first line is the metadata object.
+                    error = CheckMetadata(buffer.AsSpan(start, lineEnd - start));
+                }
                 else
                     state.Add(buffer.AsSpan(start, lineEnd - start));
 
@@ -168,8 +303,39 @@ public class OfflineAnimeRepository : IAnimeRepository
 
         var all = state.Build();
         AnnotatePopularity(all);
-        _logger.LogInformation("Loaded {Count} anime from {Path}.", all.Length, _filePath);
-        return new Snapshot(all, all.ToDictionary(a => a.Id));
+        _logger.LogInformation("Loaded {Count} anime from {Path}.", all.Length, path);
+        return new LoadResult(new Snapshot(all, all.ToDictionary(a => a.Id)), error, state.Broken);
+    }
+
+    /// <summary>The first line must be a JSON object, and not an anime (those have sources).</summary>
+    private static IError? CheckMetadata(ReadOnlySpan<byte> line)
+    {
+        line = line.Trim(" \t\r"u8);
+        if (line.IsEmpty)
+            return new Error("The file is empty.");
+
+        try
+        {
+            var reader = new Utf8JsonReader(line, isFinalBlock: true, state: default);
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+                return new Error("The first line is not the metadata object.");
+
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                if (reader.ValueTextEquals("sources"u8))
+                    return new Error("The first line is not the metadata object.");
+                reader.Read();
+                reader.Skip();
+            }
+
+            return reader.TokenType == JsonTokenType.EndObject && !reader.Read()
+                ? null
+                : new Error("The first line is not valid JSON.");
+        }
+        catch (JsonException)
+        {
+            return new Error("The first line is not valid JSON.");
+        }
     }
 
     /// <summary>

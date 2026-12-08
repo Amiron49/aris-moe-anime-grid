@@ -165,7 +165,9 @@ public class OfflineAnimeRepositoryTests
         File.Copy("example-anime-offline-database.jsonl", path);
         try
         {
-            var repository = CreateRepository(path);
+            // Checks that would refuse a two-entry file are off here; they have their own tests.
+            var repository = new OfflineAnimeRepository(Options.Create(
+                new OfflineAnimeOptions { FilePath = path, MinimumEntries = 1, MinimumRatio = 0 }));
             var before = await repository.GetAll();
 
             var lines = await File.ReadAllLinesAsync(path);

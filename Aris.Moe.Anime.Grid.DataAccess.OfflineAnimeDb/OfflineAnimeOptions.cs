@@ -10,9 +10,15 @@ public class OfflineAnimeOptions
     public TimeSpan UpdateInterval { get; set; } = TimeSpan.FromDays(1);
 
     /// <summary>
-    /// A downloaded file with fewer parseable entries than this is considered broken and discarded.
+    /// A downloaded file with fewer anime than this is considered broken and discarded. A release has about 30,000.
     /// </summary>
-    public int MinimumEntries { get; set; } = 1000;
+    public int MinimumEntries { get; set; } = 10_000;
+
+    /// <summary>
+    /// A downloaded file with fewer anime than this share of the ones in use is considered broken and discarded, so a
+    /// release that lost a large part of the database never replaces a good one.
+    /// </summary>
+    public double MinimumRatio { get; set; } = 0.9;
 
     /// <summary>
     /// Set to false to never download (for example in tests or when the file is provided externally).

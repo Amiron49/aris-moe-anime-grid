@@ -11,7 +11,10 @@ change to S3-compatible object storage, so the backup is seconds behind at most.
   Protection keys that encrypt the player cookie.
 - `.anime-grid.db-litestream/`: Litestream's own bookkeeping.
 - `anime-offline-database.jsonl`, the AniList popularity cache and cached cover images. All of these are downloaded
-  again when missing.
+  again when missing. Next to the anime database: `.tag` (the release it came from) and `.bak` (the release before
+  it). A new release only replaces the file after it was read in full and passed every check (no broken line, at
+  least 10,000 anime and at least 90% of the ones in use); if the file is ever unreadable at startup, the app falls
+  back to `.bak` and downloads again.
 
 Use a named Docker volume, not a folder bind-mounted from Windows or macOS: SQLite's WAL mode needs a real Linux
 filesystem.
