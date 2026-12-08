@@ -3,8 +3,11 @@ import { AnonymousAuthenticationProvider, DateOnly } from '@microsoft/kiota-abst
 import { FetchRequestAdapter } from '@microsoft/kiota-http-fetchlibrary';
 import { AnimeGridClient, createAnimeGridClient } from '../api/animeGridClient';
 import {
+  AccountDto,
   AnimeSearchResultDto,
   ArchiveDto,
+  LeaderboardDto,
+  LeaderboardPeriod,
   PlayerStatsDto,
   GridStateDto,
   RevealDto,
@@ -71,6 +74,42 @@ export class ApiService {
     return archive;
   }
 
+  async account(): Promise<AccountDto> {
+    const account = await this.client.players.me.account.get();
+    if (!account) throw new Error('The server sent no account.');
+    return account;
+  }
+
+  async setDisplayName(displayName: string): Promise<AccountDto> {
+    const account = await this.client.players.me.account.displayName.put({ displayName });
+    if (!account) throw new Error('The server sent no account.');
+    return account;
+  }
+
+  async removePasskey(id: string): Promise<AccountDto> {
+    const account = await this.client.players.me.account.passkeys.byId(id).delete();
+    if (!account) throw new Error('The server sent no account.');
+    return account;
+  }
+
+  async removeLogin(provider: string): Promise<AccountDto> {
+    const account = await this.client.players.me.account.logins.byProvider(provider).delete();
+    if (!account) throw new Error('The server sent no account.');
+    return account;
+  }
+
+  async logout(): Promise<void> {
+    await this.client.auth.logout.post();
+  }
+
+  async leaderboard(period: LeaderboardPeriod, date?: string): Promise<LeaderboardDto> {
+    const board = await this.client.dailyAnimeGrid.leaderboard.get({
+      queryParameters: { period, date: toDateOnly(date) },
+    });
+    if (!board) throw new Error('The server sent no leaderboard.');
+    return board;
+  }
+
   /** Deletes the player and all their data; the server also removes the cookie. */
   async deleteMe(): Promise<void> {
     await this.client.players.me.delete();
@@ -92,9 +131,13 @@ function toDateOnly(date?: string): DateOnly | undefined {
   return date ? (DateOnly.parse(date) ?? undefined) : undefined;
 }
 
+/** Where the browser goes to log in with AniList or MyAnimeList. */
+export const externalLoginUrl = (provider: string) => `/auth/external/${encodeURIComponent(provider)}`;
+
 /** The message of an error response, or a generic one. */
 export function errorMessage(error: unknown): string {
-  const e = error as { messageEscaped?: string; responseStatusCode?: number; message?: string };
+  const e = error as { messageEscaped?: string; responseStatusCode?: number; message?: string; detail?: string | null };
+  if (e?.detail) return e.detail;
   if (e?.messageEscaped) return e.messageEscaped;
   if (e?.responseStatusCode) return `The server answered with ${e.responseStatusCode}.`;
   return 'Could not reach the server.';

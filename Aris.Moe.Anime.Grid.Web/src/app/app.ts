@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AccountStore } from './core/account.store';
 
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -7,4 +8,16 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+  private readonly store = inject(AccountStore);
+
+  /** The display name once signed in, otherwise an invitation to sign in. */
+  readonly accountLabel = computed(() => {
+    const account = this.store.account();
+    return account?.signedIn ? (account.displayName ?? 'Account') : 'Sign in';
+  });
+
+  constructor() {
+    void this.store.refresh();
+  }
+}

@@ -4,6 +4,35 @@
 // @ts-ignore
 import { type AdditionalDataHolder, type ApiError, type DateOnly, type Guid, type Parsable, type ParseNode, type SerializationWriter } from '@microsoft/kiota-abstractions';
 
+/**
+ * The current player's account. bool AccountDto.SignedIn is false for an anonymous player.
+ */
+export interface AccountDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The displayName property
+     */
+    displayName?: string | null;
+    /**
+     * The isAdmin property
+     */
+    isAdmin?: boolean | null;
+    /**
+     * The logins property
+     */
+    logins?: string[] | null;
+    /**
+     * The passkeys property
+     */
+    passkeys?: PasskeyDto[] | null;
+    /**
+     * External logins this server offers (AniList, MyAnimeList), whether linked or not.
+     */
+    providers?: string[] | null;
+    /**
+     * The signedIn property
+     */
+    signedIn?: boolean | null;
+}
 export interface AdminCellPreviewDto extends AdditionalDataHolder, Parsable {
     /**
      * The index property
@@ -167,6 +196,15 @@ export interface CellDto extends AdditionalDataHolder, Parsable {
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AccountDto}
+ */
+// @ts-ignore
+export function createAccountDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAccountDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {AdminCellPreviewDto}
  */
 // @ts-ignore
@@ -239,6 +277,15 @@ export function createCellDtoFromDiscriminatorValue(parseNode: ParseNode | undef
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {DisplayNameRequest}
+ */
+// @ts-ignore
+export function createDisplayNameRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoDisplayNameRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ErrorDto}
  */
 // @ts-ignore
@@ -271,6 +318,60 @@ export function createGridDefinitionDtoFromDiscriminatorValue(parseNode: ParseNo
 // @ts-ignore
 export function createGridStateDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoGridStateDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {LeaderboardDto}
+ */
+// @ts-ignore
+export function createLeaderboardDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoLeaderboardDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {LeaderboardLineDto}
+ */
+// @ts-ignore
+export function createLeaderboardLineDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoLeaderboardLineDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PasskeyCreationRequest}
+ */
+// @ts-ignore
+export function createPasskeyCreationRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPasskeyCreationRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PasskeyDto}
+ */
+// @ts-ignore
+export function createPasskeyDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPasskeyDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PasskeyLoginRequest}
+ */
+// @ts-ignore
+export function createPasskeyLoginRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPasskeyLoginRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PasskeyRegisterRequest}
+ */
+// @ts-ignore
+export function createPasskeyRegisterRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPasskeyRegisterRequest;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -392,11 +493,54 @@ export function createSetCellResponseFromDiscriminatorValue(parseNode: ParseNode
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {SignInResultDto}
+ */
+// @ts-ignore
+export function createSignInResultDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoSignInResultDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {TierCountsDto}
  */
 // @ts-ignore
 export function createTierCountsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoTierCountsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ValidationProblemDetails_errors}
+ */
+// @ts-ignore
+export function createValidationProblemDetails_errorsFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoValidationProblemDetails_errors;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ValidationProblemDetails}
+ */
+// @ts-ignore
+export function createValidationProblemDetailsFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoValidationProblemDetails;
+}
+/**
+ * The deserialization information for the current model
+ * @param AccountDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAccountDto(accountDto: Partial<AccountDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "displayName": n => { accountDto.displayName = n.getStringValue(); },
+        "isAdmin": n => { accountDto.isAdmin = n.getBooleanValue(); },
+        "logins": n => { accountDto.logins = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "passkeys": n => { accountDto.passkeys = n.getCollectionOfObjectValues<PasskeyDto>(createPasskeyDtoFromDiscriminatorValue); },
+        "providers": n => { accountDto.providers = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "signedIn": n => { accountDto.signedIn = n.getBooleanValue(); },
+    }
 }
 /**
  * The deserialization information for the current model
@@ -512,6 +656,17 @@ export function deserializeIntoCellDto(cellDto: Partial<CellDto> | undefined = {
 }
 /**
  * The deserialization information for the current model
+ * @param DisplayNameRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoDisplayNameRequest(displayNameRequest: Partial<DisplayNameRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "displayName": n => { displayNameRequest.displayName = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param ErrorDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -568,6 +723,85 @@ export function deserializeIntoGridStateDto(gridStateDto: Partial<GridStateDto> 
         "size": n => { gridStateDto.size = n.getNumberValue(); },
         "today": n => { gridStateDto.today = n.getDateOnlyValue(); },
         "totalScore": n => { gridStateDto.totalScore = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param LeaderboardDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoLeaderboardDto(leaderboardDto: Partial<LeaderboardDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "from": n => { leaderboardDto.from = n.getDateOnlyValue(); },
+        "lines": n => { leaderboardDto.lines = n.getCollectionOfObjectValues<LeaderboardLineDto>(createLeaderboardLineDtoFromDiscriminatorValue); },
+        "me": n => { leaderboardDto.me = n.getObjectValue<LeaderboardLineDto>(createLeaderboardLineDtoFromDiscriminatorValue); },
+        "period": n => { leaderboardDto.period = n.getEnumValue<LeaderboardPeriod>(LeaderboardPeriodObject); },
+        "to": n => { leaderboardDto.to = n.getDateOnlyValue(); },
+        "totalPlayers": n => { leaderboardDto.totalPlayers = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param LeaderboardLineDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoLeaderboardLineDto(leaderboardLineDto: Partial<LeaderboardLineDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "displayName": n => { leaderboardLineDto.displayName = n.getStringValue(); },
+        "guessCount": n => { leaderboardLineDto.guessCount = n.getNumberValue(); },
+        "isMe": n => { leaderboardLineDto.isMe = n.getBooleanValue(); },
+        "played": n => { leaderboardLineDto.played = n.getNumberValue(); },
+        "rank": n => { leaderboardLineDto.rank = n.getNumberValue(); },
+        "score": n => { leaderboardLineDto.score = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PasskeyCreationRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPasskeyCreationRequest(passkeyCreationRequest: Partial<PasskeyCreationRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "displayName": n => { passkeyCreationRequest.displayName = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PasskeyDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPasskeyDto(passkeyDto: Partial<PasskeyDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "createdAt": n => { passkeyDto.createdAt = n.getDateValue(); },
+        "id": n => { passkeyDto.id = n.getStringValue(); },
+        "name": n => { passkeyDto.name = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PasskeyLoginRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPasskeyLoginRequest(passkeyLoginRequest: Partial<PasskeyLoginRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "credential": n => { passkeyLoginRequest.credential = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PasskeyRegisterRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPasskeyRegisterRequest(passkeyRegisterRequest: Partial<PasskeyRegisterRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "credential": n => { passkeyRegisterRequest.credential = n.getStringValue(); },
+        "displayName": n => { passkeyRegisterRequest.displayName = n.getStringValue(); },
     }
 }
 /**
@@ -758,6 +992,18 @@ export function deserializeIntoSetCellResponse(setCellResponse: Partial<SetCellR
 }
 /**
  * The deserialization information for the current model
+ * @param SignInResultDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoSignInResultDto(signInResultDto: Partial<SignInResultDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "account": n => { signInResultDto.account = n.getObjectValue<AccountDto>(createAccountDtoFromDiscriminatorValue); },
+        "mergedGrids": n => { signInResultDto.mergedGrids = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param TierCountsDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -769,6 +1015,38 @@ export function deserializeIntoTierCountsDto(tierCountsDto: Partial<TierCountsDt
         "uncommon": n => { tierCountsDto.uncommon = n.getNumberValue(); },
         "veryRare": n => { tierCountsDto.veryRare = n.getNumberValue(); },
     }
+}
+/**
+ * The deserialization information for the current model
+ * @param ValidationProblemDetails The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoValidationProblemDetails(validationProblemDetails: Partial<ValidationProblemDetails> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "detail": n => { validationProblemDetails.detail = n.getStringValue(); },
+        "errors": n => { validationProblemDetails.errors = n.getObjectValue<ValidationProblemDetails_errors>(createValidationProblemDetails_errorsFromDiscriminatorValue); },
+        "instance": n => { validationProblemDetails.instance = n.getStringValue(); },
+        "status": n => { validationProblemDetails.status = n.getNumberValue(); },
+        "title": n => { validationProblemDetails.title = n.getStringValue(); },
+        "type": n => { validationProblemDetails.type = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ValidationProblemDetails_errors The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoValidationProblemDetails_errors(validationProblemDetails_errors: Partial<ValidationProblemDetails_errors> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+    }
+}
+export interface DisplayNameRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The displayName property
+     */
+    displayName?: string | null;
 }
 export interface ErrorDto extends AdditionalDataHolder, ApiError, Parsable {
     /**
@@ -860,6 +1138,98 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      * The totalScore property
      */
     totalScore?: number | null;
+}
+/**
+ * A leaderboard over the daily puzzles from DateOnly LeaderboardDto.From to DateOnly LeaderboardDto.To. Only signed-in players with adisplay name appear.
+ */
+export interface LeaderboardDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The from property
+     */
+    from?: DateOnly | null;
+    /**
+     * The lines property
+     */
+    lines?: LeaderboardLineDto[] | null;
+    /**
+     * The me property
+     */
+    me?: LeaderboardLineDto | null;
+    /**
+     * The period property
+     */
+    period?: LeaderboardPeriod | null;
+    /**
+     * The to property
+     */
+    to?: DateOnly | null;
+    /**
+     * The totalPlayers property
+     */
+    totalPlayers?: number | null;
+}
+export interface LeaderboardLineDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The displayName property
+     */
+    displayName?: string | null;
+    /**
+     * The guessCount property
+     */
+    guessCount?: number | null;
+    /**
+     * The isMe property
+     */
+    isMe?: boolean | null;
+    /**
+     * The played property
+     */
+    played?: number | null;
+    /**
+     * The rank property
+     */
+    rank?: number | null;
+    /**
+     * The score property
+     */
+    score?: number | null;
+}
+export type LeaderboardPeriod = (typeof LeaderboardPeriodObject)[keyof typeof LeaderboardPeriodObject];
+export interface PasskeyCreationRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The displayName property
+     */
+    displayName?: string | null;
+}
+export interface PasskeyDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * The credential ID, base64url encoded.
+     */
+    id?: string | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+}
+export interface PasskeyLoginRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The `PublicKeyCredential` as JSON.
+     */
+    credential?: string | null;
+}
+export interface PasskeyRegisterRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The `PublicKeyCredential` as JSON.
+     */
+    credential?: string | null;
+    /**
+     * Needed when this passkey creates the account.
+     */
+    displayName?: string | null;
 }
 export interface Player extends AdditionalDataHolder, Parsable {
     /**
@@ -1091,6 +1461,23 @@ export interface RevealExampleDto extends AdditionalDataHolder, Parsable {
 }
 /**
  * Serializes information the current object
+ * @param AccountDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAccountDto(writer: SerializationWriter, accountDto: Partial<AccountDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!accountDto || isSerializingDerivedType) { return; }
+    writer.writeStringValue("displayName", accountDto.displayName);
+    writer.writeBooleanValue("isAdmin", accountDto.isAdmin);
+    writer.writeCollectionOfPrimitiveValues<string>("logins", accountDto.logins);
+    writer.writeCollectionOfObjectValues<PasskeyDto>("passkeys", accountDto.passkeys, serializePasskeyDto);
+    writer.writeCollectionOfPrimitiveValues<string>("providers", accountDto.providers);
+    writer.writeBooleanValue("signedIn", accountDto.signedIn);
+    writer.writeAdditionalData(accountDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param AdminCellPreviewDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -1211,6 +1598,18 @@ export function serializeCellDto(writer: SerializationWriter, cellDto: Partial<C
 }
 /**
  * Serializes information the current object
+ * @param DisplayNameRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeDisplayNameRequest(writer: SerializationWriter, displayNameRequest: Partial<DisplayNameRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!displayNameRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("displayName", displayNameRequest.displayName);
+    writer.writeAdditionalData(displayNameRequest.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param ErrorDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -1272,6 +1671,91 @@ export function serializeGridStateDto(writer: SerializationWriter, gridStateDto:
     writer.writeDateOnlyValue("today", gridStateDto.today);
     writer.writeNumberValue("totalScore", gridStateDto.totalScore);
     writer.writeAdditionalData(gridStateDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param LeaderboardDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeLeaderboardDto(writer: SerializationWriter, leaderboardDto: Partial<LeaderboardDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!leaderboardDto || isSerializingDerivedType) { return; }
+    writer.writeDateOnlyValue("from", leaderboardDto.from);
+    writer.writeCollectionOfObjectValues<LeaderboardLineDto>("lines", leaderboardDto.lines, serializeLeaderboardLineDto);
+    writer.writeObjectValue<LeaderboardLineDto>("me", leaderboardDto.me, serializeLeaderboardLineDto);
+    writer.writeEnumValue<LeaderboardPeriod>("period", leaderboardDto.period);
+    writer.writeDateOnlyValue("to", leaderboardDto.to);
+    writer.writeNumberValue("totalPlayers", leaderboardDto.totalPlayers);
+    writer.writeAdditionalData(leaderboardDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param LeaderboardLineDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeLeaderboardLineDto(writer: SerializationWriter, leaderboardLineDto: Partial<LeaderboardLineDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!leaderboardLineDto || isSerializingDerivedType) { return; }
+    writer.writeStringValue("displayName", leaderboardLineDto.displayName);
+    writer.writeNumberValue("guessCount", leaderboardLineDto.guessCount);
+    writer.writeBooleanValue("isMe", leaderboardLineDto.isMe);
+    writer.writeNumberValue("played", leaderboardLineDto.played);
+    writer.writeNumberValue("rank", leaderboardLineDto.rank);
+    writer.writeNumberValue("score", leaderboardLineDto.score);
+    writer.writeAdditionalData(leaderboardLineDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PasskeyCreationRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePasskeyCreationRequest(writer: SerializationWriter, passkeyCreationRequest: Partial<PasskeyCreationRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!passkeyCreationRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("displayName", passkeyCreationRequest.displayName);
+    writer.writeAdditionalData(passkeyCreationRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PasskeyDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePasskeyDto(writer: SerializationWriter, passkeyDto: Partial<PasskeyDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!passkeyDto || isSerializingDerivedType) { return; }
+    writer.writeDateValue("createdAt", passkeyDto.createdAt);
+    writer.writeStringValue("id", passkeyDto.id);
+    writer.writeStringValue("name", passkeyDto.name);
+    writer.writeAdditionalData(passkeyDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PasskeyLoginRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePasskeyLoginRequest(writer: SerializationWriter, passkeyLoginRequest: Partial<PasskeyLoginRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!passkeyLoginRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("credential", passkeyLoginRequest.credential);
+    writer.writeAdditionalData(passkeyLoginRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PasskeyRegisterRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePasskeyRegisterRequest(writer: SerializationWriter, passkeyRegisterRequest: Partial<PasskeyRegisterRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!passkeyRegisterRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("credential", passkeyRegisterRequest.credential);
+    writer.writeStringValue("displayName", passkeyRegisterRequest.displayName);
+    writer.writeAdditionalData(passkeyRegisterRequest.additionalData);
 }
 /**
  * Serializes information the current object
@@ -1475,6 +1959,19 @@ export function serializeSetCellResponse(writer: SerializationWriter, setCellRes
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param SignInResultDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeSignInResultDto(writer: SerializationWriter, signInResultDto: Partial<SignInResultDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!signInResultDto || isSerializingDerivedType) { return; }
+    writer.writeObjectValue<AccountDto>("account", signInResultDto.account, serializeAccountDto);
+    writer.writeNumberValue("mergedGrids", signInResultDto.mergedGrids);
+    writer.writeAdditionalData(signInResultDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param TierCountsDto The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -1486,6 +1983,34 @@ export function serializeTierCountsDto(writer: SerializationWriter, tierCountsDt
     writer.writeNumberValue("uncommon", tierCountsDto.uncommon);
     writer.writeNumberValue("veryRare", tierCountsDto.veryRare);
     writer.writeAdditionalData(tierCountsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ValidationProblemDetails The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeValidationProblemDetails(writer: SerializationWriter, validationProblemDetails: Partial<ValidationProblemDetails> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!validationProblemDetails || isSerializingDerivedType) { return; }
+    writer.writeStringValue("detail", validationProblemDetails.detail);
+    writer.writeObjectValue<ValidationProblemDetails_errors>("errors", validationProblemDetails.errors, serializeValidationProblemDetails_errors);
+    writer.writeStringValue("instance", validationProblemDetails.instance);
+    writer.writeNumberValue("status", validationProblemDetails.status);
+    writer.writeStringValue("title", validationProblemDetails.title);
+    writer.writeStringValue("type", validationProblemDetails.type);
+    writer.writeAdditionalData(validationProblemDetails.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ValidationProblemDetails_errors The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeValidationProblemDetails_errors(writer: SerializationWriter, validationProblemDetails_errors: Partial<ValidationProblemDetails_errors> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!validationProblemDetails_errors || isSerializingDerivedType) { return; }
+    writer.writeAdditionalData(validationProblemDetails_errors.additionalData);
 }
 export interface SetCellRequest extends AdditionalDataHolder, Parsable {
     /**
@@ -1519,6 +2044,16 @@ export interface SetCellResponse extends AdditionalDataHolder, Parsable {
      */
     success?: boolean | null;
 }
+export interface SignInResultDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The current player's account. bool AccountDto.SignedIn is false for an anonymous player.
+     */
+    account?: AccountDto | null;
+    /**
+     * Grids of this device that moved into the account.
+     */
+    mergedGrids?: number | null;
+}
 /**
  * How many correct answers of each rarity tier, over all finished grids.
  */
@@ -1540,10 +2075,43 @@ export interface TierCountsDto extends AdditionalDataHolder, Parsable {
      */
     veryRare?: number | null;
 }
+export interface ValidationProblemDetails extends AdditionalDataHolder, ApiError, Parsable {
+    /**
+     * The detail property
+     */
+    detail?: string | null;
+    /**
+     * The errors property
+     */
+    errors?: ValidationProblemDetails_errors | null;
+    /**
+     * The instance property
+     */
+    instance?: string | null;
+    /**
+     * The status property
+     */
+    status?: number | null;
+    /**
+     * The title property
+     */
+    title?: string | null;
+    /**
+     * The type property
+     */
+    type?: string | null;
+}
+export interface ValidationProblemDetails_errors extends AdditionalDataHolder, Parsable {
+}
 export const ArchiveStatusObject = {
     NotStarted: "NotStarted",
     InProgress: "InProgress",
     Finished: "Finished",
+} as const;
+export const LeaderboardPeriodObject = {
+    Day: "Day",
+    Week: "Week",
+    Month: "Month",
 } as const;
 export const RarityTierObject = {
     Common: "Common",

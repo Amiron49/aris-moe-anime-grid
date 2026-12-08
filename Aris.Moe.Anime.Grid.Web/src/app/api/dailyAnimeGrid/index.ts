@@ -8,6 +8,8 @@ import { ArchiveRequestBuilderRequestsMetadata, type ArchiveRequestBuilder } fro
 // @ts-ignore
 import { GiveUpRequestBuilderRequestsMetadata, type GiveUpRequestBuilder } from './giveUp/index.js';
 // @ts-ignore
+import { LeaderboardRequestBuilderRequestsMetadata, type LeaderboardRequestBuilder } from './leaderboard/index.js';
+// @ts-ignore
 import { RevealRequestBuilderRequestsMetadata, type RevealRequestBuilder } from './reveal/index.js';
 // @ts-ignore
 import { SetCellRequestBuilderRequestsMetadata, type SetCellRequestBuilder } from './setCell/index.js';
@@ -26,6 +28,10 @@ export interface DailyAnimeGridRequestBuilder extends BaseRequestBuilder<DailyAn
      * The GiveUp property
      */
     get giveUp(): GiveUpRequestBuilder;
+    /**
+     * The Leaderboard property
+     */
+    get leaderboard(): LeaderboardRequestBuilder;
     /**
      * The Reveal property
      */
@@ -67,6 +73,9 @@ export const DailyAnimeGridRequestBuilderNavigationMetadata: Record<Exclude<keyo
     },
     giveUp: {
         requestsMetadata: GiveUpRequestBuilderRequestsMetadata,
+    },
+    leaderboard: {
+        requestsMetadata: LeaderboardRequestBuilderRequestsMetadata,
     },
     reveal: {
         requestsMetadata: RevealRequestBuilderRequestsMetadata,

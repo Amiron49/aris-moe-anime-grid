@@ -14,6 +14,16 @@ export const routes: Routes = [
     title: 'Archive · Anime Grid',
   },
   {
+    path: 'leaderboard',
+    loadComponent: () => import('./leaderboard/leaderboard-page').then((m) => m.LeaderboardPage),
+    title: 'Leaderboard · Anime Grid',
+  },
+  {
+    path: 'account',
+    loadComponent: () => import('./account/account-page').then((m) => m.AccountPage),
+    title: 'Account · Anime Grid',
+  },
+  {
     path: 'privacy',
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
     title: 'Privacy · Anime Grid',
