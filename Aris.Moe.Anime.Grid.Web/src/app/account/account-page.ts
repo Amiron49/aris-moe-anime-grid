@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DiscordStatusDto } from '../api/models';
 import { AccountStore } from '../core/account.store';
-import { ApiService, errorMessage, externalLoginUrl } from '../core/api.service';
+import { ApiService, errorMessage, exportUrl, externalLoginUrl } from '../core/api.service';
 import { createPasskey, passkeysSupported, signInWithPasskey } from '../core/passkeys';
 
 const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList: 'MyAnimeList' };
@@ -71,10 +71,24 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
 
         <section>
           <button type="button" (click)="signOut()" [disabled]="busy()">Sign out</button>
-          <p class="note">
-            Signing out starts a fresh anonymous player on this device. To delete your account and all its data, use
-            the <a routerLink="/privacy">privacy page</a>.
-          </p>
+          <p class="note">Signing out keeps your account and starts a fresh anonymous player on this device.</p>
+        </section>
+
+        <section>
+          <h3>Delete account</h3>
+          @if (confirmingDelete()) {
+            <p>
+              This deletes your account, its passkeys and linked logins, your Discord link, and every grid and guess,
+              on all devices. It can't be undone. You might want to
+              <a [href]="exportUrl" download>download your data</a> first.
+            </p>
+            <button type="button" class="danger" (click)="deleteAccount()" [disabled]="busy()">
+              Yes, delete my account
+            </button>
+            <button type="button" (click)="confirmingDelete.set(false)" [disabled]="busy()">Cancel</button>
+          } @else {
+            <button type="button" (click)="confirmingDelete.set(true)">Delete my account</button>
+          }
         </section>
       } @else {
         <p>
@@ -156,6 +170,7 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
     .items li { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
       border-bottom: 1px solid #ccc; padding: 0.25rem 0; }
     .note { font-size: 0.85rem; color: #444; }
+    button.danger { background: #000; color: #fff; }
     .message { border: 1px solid #000; padding: 0.5rem; }
     .problem { border: 2px solid #b00; padding: 0.5rem; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -172,6 +187,8 @@ export class AccountPage implements OnInit {
 
   readonly account = computed(() => this.store.account());
   readonly busy = signal(false);
+  readonly confirmingDelete = signal(false);
+  readonly exportUrl = exportUrl;
   readonly message = signal<string | null>(null);
   readonly problem = signal<string | null>(null);
   readonly loadError = signal<string | null>(null);
@@ -248,6 +265,17 @@ export class AccountPage implements OnInit {
     return this.run(async () => {
       this.discord.set(await this.api.unlinkDiscord());
       this.message.set('Discord unlinked.');
+    });
+  }
+
+  deleteAccount(): Promise<void> {
+    return this.run(async () => {
+      await this.api.deleteMe();
+      this.confirmingDelete.set(false);
+      await this.store.refresh();
+      this.nameInput = '';
+      await this.loadDiscord();
+      this.message.set('Your account and all its data have been deleted. You are now playing anonymously.');
     });
   }
 

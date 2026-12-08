@@ -66,6 +66,28 @@ describe('AccountPage', () => {
     expect(logout).toHaveBeenCalled();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('playing anonymously');
   });
+
+  it('deletes the account only after a confirm', async () => {
+    const account = vi.fn().mockResolvedValueOnce(signedIn).mockResolvedValue(anonymous);
+    const deleteMe = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { account, deleteMe } }],
+    });
+    const fixture = TestBed.createComponent(AccountPage);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const button = (label: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
+
+    button('Delete my account').click();
+    await fixture.whenStable();
+    expect(deleteMe).not.toHaveBeenCalled();
+    expect(el.textContent).toContain("It can't be undone");
+
+    button('Yes, delete my account').click();
+    await fixture.whenStable();
+    expect(deleteMe).toHaveBeenCalledTimes(1);
+    expect(el.textContent).toContain('Your account and all its data have been deleted');
+  });
 });
 
 describe('AccountPage Discord section', () => {

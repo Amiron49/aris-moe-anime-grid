@@ -40,6 +40,16 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'about',
+    loadComponent: () => import('./about/about-page').then((m) => m.AboutPage),
+    title: 'About · Anime Grid',
+  },
+  {
+    path: 'imprint',
+    loadComponent: () => import('./imprint/imprint-page').then((m) => m.ImprintPage),
+    title: 'Impressum · Anime Grid',
+  },
+  {
     path: 'privacy',
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
     title: 'Privacy · Anime Grid',

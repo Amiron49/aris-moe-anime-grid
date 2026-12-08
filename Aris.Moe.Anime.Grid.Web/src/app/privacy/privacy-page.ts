@@ -1,43 +1,122 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage, exportUrl } from '../core/api.service';
 
 @Component({
   selector: 'app-privacy-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
   template: `
     <h2>Privacy</h2>
+    <p>
+      This page explains what Anime Grid stores about you, why, and what you can do about it, as the GDPR requires. The
+      short version: one cookie, no ads, no analytics, no tracking, and you can download or delete everything below.
+    </p>
 
-    <h3>Who runs this site</h3>
-    <p>Anime Grid is a hobby project run by the owner of aris.moe. It has no ads and no trackers.</p>
+    <h3>Who is responsible</h3>
+    <p>
+      Mir-Aris Nourbakhsh, Glockenhofstraße 37, 90478 Nürnberg, Germany. Email: webmaster [at] aris.moe. See also the
+      <a routerLink="/imprint">imprint</a>. Anime Grid is a private hobby project; there is no data protection officer.
+    </p>
 
-    <h3>What is stored</h3>
+    <h3>Hosting</h3>
+    <p>
+      The site runs on a rented server in the EU.
+      <mark class="todo">TODO: name the hosting provider and its address (for example Hetzner Online GmbH,
+      Industriestr. 25, 91710 Gunzenhausen, Germany) and sign its data processing agreement.</mark>
+      The provider processes the data below only on our behalf (Art. 28 GDPR).
+    </p>
+
+    <h3>Every visit: addresses and logs</h3>
     <ul>
       <li>
-        <strong>One cookie, <code>ag_player</code>.</strong> It holds a random player ID so the site remembers your
-        grids. It is strictly necessary for the game, so there is no consent banner. It expires 400 days after your
-        last visit.
+        Your browser sends your IP address with every request. The app uses it, kept in memory for about a minute and
+        never written to disk, to limit how many requests one address can make, so the site stays up for everyone
+        (Art. 6(1)(f) GDPR, our legitimate interest in a working, abuse-free site).
       </li>
-      <li><strong>Your player record:</strong> the random ID, when you first and last visited.</li>
-      <li><strong>Your grids:</strong> which puzzles you opened, the anime you placed, your scores and when you finished.</li>
-      <li><strong>Your guesses</strong>, right and wrong, with the time of each.</li>
       <li>
-        <strong>If you link Discord:</strong> your Discord user ID and username, and which servers you asked the bot to
-        post your results in. Results the bot posts are Discord messages; deleting your data here unlinks Discord but
-        doesn't remove messages already posted, so delete those in Discord.
+        The app's own logs record errors and warnings, without IP addresses.
+        <mark class="todo">TODO: if the reverse proxy (Caddy, Traefik, nginx) writes access logs with IP addresses, say
+        so here, with how long they're kept (7 days is a common choice), or turn them off.</mark>
+      </li>
+      <li>
+        <strong>Cover images</strong> are loaded by your browser straight from the anime databases' image servers (such
+        as cdn.myanimelist.net and s4.anilist.co), which therefore see your IP address. No referrer is sent with them.
       </li>
     </ul>
-    <p>No name, email address, IP address log or device fingerprint is stored with your player record.</p>
 
-    <h3>Why</h3>
-    <p>To keep your game between visits and to show your stats and streaks.</p>
+    <h3>The cookie</h3>
+    <p>
+      <strong><code>ag_player</code></strong> holds a random player ID, signed so it can't be forged, so the site
+      remembers your grids, and your account if you have one. It is strictly necessary for the game you asked to play
+      (§ 25(2) no. 2 TDDDG), so there is no consent banner. It expires 400 days after your last visit. While you sign in
+      with AniList or MyAnimeList, a short-lived cookie protects that sign-in and is deleted right after. Nothing else is
+      stored in your browser.
+    </p>
+
+    <h3>What the game stores</h3>
+    <ul>
+      <li><strong>Your player record:</strong> the random ID, when you first and last visited, and a display name if you set one.</li>
+      <li><strong>Your grids:</strong> which puzzles you opened, the anime you placed, your scores and when you finished.</li>
+      <li><strong>Your guesses</strong>, right and wrong, with the time of each.</li>
+    </ul>
+    <p>
+      This is needed to provide the game, your stats and streaks (Art. 6(1)(b) GDPR). Leaderboards are public: if you
+      set a display name, it appears there with your scores.
+    </p>
+
+    <h3>Accounts (optional)</h3>
+    <ul>
+      <li>
+        <strong>Passkeys:</strong> the site stores the passkey's ID and public key, so it can check you're you. Your
+        fingerprint, face or PIN never leave your device.
+      </li>
+      <li>
+        <strong>AniList or MyAnimeList sign-in:</strong> you're sent to AniList or MyAnimeList (MyAnimeList Co., Ltd.,
+        Japan) to sign in. The site then stores only your user ID and name there, to recognize you next time. It asks for
+        no other permissions and keeps no access tokens. Their own privacy policies apply on their sites.
+      </li>
+    </ul>
+    <p>
+      You create an account to keep your game across devices (Art. 6(1)(b) GDPR). Signing out keeps the account;
+      deleting your data below removes it.
+    </p>
+
+    <h3>Discord (optional)</h3>
+    <p>
+      If you link Discord, the site stores your Discord user ID and username, and which servers you asked the bot to
+      post your results in. The bot then posts your results there on your request: Discord Inc. (USA) receives those
+      messages and handles them under its own privacy policy, including transfers to the USA. Deleting your data here
+      unlinks Discord but doesn't remove messages already posted, so delete those in Discord (Art. 6(1)(b) GDPR).
+    </p>
+
+    <h3>Other services</h3>
+    <p>
+      The site downloads anime data from anime-offline-database (on GitHub) and popularity rankings from AniList. Those
+      requests come from the server and contain nothing about you. There are no ads, analytics, fonts or scripts from
+      other sites.
+    </p>
+
+    <h3>Backups</h3>
+    <p>
+      The database is backed up continuously to object storage, so a broken server doesn't lose
+      everyone's game.
+      <mark class="todo">TODO: name the storage provider and region (keep it in the EU), sign its data processing
+      agreement, and state how long backups are kept; deleted data disappears from backups when they expire.</mark>
+    </p>
 
     <h3>How long</h3>
-    <p>Until you delete it. Players who haven't visited for two years are deleted automatically with all their data.</p>
-
-    <h3>Who sees it</h3>
     <p>
-      Only the site itself, and the Discord servers you post results in. Anime data comes from anime-offline-database and AniList; the site asks AniList about
-      anime, never about you.
+      Until you delete it. Players who haven't visited for two years are deleted automatically with all their data.
+      Backups keep a copy until they expire (see above).
+    </p>
+
+    <h3>Your rights</h3>
+    <p>
+      You can see your data (Art. 15), have it corrected (Art. 16) or deleted (Art. 17), restrict its processing
+      (Art. 18), take it with you (Art. 20) and object to processing based on legitimate interest (Art. 21). Download and
+      delete work right here; for anything else, email us. You can also complain to a data protection authority, for
+      example the Bayerisches Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach.
     </p>
 
     <h3>Your data</h3>
@@ -59,6 +138,7 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
   `,
   styles: `
     h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
+    .todo { background: #ff0; color: #000; padding: 0 0.2rem; }
     button { min-height: 44px; padding: 0 1rem; font: inherit; border: 1px solid #000; background: #fff; cursor: pointer; }
     button.danger { background: #000; color: #fff; }
     .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
