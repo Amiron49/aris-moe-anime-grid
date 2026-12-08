@@ -5,6 +5,16 @@ name: Deploy
 on:
   push:
     branches: [dev]
+    # Changes that never reach the server don't need a deploy. A push that also touches anything else still runs.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.idea/**'
+      - '**/*.DotSettings'
+      - '**/*.DotSettings.user'
+      - 'deploy/.env.example'
   workflow_dispatch:
 
 # One deployment at a time; a newer push waits instead of racing the running one.
