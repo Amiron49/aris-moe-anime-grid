@@ -1,11 +1,14 @@
 # Production: Anime Grid behind Caddy, which gets the HTTPS certificate from Let's Encrypt by itself.
-# On the server, in this folder:  cp .env.example .env  (fill it in), then  docker compose up -d --build
+# On the server, in this folder:  cp .env.example .env  (fill it in), then  docker compose up -d
+# (GitHub Actions does the updates; `docker compose up -d --build` in a clone builds locally instead.)
 # See docs/deploy.md.
 name: anime-grid
 
 services:
   app:
-    image: anime-grid
+    # Built and published by .github/workflows/deploy.yml on every push to dev.
+    image: "${APP_IMAGE:-ghcr.io/amiron49/aris-moe-anime-grid:latest}"
+    # Only used by `docker compose build` / `up --build` inside a clone of the repository, to run a local build instead.
     build:
       context: ..
       dockerfile: Aris.Moe.Anime.Grid/Dockerfile

@@ -65,16 +65,62 @@ The replica keeps 24 hours of history (`snapshot.retention` in the entrypoint), 
 gets and renews the Let's Encrypt certificate by itself, and `Caddyfile` sends `anime-grid.aris.moe` to the app.
 
 1. Point the domain's A (and AAAA) record at the server, and open ports 80 and 443.
-2. Install Docker with the compose plugin, clone the repository, and `cd deploy`.
-3. `cp .env.example .env` and fill it in (admin key, R2 bucket, optional Discord and logins).
-4. `docker compose up -d --build`. Caddy fetches the certificate on the first request.
-5. Update later with `git pull && docker compose up -d --build`.
+2. Install Docker with the compose plugin and make a folder for the app, for example `~/anime-grid`.
+3. Copy `deploy/.env.example` there as `.env` and fill it in (admin key, R2 bucket, optional Discord and logins).
+4. Set up the automatic deployment below and push to `dev`, or run it once from the Actions tab. It copies
+   `compose.yaml` and `Caddyfile` into the folder and starts everything. Caddy fetches the certificate on the first
+   request.
+
+`compose.yaml` runs the published image `ghcr.io/amiron49/aris-moe-anime-grid:latest` (`APP_IMAGE` in `.env` picks
+another tag, for example `sha-1a2b3c4` to roll back). To build on the server instead, clone the repository and run
+`docker compose up -d --build` in `deploy/`.
 
 The app has no published port; only Caddy reaches it, over a private network with the fixed subnet
 `172.30.0.0/24`. The app trusts `X-Forwarded-For` from that subnet only, so rate limits see each visitor's
 address. Caddy writes no access log (the Caddyfile has no `log` directive), as the privacy page says.
 
 The `compose.yaml` in the repository root is for trying the image locally on port 8080.
+
+## Automatic deployment (GitHub Actions)
+
+`.github/workflows/deploy.yml` runs on every push to `dev` (and by hand from the Actions tab):
+
+1. **test**: the .NET and frontend tests. Nothing ships if they fail.
+2. **image**: builds the Docker image and pushes it to GitHub's container registry as
+   `ghcr.io/amiron49/aris-moe-anime-grid`, tagged `latest` and `sha-<commit>`.
+3. **deploy**: copies `deploy/compose.yaml` and `deploy/Caddyfile` to the server over SSH, then runs
+   `docker compose pull` and `docker compose up -d` there. Only one deployment runs at a time.
+
+### One-time server setup
+
+1. Make a deploy user that may run Docker: `sudo adduser --disabled-password deploy` and
+   `sudo usermod -aG docker deploy`. (Docker group membership is root-equivalent; keep the key for this user only.)
+2. As that user, create the folder and `.env` from the steps above (`~/anime-grid/.env`).
+3. Make a key pair just for GitHub, on your own machine: `ssh-keygen -t ed25519 -N "" -f anime-grid-deploy`.
+   Append `anime-grid-deploy.pub` to `~deploy/.ssh/authorized_keys` on the server.
+4. Get the server's host key for the workflow to check: `ssh-keyscan -t ed25519 <server>` (compare its fingerprint
+   with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server).
+5. If the package on GitHub is private (new packages are), log the server in to the registry once, as the deploy user:
+   make a classic personal access token with only `read:packages`, then
+   `echo <token> | docker login ghcr.io -u amiron49 --password-stdin`. Docker keeps it in `~/.docker/config.json`.
+   Alternatively make the package public under the repository's Packages, Package settings, and skip this.
+
+### Repository secrets
+
+Settings, Secrets and variables, Actions:
+
+| Secret | Value |
+| --- | --- |
+| `DEPLOY_HOST` | The server's address or name |
+| `DEPLOY_USER` | `deploy` |
+| `DEPLOY_SSH_KEY` | The private key `anime-grid-deploy` (the whole file) |
+| `DEPLOY_KNOWN_HOSTS` | The `ssh-keyscan` line from step 4 |
+
+The optional variable (not secret) `DEPLOY_PATH` is the folder on the server, `anime-grid` (in the user's home) by
+default. Pushing the image needs no secret; the workflow uses its own `GITHUB_TOKEN`.
+
+The `.env` stays on the server and never passes through GitHub. Changing it needs `docker compose up -d` there, or the
+next deployment.
 
 ## What the privacy page promises
 
