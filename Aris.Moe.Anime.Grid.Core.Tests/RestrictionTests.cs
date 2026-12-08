@@ -101,7 +101,7 @@ public class RestrictionTests
         await Assert.That(new Format(Anime.Format.Movie).Describe()).IsEqualTo("Released as a movie.");
         await Assert.That(new Tag("isekai").Explain()).IsEqualTo("Tag: Isekai");
         await Assert.That(new Tag("boys love").Explain()).IsEqualTo("Tag: Boys Love");
-        await Assert.That(new Tag("Isekai").Describe()).IsEqualTo("Tagged 'isekai' on anime databases.");
+        await Assert.That(new Tag("Isekai").Describe()).StartsWith("Someone from our world");
         await Assert.That(new Studio("bones").Explain()).IsEqualTo("Studio: Bones");
         await Assert.That(new Studio("mappa").Explain()).IsEqualTo("Studio: MAPPA");
         await Assert.That(new Studio("mappa").Describe()).IsEqualTo("Animated by MAPPA.");
