@@ -40,7 +40,10 @@ public enum RestrictionFamily
     Time,
     Format,
     Studio,
-    Tag
+    Tag,
+    Season,
+    Length,
+    Producer
 }
 
 public static class RestrictionFamilyExtensions
@@ -50,7 +53,7 @@ public static class RestrictionFamilyExtensions
     /// </summary>
     public static bool IsLimitedToOnePerGrid(this RestrictionFamily family) => family is
         RestrictionFamily.Rating or RestrictionFamily.Popularity or RestrictionFamily.Source or
-        RestrictionFamily.Time or RestrictionFamily.Format;
+        RestrictionFamily.Time or RestrictionFamily.Format or RestrictionFamily.Season or RestrictionFamily.Length;
 }
 
 public interface IAnimeRestrictionDefinition

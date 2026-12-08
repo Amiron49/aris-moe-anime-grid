@@ -22,7 +22,7 @@ public class RestrictionOptions
     public Dictionary<string, double> TypeWeights { get; set; } = new()
     {
         ["Format"] = 3, ["BasedOn"] = 3, ["Tag"] = 3, ["ReleaseDecade"] = 3, ["Top"] = 3,
-        ["Popular"] = 2, ["Studio"] = 1, ["Score"] = 1
+        ["Popular"] = 2, ["Studio"] = 1, ["Score"] = 1, ["Season"] = 1, ["EpisodeCount"] = 1, ["Producer"] = 0.5
     };
 
     /// <summary>

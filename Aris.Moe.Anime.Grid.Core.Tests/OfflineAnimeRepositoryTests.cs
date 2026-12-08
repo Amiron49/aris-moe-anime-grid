@@ -1,3 +1,4 @@
+using Aris.Moe.Anime.Grid.Core.Anime;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 using Microsoft.Extensions.Options;
 
@@ -97,7 +98,7 @@ public class OfflineAnimeRepositoryTests
     public async Task GetAll_SkipsEntriesWithoutMalOrAniListId()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".jsonl");
-        const string entry = """{"sources":[SOURCES],"title":"T","type":"TV","episodes":1,"status":"FINISHED","animeSeason":{"season":"FALL","year":2020},"picture":"","thumbnail":"","synonyms":[],"studios":[],"producers":[],"relatedAnime":[],"tags":[]}""";
+        const string entry = """{"sources":[SOURCES],"title":"T","type":"TV","episodes":12,"status":"FINISHED","animeSeason":{"season":"FALL","year":2020},"picture":"","thumbnail":"","synonyms":[],"studios":[],"producers":["aniplex"],"relatedAnime":[],"tags":[]}""";
         await File.WriteAllLinesAsync(path, [
             "{}",
             entry.Replace("SOURCES", "\"https://myanimelist.net/anime/7\""),
@@ -110,6 +111,9 @@ public class OfflineAnimeRepositoryTests
             var animes = await CreateRepository(path).GetAll();
 
             await Assert.That(animes.Select(a => a.Id)).IsEquivalentTo([7, OfflineAnimeRepository.AniListIdOffset + 7]);
+            await Assert.That(animes[0].Season).IsEqualTo(AiringSeason.Fall);
+            await Assert.That(animes[0].Episodes).IsEqualTo(12);
+            await Assert.That(animes[0].Producers).IsEquivalentTo(["aniplex"]);
         }
         finally
         {

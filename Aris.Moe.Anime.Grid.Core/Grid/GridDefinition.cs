@@ -235,6 +235,19 @@ public class GridDefinition
                 yield return new Studio(studio);
         }
 
+        var wellKnownProducerCounts = CountValues(wellKnown, a => a.Producers);
+        foreach (var producer in anime.SelectMany(a => a.Producers).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (IsRecognizable(wellKnownProducerCounts.GetValueOrDefault(producer)))
+                yield return new Producer(producer);
+        }
+
+        foreach (var season in anime.Select(a => a.Season).Where(s => s != AiringSeason.Unknown).Distinct())
+            yield return new Season(season);
+
+        foreach (var range in anime.Select(a => EpisodeCount.RangeOf(a.Episodes)).OfType<EpisodeRange>().Distinct())
+            yield return new EpisodeCount(range);
+
         foreach (var format in anime.Select(a => a.Format).Where(f => f != AnimeFormat.Unknown).Distinct())
             yield return new FormatRestriction(format);
 

@@ -209,6 +209,16 @@ public class OfflineAnimeRepository : IAnimeRepository
             SourceCount = offline.Sources.Length,
             Tags = offline.Tags,
             Studios = offline.Studios,
+            Producers = offline.Producers,
+            Season = offline.AnimeSeason.Season switch
+            {
+                Season.WINTER => AiringSeason.Winter,
+                Season.SPRING => AiringSeason.Spring,
+                Season.SUMMER => AiringSeason.Summer,
+                Season.FALL => AiringSeason.Fall,
+                _ => AiringSeason.Unknown
+            },
+            Episodes = offline.Episodes,
             Relations = [] // Relations need to be resolved after all animes are loaded
         };
     }

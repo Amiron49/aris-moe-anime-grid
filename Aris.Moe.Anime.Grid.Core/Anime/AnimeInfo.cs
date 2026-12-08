@@ -49,5 +49,17 @@ public class AnimeInfo
     public int? PopularityRank { get; set; }
     public required string[] Tags { get; set; }
     public required string[] Studios { get; set; }
+
+    /// <summary>
+    /// Companies listed as producers (not the animation studio).
+    /// </summary>
+    public string[] Producers { get; set; } = [];
+
+    public AiringSeason Season { get; set; }
+
+    /// <summary>
+    /// Number of episodes, 0 when unknown.
+    /// </summary>
+    public int Episodes { get; set; }
     public required Relation[] Relations { get; set; }
 }

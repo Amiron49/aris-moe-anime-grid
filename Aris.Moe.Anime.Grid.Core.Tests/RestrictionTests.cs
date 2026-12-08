@@ -195,7 +195,10 @@ public class RestrictionTests
             new Tag("isekai"),
             new Studio("mappa"),
             new ReleaseDecade(1990),
-            new Format(Anime.Format.Movie)
+            new Format(Anime.Format.Movie),
+            new Season(AiringSeason.Fall),
+            new EpisodeCount(EpisodeRange.TwoCour),
+            new Producer("aniplex")
         ];
 
         foreach (var restriction in restrictions)
@@ -255,6 +258,57 @@ public class RestrictionTests
         await Assert.That(new BasedOn(SourceMaterial.Manga).RestrictionDefinitionOf().Family).IsEqualTo(RestrictionFamily.Source);
         await Assert.That(new ReleaseDecade(1990).RestrictionDefinitionOf().IsDateRelated).IsTrue();
         await Assert.That(new Tag("x").RestrictionDefinitionOf().IsDateRelated).IsFalse();
+    }
+
+    private static AnimeInfo Make(AiringSeason season = AiringSeason.Unknown, int episodes = 0, params string[] producers) => new()
+    {
+        Id = 5, Title = "", Synonyms = [], Year = 2020, Format = Anime.Format.TV, ImageUrl = "", Tags = [],
+        Studios = ["bones"], Relations = [], Season = season, Episodes = episodes, Producers = producers
+    };
+
+    [Test]
+    public async Task SeasonRestriction_MatchesTheSeasonInAnyYear()
+    {
+        await Assert.That(new Season(AiringSeason.Fall).Matches(Make(AiringSeason.Fall))).IsTrue();
+        await Assert.That(new Season(AiringSeason.Fall).Matches(Make(AiringSeason.Spring))).IsFalse();
+        await Assert.That(new Season(AiringSeason.Fall).Matches(Make())).IsFalse();
+        await Assert.That(new Season(AiringSeason.Fall).Explain()).IsEqualTo("Fall season");
+        await Assert.That(new Season(AiringSeason.Winter).Describe()).Contains("January to March");
+    }
+
+    [Test]
+    [Arguments(0, null)]
+    [Arguments(1, null)]
+    [Arguments(8, null)]
+    [Arguments(9, EpisodeRange.OneCour)]
+    [Arguments(14, EpisodeRange.OneCour)]
+    [Arguments(15, EpisodeRange.TwoCour)]
+    [Arguments(28, EpisodeRange.TwoCour)]
+    [Arguments(29, EpisodeRange.Long)]
+    [Arguments(99, EpisodeRange.Long)]
+    [Arguments(100, EpisodeRange.VeryLong)]
+    [Arguments(1100, EpisodeRange.VeryLong)]
+    public async Task EpisodeCount_Buckets(int episodes, EpisodeRange? expected)
+    {
+        await Assert.That(EpisodeCount.RangeOf(episodes)).IsEqualTo(expected);
+        foreach (var range in Enum.GetValues<EpisodeRange>())
+            await Assert.That(new EpisodeCount(range).Matches(Make(episodes: episodes))).IsEqualTo(range == expected);
+    }
+
+    [Test]
+    public async Task ProducerRestriction_MatchesProducersNotStudios()
+    {
+        await Assert.That(new Producer("Aniplex").Matches(Make(producers: ["aniplex", "dentsu"]))).IsTrue();
+        await Assert.That(new Producer("bones").Matches(Make(producers: ["aniplex"]))).IsFalse();
+        await Assert.That(new Producer("aniplex").Explain()).IsEqualTo("Producer: Aniplex");
+    }
+
+    [Test]
+    public async Task NewFamilies_AreLimitedWhereTheyWouldRepeat()
+    {
+        await Assert.That(new Season(AiringSeason.Fall).RestrictionDefinitionOf().Family.IsLimitedToOnePerGrid()).IsTrue();
+        await Assert.That(new EpisodeCount(EpisodeRange.Long).RestrictionDefinitionOf().Family.IsLimitedToOnePerGrid()).IsTrue();
+        await Assert.That(new Producer("x").RestrictionDefinitionOf().Family.IsLimitedToOnePerGrid()).IsFalse();
     }
 }
 
