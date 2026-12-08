@@ -1,0 +1,9 @@
+# No `log` directive on purpose: Caddy then writes no access log, which is what the privacy page promises.
+# Add one only together with a change to the privacy page.
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Caddy sets X-Forwarded-For and X-Forwarded-Proto, and streams server-sent events (the admin dashboard) unbuffered.
+	reverse_proxy app:8080
+}

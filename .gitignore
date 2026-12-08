@@ -16,3 +16,7 @@ riderModule.iml
 **/data/*.db
 **/data/*.db-*
 **/data/.*.db-litestream/
+
+# Server secrets for docker compose
+.env
+!.env.example

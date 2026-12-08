@@ -59,6 +59,23 @@ Stop the container, delete `anime-grid.db`, `anime-grid.db-wal`, `anime-grid.db-
 
 The replica keeps 24 hours of history (`snapshot.retention` in the entrypoint), so a deleted player is gone from it within a day; the privacy page promises that, so change both together.
 
+## Production with Caddy
+
+`deploy/` has everything for the server: `compose.yaml` runs the app behind [Caddy](https://caddyserver.com), which
+gets and renews the Let's Encrypt certificate by itself, and `Caddyfile` sends `anime-grid.aris.moe` to the app.
+
+1. Point the domain's A (and AAAA) record at the server, and open ports 80 and 443.
+2. Install Docker with the compose plugin, clone the repository, and `cd deploy`.
+3. `cp .env.example .env` and fill it in (admin key, R2 bucket, optional Discord and logins).
+4. `docker compose up -d --build`. Caddy fetches the certificate on the first request.
+5. Update later with `git pull && docker compose up -d --build`.
+
+The app has no published port; only Caddy reaches it, over a private network with the fixed subnet
+`172.30.0.0/24`. The app trusts `X-Forwarded-For` from that subnet only, so rate limits see each visitor's
+address. Caddy writes no access log (the Caddyfile has no `log` directive), as the privacy page says.
+
+The `compose.yaml` in the repository root is for trying the image locally on port 8080.
+
 ## What the privacy page promises
 
 The privacy page names netcup as the host and Cloudflare R2 (EU jurisdiction) for the replica, and says there are

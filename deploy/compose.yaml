@@ -1,0 +1,72 @@
+# Production: Anime Grid behind Caddy, which gets the HTTPS certificate from Let's Encrypt by itself.
+# On the server, in this folder:  cp .env.example .env  (fill it in), then  docker compose up -d --build
+# See docs/deploy.md.
+name: anime-grid
+
+services:
+  app:
+    image: anime-grid
+    build:
+      context: ..
+      dockerfile: Aris.Moe.Anime.Grid/Dockerfile
+    # No ports: only Caddy talks to the app, over the private network below.
+    environment:
+      DATABASE_PATH: /app/data/anime-grid.db
+      OfflineAnime__FilePath: /app/data/anime-offline-database.jsonl
+      Rendering__CoverCacheDirectory: /app/data/covers
+      # Trust X-Forwarded-For only from Caddy's network, so rate limits see each visitor's real IP.
+      ReverseProxy__KnownNetworks__0: 172.30.0.0/24
+      # Continuous replica of the database (Cloudflare R2, EU jurisdiction). Empty URL: no replica.
+      LITESTREAM_REPLICA_URL: "${LITESTREAM_REPLICA_URL:-}"
+      LITESTREAM_ENDPOINT: "${LITESTREAM_ENDPOINT:-}"
+      LITESTREAM_REGION: "${LITESTREAM_REGION:-auto}"
+      LITESTREAM_ACCESS_KEY_ID: "${LITESTREAM_ACCESS_KEY_ID:-}"
+      LITESTREAM_SECRET_ACCESS_KEY: "${LITESTREAM_SECRET_ACCESS_KEY:-}"
+      Admin__ApiKey: "${ADMIN_API_KEY:-}"
+      Discord__Enabled: "${DISCORD_ENABLED:-false}"
+      Discord__ApplicationId: "${DISCORD_APPLICATION_ID:-}"
+      Discord__PublicKey: "${DISCORD_PUBLIC_KEY:-}"
+      Discord__BotToken: "${DISCORD_BOT_TOKEN:-}"
+      Accounts__AniList__ClientId: "${ANILIST_CLIENT_ID:-}"
+      Accounts__AniList__ClientSecret: "${ANILIST_CLIENT_SECRET:-}"
+      Accounts__MyAnimeList__ClientId: "${MAL_CLIENT_ID:-}"
+      Accounts__MyAnimeList__ClientSecret: "${MAL_CLIENT_SECRET:-}"
+    volumes:
+      # Named volume, not a host folder: WAL mode needs a real Linux filesystem.
+      - anime-data:/app/data
+    networks:
+      - web
+    # Litestream does a last sync on shutdown.
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS:-anime-grid.aris.moe}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and ACME account; keep them, or Let's Encrypt's rate limits bite after a few rebuilds.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - web
+    restart: unless-stopped
+
+networks:
+  web:
+    # A fixed subnet, so the app can trust exactly this range for X-Forwarded-For (see ReverseProxy above).
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  anime-data:
+  caddy-data:
+  caddy-config:

@@ -26,3 +26,4 @@ README.md
 # Local runtime data (database, cached files): never part of an image.
 **/data/
 
+**/.env
