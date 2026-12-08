@@ -1,6 +1,8 @@
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
-# The anime-offline-database and the short-lived AniList cache live here. Mount a volume to keep them across restarts.
+# The Discord result images are drawn with Skia, which finds fonts through fontconfig. Noto CJK covers Japanese titles.
+RUN apt-get update     && apt-get install -y --no-install-recommends libfontconfig1 fonts-noto-core fonts-noto-cjk     && rm -rf /var/lib/apt/lists/*
+# The anime-offline-database, the short-lived AniList cache and cached cover images live here. Mount a volume to keep them across restarts.
 RUN mkdir -p /app/data && chown $APP_UID /app/data
 VOLUME /app/data
 USER $APP_UID
@@ -26,6 +28,7 @@ COPY ["Aris.Moe.Anime.Grid.DataAccess.AniList/Aris.Moe.Anime.Grid.DataAccess.Ani
 COPY ["Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb/Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb.csproj", "Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb/"]
 COPY ["Aris.Moe.Anime.Grid.DataAccess.Postgresql/Aris.Moe.Anime.Grid.DataAccess.Postgresql.csproj", "Aris.Moe.Anime.Grid.DataAccess.Postgresql/"]
 COPY ["Aris.Moe.Anime.Grid.DataAccess.Sqlite/Aris.Moe.Anime.Grid.DataAccess.Sqlite.csproj", "Aris.Moe.Anime.Grid.DataAccess.Sqlite/"]
+COPY ["Aris.Moe.Anime.Grid.Rendering/Aris.Moe.Anime.Grid.Rendering.csproj", "Aris.Moe.Anime.Grid.Rendering/"]
 RUN dotnet restore "Aris.Moe.Anime.Grid/Aris.Moe.Anime.Grid.csproj"
 COPY . .
 WORKDIR "/src/Aris.Moe.Anime.Grid"

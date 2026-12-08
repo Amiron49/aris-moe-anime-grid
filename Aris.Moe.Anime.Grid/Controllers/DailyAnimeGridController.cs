@@ -2,6 +2,7 @@
 using Aris.Moe.Anime.Grid.Core.Errors;
 using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Core.Scoring;
+using Aris.Moe.Anime.Grid.Discord;
 using Aris.Moe.Anime.Grid.Dtos;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -20,6 +21,8 @@ public class DailyAnimeGridController(
     IAnimeRepository animeRepository,
     IAnimeSearch search,
     IAnimeRarity rarity,
+    PlayerIdentity player,
+    GridFinishedNotifier finished,
     TimeProvider timeProvider) : ControllerBase
 {
     /// <summary>
@@ -60,12 +63,15 @@ public class DailyAnimeGridController(
         var check = grid.Check(request.Index, anime);
         var cellScore = check.Correct ? await rarity.CellScore(anime, ct) : 0;
         var now = timeProvider.GetUtcNow();
+        var wasFinished = grid.IsFinished;
         var outcome = grid.Guess(request.Index, anime, cellScore, now);
 
         if (outcome.Counted)
         {
             await gridRepository.Update(grid);
             await gridRepository.AddGuess(grid.Id, outcome, now);
+            if (!wasFinished && grid.IsFinished && player.CurrentPlayerId is { } playerId)
+                await finished.Finished(playerId, target);
         }
 
         return Ok(new SetCellResponse(
@@ -89,7 +95,11 @@ public class DailyAnimeGridController(
 
         var grid = await playerGrids.LoadOrCreate(definition);
         if (grid.GiveUp(timeProvider.GetUtcNow()).IsSuccess)
+        {
             await gridRepository.Update(grid);
+            if (player.CurrentPlayerId is { } playerId)
+                await finished.Finished(playerId, target);
+        }
 
         return Ok(playerGrids.ToDto(target, grid));
     }

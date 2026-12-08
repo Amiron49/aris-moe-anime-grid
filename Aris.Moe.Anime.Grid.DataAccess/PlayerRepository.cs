@@ -84,7 +84,7 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
                 select new { Grid = grid, Date = challenge == null ? (DateOnly?)null : challenge.Date })
             .ToListAsync();
 
-        if (player == null && grids.Count == 0)
+        if (player == null && grids.Count == 0 && !await db.DiscordLinks.AnyAsync(l => l.PlayerId == id))
             return null;
 
         var exportGrids = new List<PlayerExportGrid>();
@@ -109,7 +109,14 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
             ? ToPlayer(player)
             : new Player(id, grids.Min(r => r.Grid.CreatedAt), grids.Max(r => r.Grid.CreatedAt), false, null);
 
-        return new PlayerExport(exportPlayer, exportGrids.ToArray());
+        var link = await db.DiscordLinks.AsNoTracking().FirstOrDefaultAsync(l => l.PlayerId == id);
+        var discord = link == null
+            ? null
+            : new PlayerExportDiscord(link.DiscordUserId.ToString(), link.Username, link.LinkedAt,
+                (await db.DiscordAutoposts.AsNoTracking().Where(a => a.PlayerId == id).Select(a => a.GuildId).ToListAsync())
+                .Select(g => g.ToString()).ToArray());
+
+        return new PlayerExport(exportPlayer, exportGrids.ToArray(), discord);
     }
 
     public async Task<bool> Delete(Guid id)
@@ -117,9 +124,10 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
         await using var transaction = await db.Database.BeginTransactionAsync();
         var grids = await DeleteGrids(db.AnimeGrids.Where(g => g.Owner.OwnerId == id));
         var accounts = await DeleteAccount(id);
+        var discord = await DeleteDiscord([id]);
         var players = await db.Players.Where(p => p.Id == id).ExecuteDeleteAsync();
         await transaction.CommitAsync();
-        return grids + accounts + players > 0;
+        return grids + accounts + discord + players > 0;
     }
 
     public async Task<MergeResult> Merge(Guid from, Guid into)
@@ -168,6 +176,17 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
             await db.SaveChangesAsync();
         }
 
+        // A Discord link moves to the account unless the account already has one.
+        if (!await db.DiscordLinks.AnyAsync(l => l.PlayerId == into))
+        {
+            await db.DiscordLinks.Where(l => l.PlayerId == from)
+                .ExecuteUpdateAsync(l => l.SetProperty(x => x.PlayerId, into));
+            var targetGuilds = await db.DiscordAutoposts.Where(a => a.PlayerId == into).Select(a => a.GuildId).ToListAsync();
+            await db.DiscordAutoposts.Where(a => a.PlayerId == from && !targetGuilds.Contains(a.GuildId))
+                .ExecuteUpdateAsync(a => a.SetProperty(x => x.PlayerId, into));
+        }
+
+        await DeleteDiscord([from]);
         await DeleteAccount(from);
         await db.Players.Where(p => p.Id == from).ExecuteDeleteAsync();
         await transaction.CommitAsync();
@@ -201,11 +220,21 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             await DeleteGrids(db.AnimeGrids.Where(g => batch.Contains(g.Owner.OwnerId)), ct);
+            await DeleteDiscord(batch, ct);
             await db.Players.Where(p => batch.Contains(p.Id)).ExecuteDeleteAsync(ct);
             await transaction.CommitAsync(ct);
         }
 
         return inactive.Count;
+    }
+
+    /// <summary>
+    /// Deletes Discord links and autopost settings of these players.
+    /// </summary>
+    private async Task<int> DeleteDiscord(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        await db.DiscordAutoposts.Where(a => ids.Contains(a.PlayerId)).ExecuteDeleteAsync(ct);
+        return await db.DiscordLinks.Where(l => ids.Contains(l.PlayerId)).ExecuteDeleteAsync(ct);
     }
 
     /// <summary>

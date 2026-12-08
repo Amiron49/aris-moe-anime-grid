@@ -84,6 +84,7 @@ public class PlayerGridService(
             definition.Rows.Select(ToRestrictionDto).ToArray(),
             cells,
             grid.GuessCount,
+            Math.Max(0, grid.GuessCount - grid.Entries.Count(e => e != null)),
             grid.IsFinished,
             grid.GaveUp,
             score.Total,

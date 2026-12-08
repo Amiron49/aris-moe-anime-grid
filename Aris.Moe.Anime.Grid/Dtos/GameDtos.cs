@@ -20,6 +20,8 @@ public record CellDto(int Index, AnimeDto? Anime, int? Score, RarityTier? Tier, 
 /// <summary>
 /// The player's state of a day's grid.
 /// </summary>
+/// <param name="GuessCount">Every counted guess, right or wrong.</param>
+/// <param name="MistakeCount">Wrong guesses: <paramref name="GuessCount"/> minus the filled cells.</param>
 public record GridStateDto(
     DateOnly Date,
     int Size,
@@ -27,6 +29,7 @@ public record GridStateDto(
     RestrictionDto[] Rows,
     CellDto[] Cells,
     int GuessCount,
+    int MistakeCount,
     bool IsFinished,
     bool GaveUp,
     int TotalScore,

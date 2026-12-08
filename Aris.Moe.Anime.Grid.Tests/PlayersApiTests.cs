@@ -132,7 +132,14 @@ public class PlayersApiTests
         await using var app = new TestApp();
         var client = app.CreateClient();
 
+        // The anime data loads in the background; under a busy test run that can take a moment.
         var response = await client.GetAsync("/health");
+        for (var i = 0; i < 50 && response.StatusCode == HttpStatusCode.ServiceUnavailable; i++)
+        {
+            await Task.Delay(100);
+            response = await client.GetAsync("/health");
+        }
+
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

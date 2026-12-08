@@ -27,7 +27,12 @@ public record PlayerGridSummary(
 /// <summary>
 /// Everything stored about a player, for the data export.
 /// </summary>
-public record PlayerExport(Player Player, PlayerExportGrid[] Grids);
+public record PlayerExport(Player Player, PlayerExportGrid[] Grids, PlayerExportDiscord? Discord = null);
+
+/// <summary>
+/// The Discord account linked to the player, and the servers they asked to have their results posted in.
+/// </summary>
+public record PlayerExportDiscord(string UserId, string Username, DateTimeOffset LinkedAt, string[] AutopostServerIds);
 
 public record PlayerExportGrid(
     Guid GridId,

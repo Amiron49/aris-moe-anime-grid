@@ -189,6 +189,124 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Postgresql.Migrations
                     b.ToTable("DailyChallenges");
                 });
 
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbDiscordAutopost", b =>
+                {
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("GuildId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("PlayerId", "GuildId");
+
+                    b.HasIndex("GuildId");
+
+                    b.ToTable("DiscordAutoposts");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbDiscordGuild", b =>
+                {
+                    b.Property<long>("GuildId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("AnnounceEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AnnounceLabels")
+                        .HasColumnType("boolean");
+
+                    b.Property<long?>("AnnounceRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ChannelId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("ResultsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("GuildId");
+
+                    b.ToTable("DiscordGuilds");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbDiscordLink", b =>
+                {
+                    b.Property<long>("DiscordUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("LinkedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("DiscordUserId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.ToTable("DiscordLinks");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbDiscordOutbox", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("ChannelId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DedupKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<long>("GuildId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DedupKey")
+                        .IsUnique();
+
+                    b.HasIndex("SentAt");
+
+                    b.ToTable("DiscordOutbox");
+                });
+
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbGridDefinition", b =>
                 {
                     b.Property<Guid>("Id")

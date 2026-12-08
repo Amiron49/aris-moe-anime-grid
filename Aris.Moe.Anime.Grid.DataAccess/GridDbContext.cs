@@ -24,6 +24,18 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>
     public DbSet<DbAnimeGridOwner> AnimeGridOwners { get; set; } = null!;
     public DbSet<DbGuess> Guesses { get; set; } = null!;
     public DbSet<DbPlayer> Players { get; set; } = null!;
+    public DbSet<DbDiscordGuild> DiscordGuilds { get; set; } = null!;
+    public DbSet<DbDiscordLink> DiscordLinks { get; set; } = null!;
+    public DbSet<DbDiscordAutopost> DiscordAutoposts { get; set; } = null!;
+    public DbSet<DbDiscordOutbox> DiscordOutbox { get; set; } = null!;
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        // Discord IDs (snowflakes) fit in a signed 64-bit integer, which every database supports.
+        configurationBuilder.Properties<ulong>().HaveConversion<long>();
+        configurationBuilder.Properties<ulong?>().HaveConversion<long?>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,6 +77,13 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>
 
         modelBuilder.Entity<DbPlayer>()
             .HasIndex(p => p.DisplayName);
+
+        modelBuilder.Entity<DbDiscordLink>().HasIndex(l => l.PlayerId);
+        modelBuilder.Entity<DbDiscordAutopost>().HasKey(a => new { a.PlayerId, a.GuildId });
+        modelBuilder.Entity<DbDiscordAutopost>().HasIndex(a => a.GuildId);
+        modelBuilder.Entity<DbDiscordOutbox>().HasIndex(o => o.DedupKey).IsUnique();
+        modelBuilder.Entity<DbDiscordOutbox>().HasIndex(o => o.SentAt);
+        modelBuilder.Entity<DbDiscordOutbox>().Property(o => o.Kind).HasConversion<string>().HasMaxLength(16);
 
         modelBuilder.Entity<DbAccount>().ToTable("Accounts");
         modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("ExternalLogins");

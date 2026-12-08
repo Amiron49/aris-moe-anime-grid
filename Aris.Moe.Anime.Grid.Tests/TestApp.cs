@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Aris.Moe.Anime.Grid.Tests;
 
@@ -14,11 +16,14 @@ public class TestApp : WebApplicationFactory<Program>
     private readonly string _animeFile = Path.Combine(Path.GetTempPath(), $"anime-grid-test-{Guid.NewGuid()}.jsonl");
     private readonly string? _adminKey;
     private readonly IReadOnlyDictionary<string, string> _settings;
+    private readonly Action<IServiceCollection>? _services;
 
-    public TestApp(string? adminKey = AdminKey, IReadOnlyDictionary<string, string>? settings = null)
+    public TestApp(string? adminKey = AdminKey, IReadOnlyDictionary<string, string>? settings = null,
+        Action<IServiceCollection>? services = null)
     {
         _adminKey = adminKey;
         _settings = settings ?? new Dictionary<string, string>();
+        _services = services;
         WriteAnimeFile(_animeFile);
     }
 
@@ -36,8 +41,12 @@ public class TestApp : WebApplicationFactory<Program>
         builder.UseSetting("DailyPuzzle:MaxMatchesPerCell", "600");
         builder.UseSetting("DailyPuzzle:ScheduleDaysAhead", "2");
         builder.UseSetting("Restrictions:MinWellKnownMatches", "0");
+        builder.UseSetting("DataProtection:KeysDirectory", Path.Combine(Path.GetTempPath(), "anime-grid-test-keys"));
+        builder.UseSetting("Rendering:CoverCacheDirectory", Path.Combine(Path.GetTempPath(), "anime-grid-test-covers"));
         foreach (var (key, value) in _settings)
             builder.UseSetting(key, value);
+        if (_services != null)
+            builder.ConfigureTestServices(_services);
     }
 
     protected override void Dispose(bool disposing)

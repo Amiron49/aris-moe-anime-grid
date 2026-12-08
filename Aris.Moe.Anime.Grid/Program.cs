@@ -11,8 +11,10 @@ using Aris.Moe.Anime.Grid.DataAccess.Models;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 using Aris.Moe.Anime.Grid.DataAccess.Postgresql;
 using Aris.Moe.Anime.Grid.DataAccess.Sqlite;
+using Aris.Moe.Anime.Grid.Discord;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +27,12 @@ builder.Services.AddControllers().AddJsonOptions(o => ConfigureJson(o.JsonSerial
 builder.Services.ConfigureHttpJsonOptions(o => ConfigureJson(o.SerializerOptions));
 builder.Services.AddOpenApi();
 builder.Services.AddHttpContextAccessor();
+
+// Keys for the player cookie (and passkey, OAuth and Discord link tokens). They must survive restarts, or every player
+// loses their cookie and with it their history; in Docker this directory is on the data volume.
+builder.Services.AddDataProtection()
+    .SetApplicationName("Aris.Moe.Anime.Grid")
+    .PersistKeysToFileSystem(new DirectoryInfo(builder.Configuration.GetValue("DataProtection:KeysDirectory", "data/keys")!));
 builder.Services.AddProblemDetails();
 
 // Players are anonymous and identified by a long-lived cookie that holds their player ID.
@@ -62,6 +70,7 @@ builder.Services.AddOptions<IdentityPasskeyOptions>().BindConfiguration("Account
 builder.Services.TryAddScoped<IPasskeyHandler<DbAccount>, PasskeyHandler<DbAccount>>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<AccountDtoFactory>();
+builder.Services.AddDiscordBot();
 
 builder.Services.AddOptions<AdminOptions>().BindConfiguration(AdminOptions.SectionName);
 builder.Services.AddOptions<DailyPuzzleOptions>().BindConfiguration(DailyPuzzleOptions.SectionName)

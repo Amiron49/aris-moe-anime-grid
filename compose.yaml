@@ -11,6 +11,17 @@
       OfflineAnime__FilePath: /app/data/anime-offline-database.jsonl
       # Set to enable the admin endpoints (X-Admin-Key header). Empty keeps them closed.
       Admin__ApiKey: "${ADMIN_API_KEY:-}"
+      # Discord bot: set DISCORD_ENABLED=true and the three values from the Discord developer portal.
+      Discord__Enabled: "${DISCORD_ENABLED:-false}"
+      Discord__ApplicationId: "${DISCORD_APPLICATION_ID:-}"
+      Discord__PublicKey: "${DISCORD_PUBLIC_KEY:-}"
+      Discord__BotToken: "${DISCORD_BOT_TOKEN:-}"
+      Rendering__CoverCacheDirectory: /app/data/covers
+      # AniList and MyAnimeList logins stay off until both values are set.
+      Accounts__AniList__ClientId: "${ANILIST_CLIENT_ID:-}"
+      Accounts__AniList__ClientSecret: "${ANILIST_CLIENT_SECRET:-}"
+      Accounts__MyAnimeList__ClientId: "${MAL_CLIENT_ID:-}"
+      Accounts__MyAnimeList__ClientSecret: "${MAL_CLIENT_SECRET:-}"
     volumes:
       - anime-data:/app/data
     depends_on:

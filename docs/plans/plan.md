@@ -28,6 +28,7 @@ Missing: daily scheduling, scoring (`Grade()` throws), search by name (`IAnimeSe
 | 6 | Sharing | Date + rarity emoji grid, link previews | [sharing/plan.md](sharing/plan.md) |
 | 7 | Restrictions catalog | Quality filter, no redundant rules, readable labels, AniList popularity | [restrictions/plan.md](restrictions/plan.md) |
 | 8 | Players and progress | Stats, streaks, archive, privacy, admin access, accounts | [players/plan.md](players/plan.md) |
+| 9 | Discord bot | Daily announcement and spoiler-marked result posts in Discord servers | [discord/plan.md](discord/plan.md) |
 
 Every sub plan has the same sections: Goal, Depends on, Current state, Decisions, Design, Tasks, Done when.
 
@@ -54,6 +55,7 @@ Every sub plan has the same sections: Goal, Depends on, Current state, Decisions
 11. Players, tasks 4, 5, 7, 8 (stats, streaks, stats page, archive)
 12. Restrictions, new types
 13. Players, accounts (passkeys, AniList, MAL) and leaderboards
+14. Discord bot (all tasks). Needs Players tasks 1 to 3 and 6 and Sharing from phase 2, so it can move up to right after them if you want it at launch.
 
 ## Dependencies
 

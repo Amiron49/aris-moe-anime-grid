@@ -13,6 +13,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -38,6 +39,7 @@
       <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.Sqlite\Aris.Moe.Anime.Grid.DataAccess.Sqlite.csproj" />
       <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb\Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb.csproj" />
       <ProjectReference Include="..\Aris.Moe.Anime.Grid.DataAccess.AniList\Aris.Moe.Anime.Grid.DataAccess.AniList.csproj" />
+      <ProjectReference Include="..\Aris.Moe.Anime.Grid.Rendering\Aris.Moe.Anime.Grid.Rendering.csproj" />
     </ItemGroup>
 
 </Project>
