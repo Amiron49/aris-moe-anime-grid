@@ -14,11 +14,13 @@ using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// Enums as names and numbers as plain numbers. The OpenAPI document reads the minimal-API options, so both are set.
+builder.Services.AddControllers().AddJsonOptions(o => ConfigureJson(o.JsonSerializerOptions));
+builder.Services.ConfigureHttpJsonOptions(o => ConfigureJson(o.SerializerOptions));
 builder.Services.AddOpenApi();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddProblemDetails();
@@ -79,10 +81,16 @@ else
         options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 }
 
+// The build-time OpenAPI generator runs this file too; it must not start background work or touch a database.
+var isGeneratingOpenApi = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+if (isGeneratingOpenApi)
+    builder.Services.RemoveAll<IHostedService>();
+
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+if (!isGeneratingOpenApi)
 {
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<GridDbContext>();
     if (useSqlite)
         db.Database.EnsureCreated();
@@ -113,5 +121,11 @@ app.MapControllers();
 app.MapFallbackToFile("index.html");
 
 app.Run();
+
+static void ConfigureJson(System.Text.Json.JsonSerializerOptions options)
+{
+    options.Converters.Add(new JsonStringEnumConverter());
+    options.NumberHandling = JsonNumberHandling.Strict;
+}
 
 public partial class Program;

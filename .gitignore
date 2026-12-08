@@ -7,3 +7,5 @@ riderModule.iml
 .junie
 *.DotSettings.user
 /TestResults
+# Built Angular app (pnpm build:host)
+/Aris.Moe.Anime.Grid/wwwroot/

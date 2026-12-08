@@ -6,6 +6,14 @@ VOLUME /app/data
 USER $APP_UID
 EXPOSE 8080
 
+FROM node:24-alpine AS web
+WORKDIR /web
+RUN corepack enable
+COPY ["Aris.Moe.Anime.Grid.Web/package.json", "Aris.Moe.Anime.Grid.Web/pnpm-lock.yaml", "Aris.Moe.Anime.Grid.Web/pnpm-workspace.yaml", "./"]
+RUN pnpm install --frozen-lockfile
+COPY Aris.Moe.Anime.Grid.Web/ ./
+RUN pnpm build
+
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
@@ -21,13 +29,14 @@ COPY ["Aris.Moe.Anime.Grid.DataAccess.Sqlite/Aris.Moe.Anime.Grid.DataAccess.Sqli
 RUN dotnet restore "Aris.Moe.Anime.Grid/Aris.Moe.Anime.Grid.csproj"
 COPY . .
 WORKDIR "/src/Aris.Moe.Anime.Grid"
-RUN dotnet build "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/build --no-restore
+RUN dotnet build "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/build --no-restore /p:OpenApiGenerateDocuments=false
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false --no-restore
+RUN dotnet publish "./Aris.Moe.Anime.Grid.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false --no-restore /p:OpenApiGenerateDocuments=false
 
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+COPY --from=web /web/dist/Aris.Moe.Anime.Grid.Web/browser ./wwwroot
 ENTRYPOINT ["dotnet", "Aris.Moe.Anime.Grid.dll"]

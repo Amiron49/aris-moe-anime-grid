@@ -1,0 +1,97 @@
+@if (grid(); as grid) {
+  <header class="status">
+    <span>{{ isArchive() ? 'Archive · ' : '' }}<strong>{{ grid.date?.toString() }}</strong></span>
+    <span>
+      {{ grid.guessCount }} {{ grid.guessCount === 1 ? 'guess' : 'guesses' }} · {{ filled() }}/{{ size() * size() }} filled
+    </span>
+    <span>Next grid in {{ countdown() }}</span>
+  </header>
+
+  <table class="grid">
+    <thead>
+      <tr>
+        <th class="corner" scope="col"></th>
+        @for (column of grid.columns; track $index) {
+          <th scope="col">
+            <span class="label">{{ column.label }}</span>
+            <button
+              type="button"
+              class="help"
+              (click)="toggleLabel('c' + $index)"
+              [attr.aria-expanded]="openLabel() === 'c' + $index"
+              [attr.aria-label]="'About ' + column.label">
+              ?
+            </button>
+            @if (openLabel() === 'c' + $index) {
+              <span class="description" role="note">{{ column.description }}</span>
+            }
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track $index; let r = $index) {
+        <tr>
+          <th scope="row">
+            <span class="label">{{ row.restriction.label }}</span>
+            <button
+              type="button"
+              class="help"
+              (click)="toggleLabel('r' + r)"
+              [attr.aria-expanded]="openLabel() === 'r' + r"
+              [attr.aria-label]="'About ' + row.restriction.label">
+              ?
+            </button>
+            @if (openLabel() === 'r' + r) {
+              <span class="description" role="note">{{ row.restriction.description }}</span>
+            }
+          </th>
+          @for (cell of row.cells; track cell.index) {
+            <td>
+              <app-cell
+                [cell]="cell"
+                [flash]="flashIndex() === cell.index"
+                [locked]="!!grid.isFinished"
+                [label]="cellLabel(cell.index ?? 0)"
+                (pick)="openPicker($event)" />
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  @if (!grid.isFinished) {
+    <div class="actions">
+      @if (confirmingGiveUp()) {
+        <span>End the round? Empty cells stay empty.</span>
+        <button type="button" (click)="giveUp()" [disabled]="busy()">Yes, give up</button>
+        <button type="button" (click)="confirmingGiveUp.set(false)">Keep playing</button>
+      } @else {
+        <button type="button" (click)="confirmingGiveUp.set(true)">Give up</button>
+      }
+    </div>
+    <p class="hint">Tap a cell and pick an anime that fits both its column and its row. Rarer picks score more.</p>
+  } @else {
+    <app-result [grid]="grid" [reveal]="reveal()" [revealError]="revealError()" />
+  }
+
+  @if (isArchive()) {
+    <p><a routerLink="/">Back to today's grid</a></p>
+  }
+
+  @if (pickerIndex() !== null) {
+    <app-picker
+      [column]="pickerColumn()"
+      [row]="pickerRow()"
+      [date]="date()"
+      [error]="pickerError()"
+      (picked)="guess($event)"
+      (close)="closePicker()" />
+  }
+} @else if (loadError()) {
+  <p role="alert">{{ loadError() }}</p>
+  <button type="button" (click)="load(date())">Try again</button>
+} @else {
+  <p>Loading the grid…</p>
+}

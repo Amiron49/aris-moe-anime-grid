@@ -1,0 +1,23 @@
+:host { display: block; }
+.status {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem; font-size: 0.9rem;
+}
+.grid { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.grid th, .grid td { border: 1px solid #000; padding: 0; vertical-align: middle; }
+.grid th {
+  font-size: 0.75rem; font-weight: 600; padding: 4px; text-align: center; overflow-wrap: anywhere;
+}
+.grid .corner { border: 0; }
+.grid thead th:first-child { width: 22%; }
+.help {
+  display: inline-flex; align-items: center; justify-content: center; margin-left: 2px;
+  width: 1.3rem; height: 1.3rem; padding: 0; border: 1px solid #000; border-radius: 50%;
+  background: #fff; font-size: 0.7rem; cursor: pointer; vertical-align: middle;
+}
+.description { display: block; font-weight: normal; margin-top: 4px; text-align: left; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+.actions button {
+  min-height: 44px; padding: 0 1rem; font: inherit; border: 1px solid #000; background: #fff; cursor: pointer;
+}
+.hint { font-size: 0.85rem; color: #444; }

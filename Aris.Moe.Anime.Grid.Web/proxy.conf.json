@@ -1,0 +1,34 @@
+{
+  "/anime": {
+    "target": "http://localhost:5030",
+    "secure": false
+  },
+  "/DailyAnimeGrid": {
+    "target": "http://localhost:5030",
+    "secure": false
+  },
+  "/GridDefinition": {
+    "target": "http://localhost:5030",
+    "secure": false
+  },
+  "/admin": {
+    "target": "http://localhost:5030",
+    "secure": false
+  },
+  "/players": {
+    "target": "http://localhost:5030",
+    "secure": false
+  },
+  "/archive": {
+    "target": "http://localhost:5030",
+    "secure": false
+  },
+  "/health": {
+    "target": "http://localhost:5030",
+    "secure": false
+  },
+  "/openapi": {
+    "target": "http://localhost:5030",
+    "secure": false
+  }
+}
