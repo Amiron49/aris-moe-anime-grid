@@ -48,7 +48,7 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
     .filled { position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
     .filled img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .title, .tier {
-      position: relative; background: rgba(255, 255, 255, 0.92); padding: 1px 3px;
+      position: relative; background: color-mix(in srgb, var(--bg) 92%, transparent); color: var(--fg); padding: 1px 3px;
       font-size: 0.7rem; line-height: 1.15; overflow: hidden;
     }
     .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
