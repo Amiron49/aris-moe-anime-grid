@@ -39,6 +39,22 @@ describe('SignInPage', () => {
     expect(providers.every((a) => a.querySelector('svg path'))).toBe(true);
   });
 
+  it('sends the logins back to a return URL on this site, and ignores others', async () => {
+    const fixture = setup(SignInPage);
+    fixture.componentRef.setInput('returnUrl', '/link/discord?token=a%2Fb');
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('a.provider')?.getAttribute('href')).toBe(
+      '/auth/external/AniList?returnUrl=%2Flink%2Fdiscord%3Ftoken%3Da%252Fb',
+    );
+
+    for (const evil of ['https://evil.example/', '//evil.example/', '/\\evil.example/', '/\t/evil.example/']) {
+      fixture.componentRef.setInput('returnUrl', evil);
+      await fixture.whenStable();
+      expect(el.querySelector('a.provider')?.getAttribute('href')).toBe('/auth/external/AniList');
+    }
+  });
+
   it('links to registration', async () => {
     const fixture = setup(SignInPage);
     await fixture.whenStable();

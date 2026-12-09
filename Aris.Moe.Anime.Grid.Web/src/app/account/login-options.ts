@@ -63,9 +63,11 @@ export class LoginOptions {
   readonly providers = input<string[]>([]);
   /** "Sign in with" or "Sign up with". */
   readonly verb = input('Continue with');
+  /** Where to come back to after the login, instead of the account page. */
+  readonly returnUrl = input<string | null>(null);
 
   url(provider: string): string {
-    return externalLoginUrl(provider);
+    return externalLoginUrl(provider, this.returnUrl());
   }
 
   label(provider: string): string {

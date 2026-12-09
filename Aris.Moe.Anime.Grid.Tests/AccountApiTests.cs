@@ -339,4 +339,19 @@ public class AccountApiTests
         await Assert.That((await fresh.GetFromJsonAsync<AccountDto>("/players/me/account", Json))!.DisplayName)
             .IsEqualTo(accountA!.DisplayName);
     }
+
+    [Test]
+    [Arguments("/link/discord?token=abc", true)]
+    [Arguments("/", true)]
+    [Arguments(null, false)]
+    [Arguments("", false)]
+    [Arguments("https://evil.example/", false)]
+    [Arguments("//evil.example/", false)]
+    [Arguments("/\\evil.example/", false)]
+    [Arguments("/\t/evil.example/", false)]
+    [Arguments("/\n/evil.example/", false)]
+    public async Task ExternalLogin_ReturnsOnlyToPathsOnThisSite(string? returnUrl, bool allowed)
+    {
+        await Assert.That(Controllers.AuthController.IsLocalPath(returnUrl)).IsEqualTo(allowed);
+    }
 }

@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AccountStore } from '../core/account.store';
-import { errorMessage } from '../core/api.service';
+import { errorMessage, safeReturnUrl } from '../core/api.service';
 import { passkeysSupported, signInWithPasskey } from '../core/passkeys';
 import { LoginOptions } from './login-options';
 
@@ -17,7 +17,14 @@ import { LoginOptions } from './login-options';
     }
 
     @if (account()?.signedIn) {
-      <p>You're signed in as <strong>{{ account()!.displayName }}</strong>. <a routerLink="/account">Go to your account</a></p>
+      <p>
+        You're signed in as <strong>{{ account()!.displayName }}</strong>.
+        @if (back(); as url) {
+          <a [href]="url">Continue</a>
+        } @else {
+          <a routerLink="/account">Go to your account</a>
+        }
+      </p>
     } @else {
       <div class="box">
         @if (supported) {
@@ -28,7 +35,7 @@ import { LoginOptions } from './login-options';
 
         @if (providers().length > 0) {
           <p class="or"><span>or</span></p>
-          <app-login-options [providers]="providers()" verb="Sign in with" />
+          <app-login-options [providers]="providers()" verb="Sign in with" [returnUrl]="back()" />
         }
       </div>
 
@@ -54,6 +61,10 @@ export class SignInPage implements OnInit {
   private readonly store = inject(AccountStore);
   private readonly router = inject(Router);
 
+  /** Where to go after signing in, e.g. back to a Discord link. Only paths on this site. */
+  readonly returnUrl = input<string>();
+  readonly back = computed(() => safeReturnUrl(this.returnUrl()));
+
   readonly account = computed(() => this.store.account());
   readonly providers = computed(() => this.store.account()?.providers ?? []);
   readonly busy = signal(false);
@@ -70,6 +81,11 @@ export class SignInPage implements OnInit {
     try {
       const result = await signInWithPasskey();
       this.store.set(result.account);
+      const back = this.back();
+      if (back) {
+        await this.router.navigateByUrl(back);
+        return;
+      }
       await this.router.navigate(['/account'], {
         queryParams: { signedIn: 'passkey', merged: result.mergedGrids || null },
       });

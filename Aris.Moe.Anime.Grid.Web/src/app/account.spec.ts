@@ -139,19 +139,31 @@ describe('AccountPage Discord section', () => {
   });
 });
 
+/** Lets the page's loads finish and render. */
+async function settle(fixture: { whenStable(): Promise<unknown> }): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+}
+
 describe('DiscordLinkPage', () => {
-  it('shows who the link is for and links on confirm', async () => {
+  it('links to the signed-in account on confirm', async () => {
+    const account = vi.fn().mockResolvedValue(signedIn);
     const discordLinkPreview = vi.fn().mockResolvedValue({ username: 'aris', alreadyLinked: false });
     const linkDiscord = vi.fn().mockResolvedValue({ enabled: true, username: 'aris', autopostServers: 0 });
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ApiService, useValue: { discordLinkPreview, linkDiscord } }],
+      providers: [provideRouter([]), { provide: ApiService, useValue: { account, discordLinkPreview, linkDiscord } }],
     });
     const fixture = TestBed.createComponent(DiscordLinkPage);
     fixture.componentRef.setInput('token', 'abc');
-    await fixture.whenStable();
+    await settle(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
     expect(discordLinkPreview).toHaveBeenCalledWith('abc');
+    expect(el.textContent).toContain('to your account');
+    expect(el.textContent).toContain('Aris');
+    expect(el.querySelector('.warn')).toBeNull();
     const button = el.querySelector('button')!;
     expect(button.textContent?.trim()).toBe('Link aris');
     button.click();
@@ -161,6 +173,32 @@ describe('DiscordLinkPage', () => {
     expect(el.querySelector('[role=status]')?.textContent).toContain('Linked to aris.');
   });
 
+  it('warns an anonymous browser and offers to sign in first, coming back to the link', async () => {
+    const account = vi.fn().mockResolvedValue(anonymous);
+    const discordLinkPreview = vi.fn().mockResolvedValue({ username: 'aris', alreadyLinked: false });
+    const linkDiscord = vi.fn().mockResolvedValue({ enabled: true, username: 'aris', autopostServers: 0 });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { account, discordLinkPreview, linkDiscord } }],
+    });
+    const fixture = TestBed.createComponent(DiscordLinkPage);
+    fixture.componentRef.setInput('token', 'a/b+c');
+    await settle(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.warn')?.textContent).toContain("You're not signed in in this browser.");
+    const signIn = el.querySelector<HTMLAnchorElement>('.warn a')!;
+    expect(signIn.textContent?.trim()).toBe('Sign in, then link');
+    const href = new URL(signIn.href, 'http://localhost');
+    expect(href.pathname).toBe('/signin');
+    expect(href.searchParams.get('returnUrl')).toBe('/link/discord?token=a%2Fb%2Bc');
+
+    const anyway = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('to this browser'))!;
+    expect(anyway.textContent?.trim()).toBe('Link aris to this browser');
+    anyway.click();
+    await fixture.whenStable();
+    expect(linkDiscord).toHaveBeenCalledWith('a/b+c');
+  });
+
   it('explains an expired link', async () => {
     const discordLinkPreview = vi.fn().mockRejectedValue({ responseStatusCode: 400, detail: 'Run /animegrid link again.' });
     TestBed.configureTestingModule({
@@ -168,7 +206,7 @@ describe('DiscordLinkPage', () => {
     });
     const fixture = TestBed.createComponent(DiscordLinkPage);
     fixture.componentRef.setInput('token', 'old');
-    await fixture.whenStable();
+    await settle(fixture);
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[role=alert]')?.textContent).toContain("This link has expired or isn't valid.");

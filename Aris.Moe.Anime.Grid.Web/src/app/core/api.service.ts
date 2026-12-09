@@ -253,8 +253,22 @@ function toDateOnly(date?: string): DateOnly | undefined {
   return date ? (DateOnly.parse(date) ?? undefined) : undefined;
 }
 
-/** Where the browser goes to log in with AniList or MyAnimeList. */
-export const externalLoginUrl = (provider: string) => `/auth/external/${encodeURIComponent(provider)}`;
+/**
+ * Where the browser goes to log in with AniList or MyAnimeList. With a return URL (a path on this site) the browser
+ * comes back there instead of to the account page.
+ */
+export function externalLoginUrl(provider: string, returnUrl?: string | null): string {
+  const url = `/auth/external/${encodeURIComponent(provider)}`;
+  const back = safeReturnUrl(returnUrl);
+  return back ? `${url}?returnUrl=${encodeURIComponent(back)}` : url;
+}
+
+/** The return URL if it is a path on this site, otherwise null, so a link can't send someone elsewhere after sign-in. */
+export function safeReturnUrl(url: string | null | undefined): string | null {
+  // Browsers drop tabs and line breaks from URLs, so "/\t/evil.example" would become "//evil.example".
+  if (!url || /[\s\u0000-\u001f\u007f]/.test(url)) return null;
+  return url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\') ? url : null;
+}
 
 /** The message of an error response, or a generic one. */
 export function errorMessage(error: unknown): string {

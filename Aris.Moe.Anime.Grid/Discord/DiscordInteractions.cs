@@ -191,7 +191,9 @@ public class DiscordInteractions(
     {
         var url = $"{options.CurrentValue.SiteUrl.TrimEnd('/')}/link/discord?token={Uri.EscapeDataString(tokens.Create(userId, username))}";
         var minutes = (int)options.CurrentValue.LinkTokenLifetime.TotalMinutes;
-        var reply = Reply($"Open this in the browser you play Anime Grid in to link it to your Discord account. The link works for {minutes} minutes.");
+        var reply = Reply($"Open this in the browser you play Anime Grid in to link it to your Discord account. " +
+                          "On a phone, Discord may open it in its own browser, where you aren't signed in: sign in there " +
+                          $"first, or use Discord's \"Open in browser\". The link works for {minutes} minutes.");
         reply["data"]!["components"] = new JsonArray(new JsonObject
         {
             ["type"] = 1,

@@ -48,6 +48,11 @@ public static class ExternalLogins
     public const string ProviderItem = "provider";
 
     /// <summary>
+    /// The authentication property that carries where to go after the login, if not the account page.
+    /// </summary>
+    public const string ReturnUrlItem = "returnUrl";
+
+    /// <summary>
     /// Adds AniList (OAuth2 authorization code) and MyAnimeList (OAuth2 with PKCE) logins, each only when its
     /// <c>Accounts:{Provider}:ClientId</c> and <c>ClientSecret</c> are set. The redirect URLs to register are
     /// <c>/signin-anilist</c> and <c>/signin-myanimelist</c>.
