@@ -1,3 +1,4 @@
+using Aris.Moe.Anime.Grid.Core.Alerts;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -12,7 +13,8 @@ public class AniListPopularityRefreshService(
     AniListPopularityUpdater updater,
     IOptionsMonitor<AniListOptions> options,
     TimeProvider timeProvider,
-    ILogger<AniListPopularityRefreshService> logger) : BackgroundService
+    ILogger<AniListPopularityRefreshService> logger,
+    IAlerts? alerts = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -44,6 +46,8 @@ public class AniListPopularityRefreshService(
         catch (Exception ex)
         {
             logger.LogError(ex, "The AniList popularity refresh service stopped unexpectedly.");
+            alerts?.Raise(AlertKind.PopularityUpdateFailed,
+                $"The AniList popularity refresh stopped ({ex.GetType().Name}); no more refreshes until the app restarts.");
         }
     }
 }

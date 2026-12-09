@@ -26,6 +26,8 @@ services:
       LITESTREAM_ACCESS_KEY_ID: "${LITESTREAM_ACCESS_KEY_ID:-}"
       LITESTREAM_SECRET_ACCESS_KEY: "${LITESTREAM_SECRET_ACCESS_KEY:-}"
       Admin__ApiKey: "${ADMIN_API_KEY:-}"
+      # Discord webhook for operator alerts (failed updates, backup problems, errors, database size). Empty: no alerts.
+      Alerts__DiscordWebhookUrl: "${ALERT_DISCORD_WEBHOOK_URL:-}"
       Discord__Enabled: "${DISCORD_ENABLED:-false}"
       Discord__ApplicationId: "${DISCORD_APPLICATION_ID:-}"
       Discord__PublicKey: "${DISCORD_PUBLIC_KEY:-}"

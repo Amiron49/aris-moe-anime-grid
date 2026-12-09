@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Aris.Moe.Anime.Grid.Alerts;
 using Aris.Moe.Anime.Grid.Auth;
 using Aris.Moe.Anime.Grid.Core;
 using Aris.Moe.Anime.Grid.Core.Daily;
@@ -39,6 +40,17 @@ var databaseFile = inMemoryDatabase ? null : new SqliteConnectionStringBuilder(
 // Keys for the player cookie, stored in the database (see CookieKeys).
 builder.Services.AddCookieKeys(inDatabase: !inMemoryDatabase);
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<NewPlayerRefusedHandler>();
+
+// Discord webhook alerts (Alerts:DiscordWebhookUrl or ALERT_DISCORD_WEBHOOK_URL); without a URL nothing is sent.
+builder.Services.AddGridAlerts(builder.Configuration);
+
+// Hard caps: new players per IP per day, guesses per grid, and the database size.
+builder.Services.AddOptions<LimitsOptions>().BindConfiguration(LimitsOptions.SectionName)
+    .PostConfigure(o => o.DatabaseFile ??= databaseFile is null ? null : Path.GetFullPath(databaseFile));
+builder.Services.AddSingleton<DatabaseSize>();
+builder.Services.AddSingleton<NewPlayerGuard>();
+builder.Services.AddHostedService<DatabaseSizeMonitor>();
 
 // Players are anonymous and identified by a long-lived cookie that holds their player ID.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

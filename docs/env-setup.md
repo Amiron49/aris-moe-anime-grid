@@ -58,6 +58,47 @@ Without these the database lives only on the server's disk. With them, Litestrea
    (Ignore the "token value" and the endpoints shown there; the EU endpoint from step 4 is the one to use.)
 7. After the first deployment, the bucket gets a `db/` folder within a few minutes.
 
+## `ALERT_DISCORD_WEBHOOK_URL` (optional: alerts to a Discord channel)
+
+With this set, the app posts to a Discord channel when something needs you. Without it, nothing is sent.
+
+1. In Discord, pick a channel only you (or your admins) can see, ideally on a private server.
+2. **Edit Channel** (the gear) > **Integrations** > **Webhooks** > **New Webhook**. Name it "Anime Grid alerts".
+3. **Copy Webhook URL** and paste it after `ALERT_DISCORD_WEBHOOK_URL=`. Treat it like a password: anyone with it can
+   post to the channel.
+
+It alerts on:
+
+- a failed anime-offline-database update or AniList popularity refresh (the data in use stays),
+- Litestream problems: failed uploads to R2, sync errors, a full disk, changes that haven't been uploaded for 10
+  minutes, or its metrics no longer answering,
+- every error the app logs, unhandled request exceptions included,
+- the database passing 500 MB (`Limits__DatabaseAlertSizeMb`), and passing 1 GB (`Limits__DatabaseMaxSizeMb`), from
+  which on no new players are created. Existing players keep playing.
+
+Each kind of alert is sent at most once an hour (`Alerts__Cooldown`); the next one says how many were held back.
+Alerts never contain secrets or anything about a player: errors show the log message template and the exception type,
+not the values or the exception's message.
+
+These alerts come from the app, so they can't tell you when the whole server is down. For that, add a free uptime
+check, for example [Healthchecks.io](https://healthchecks.io) or [UptimeRobot](https://uptimerobot.com), on
+`https://anime-grid.aris.moe/health` every 5 minutes, with its own Discord or e-mail notification.
+
+### Abuse limits
+
+These caps keep the database, and with it the R2 bill, bounded. Change them by adding the setting to the `app`
+service's `environment` in `deploy/compose.yaml`.
+
+| Setting | Default | |
+| --- | --- | --- |
+| `Limits__NewPlayersPerIpPerDay` | `50` | New guest players one address (an IPv6 /64) may create per UTC day. Counted in memory, so a restart resets it. `0`: off. |
+| `Limits__MaxGuessesPerGrid` | `200` | Guesses one grid takes, right or wrong. `0`: off. |
+| `Limits__DatabaseAlertSizeMb` | `500` | Alert from this size (database file plus WAL). |
+| `Limits__DatabaseMaxSizeMb` | `1024` | No new players from this size on. |
+
+Litestream uploads changes every 10 seconds (`LITESTREAM_SYNC_INTERVAL`, default `10s`) instead of every second,
+which cuts R2 write operations about tenfold. At most the last 10 seconds of changes are lost if the server dies.
+
 ## `DISCORD_*` (optional: the Discord bot)
 
 1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application**.

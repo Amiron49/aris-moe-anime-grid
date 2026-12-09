@@ -41,6 +41,11 @@ On start, `docker-entrypoint.sh`:
 
 The app sets WAL mode, `busy_timeout = 5000` and `synchronous = NORMAL`, as Litestream recommends.
 
+Changes are uploaded every 10 seconds (`sync-interval`, `LITESTREAM_SYNC_INTERVAL`), not Litestream's default of every
+second, to keep R2 write operations down. Litestream serves Prometheus metrics on `127.0.0.1:9090` inside the
+container only; the app reads them every minute and sends an alert (see `ALERT_DISCORD_WEBHOOK_URL` in
+[env-setup.md](env-setup.md)) on upload or sync errors, a full disk, or changes that weren't uploaded for 10 minutes.
+
 Only one running container may replicate to a given bucket path. Don't point a staging copy at the production path.
 
 ### Restore somewhere else

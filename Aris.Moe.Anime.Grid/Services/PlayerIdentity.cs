@@ -18,7 +18,8 @@ public class PlayerIdentity(
     IPlayerRepository players,
     IMemoryCache cache,
     TimeProvider timeProvider,
-    AdminRoles adminRoles)
+    AdminRoles adminRoles,
+    NewPlayerGuard newPlayers)
 {
     public const string CookieName = "ag_player";
     public const string AccountClaim = "account";
@@ -43,12 +44,15 @@ public class PlayerIdentity(
     }
 
     /// <summary>
-    /// The current player ID, issuing a new anonymous player cookie if the request has none.
+    /// The current player ID, issuing a new anonymous player cookie if the request has none. Throws
+    /// <see cref="NewPlayerRefusedException"/> when <see cref="NewPlayerGuard"/> turns a new player away.
     /// </summary>
     public async Task<(Guid Id, bool IsNew)> GetOrCreatePlayerId()
     {
         if (CurrentPlayerId is { } existing)
             return (existing, false);
+
+        newPlayers.Admit(Context);
 
         var id = Guid.NewGuid();
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())],
