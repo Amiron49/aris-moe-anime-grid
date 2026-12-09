@@ -32,6 +32,10 @@ export interface AccountDto extends AdditionalDataHolder, Parsable {
      * The signedIn property
      */
     signedIn?: boolean | null;
+    /**
+     * The titleLanguage property
+     */
+    titleLanguage?: TitleLanguage | null;
 }
 export interface AdminCellPreviewDto extends AdditionalDataHolder, Parsable {
     /**
@@ -309,9 +313,17 @@ export interface AnimeDto extends AdditionalDataHolder, Parsable {
      */
     coverUrl?: string | null;
     /**
+     * The englishTitle property
+     */
+    englishTitle?: string | null;
+    /**
      * The id property
      */
     id?: number | null;
+    /**
+     * The japaneseTitle property
+     */
+    japaneseTitle?: string | null;
     /**
      * The title property
      */
@@ -326,9 +338,17 @@ export interface AnimeSearchResultDto extends AdditionalDataHolder, Parsable {
      */
     coverUrl?: string | null;
     /**
+     * The englishTitle property
+     */
+    englishTitle?: string | null;
+    /**
      * The id property
      */
     id?: number | null;
+    /**
+     * The japaneseTitle property
+     */
+    japaneseTitle?: string | null;
     /**
      * The title property
      */
@@ -869,6 +889,15 @@ export function createTierCountsDtoFromDiscriminatorValue(parseNode: ParseNode |
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {TitleLanguageRequest}
+ */
+// @ts-ignore
+export function createTitleLanguageRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoTitleLanguageRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ValidationProblemDetails_errors}
  */
 // @ts-ignore
@@ -907,6 +936,7 @@ export function deserializeIntoAccountDto(accountDto: Partial<AccountDto> | unde
         "passkeys": n => { accountDto.passkeys = n.getCollectionOfObjectValues<PasskeyDto>(createPasskeyDtoFromDiscriminatorValue); },
         "providers": n => { accountDto.providers = n.getCollectionOfPrimitiveValues<string>("string"); },
         "signedIn": n => { accountDto.signedIn = n.getBooleanValue(); },
+        "titleLanguage": n => { accountDto.titleLanguage = n.getEnumValue<TitleLanguage>(TitleLanguageObject) ?? TitleLanguageObject.Romaji; },
     }
 }
 /**
@@ -1075,7 +1105,9 @@ export function deserializeIntoAdminStatsDto(adminStatsDto: Partial<AdminStatsDt
 export function deserializeIntoAnimeDto(animeDto: Partial<AnimeDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "coverUrl": n => { animeDto.coverUrl = n.getStringValue(); },
+        "englishTitle": n => { animeDto.englishTitle = n.getStringValue(); },
         "id": n => { animeDto.id = n.getNumberValue(); },
+        "japaneseTitle": n => { animeDto.japaneseTitle = n.getStringValue(); },
         "title": n => { animeDto.title = n.getStringValue(); },
     }
 }
@@ -1088,7 +1120,9 @@ export function deserializeIntoAnimeDto(animeDto: Partial<AnimeDto> | undefined 
 export function deserializeIntoAnimeSearchResultDto(animeSearchResultDto: Partial<AnimeSearchResultDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "coverUrl": n => { animeSearchResultDto.coverUrl = n.getStringValue(); },
+        "englishTitle": n => { animeSearchResultDto.englishTitle = n.getStringValue(); },
         "id": n => { animeSearchResultDto.id = n.getNumberValue(); },
+        "japaneseTitle": n => { animeSearchResultDto.japaneseTitle = n.getStringValue(); },
         "title": n => { animeSearchResultDto.title = n.getStringValue(); },
         "year": n => { animeSearchResultDto.year = n.getNumberValue(); },
     }
@@ -1523,7 +1557,9 @@ export function deserializeIntoRevealDto(revealDto: Partial<RevealDto> | undefin
 export function deserializeIntoRevealExampleDto(revealExampleDto: Partial<RevealExampleDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "coverUrl": n => { revealExampleDto.coverUrl = n.getStringValue(); },
+        "englishTitle": n => { revealExampleDto.englishTitle = n.getStringValue(); },
         "id": n => { revealExampleDto.id = n.getNumberValue(); },
+        "japaneseTitle": n => { revealExampleDto.japaneseTitle = n.getStringValue(); },
         "score": n => { revealExampleDto.score = n.getNumberValue(); },
         "tier": n => { revealExampleDto.tier = n.getEnumValue<RarityTier>(RarityTierObject); },
         "title": n => { revealExampleDto.title = n.getStringValue(); },
@@ -1634,6 +1670,17 @@ export function deserializeIntoTierCountsDto(tierCountsDto: Partial<TierCountsDt
         "rare": n => { tierCountsDto.rare = n.getNumberValue(); },
         "uncommon": n => { tierCountsDto.uncommon = n.getNumberValue(); },
         "veryRare": n => { tierCountsDto.veryRare = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param TitleLanguageRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoTitleLanguageRequest(titleLanguageRequest: Partial<TitleLanguageRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "titleLanguage": n => { titleLanguageRequest.titleLanguage = n.getEnumValue<TitleLanguage>(TitleLanguageObject); },
     }
 }
 /**
@@ -2178,9 +2225,17 @@ export interface RevealExampleDto extends AdditionalDataHolder, Parsable {
      */
     coverUrl?: string | null;
     /**
+     * The englishTitle property
+     */
+    englishTitle?: string | null;
+    /**
      * The id property
      */
     id?: number | null;
+    /**
+     * The japaneseTitle property
+     */
+    japaneseTitle?: string | null;
     /**
      * The score property
      */
@@ -2209,6 +2264,7 @@ export function serializeAccountDto(writer: SerializationWriter, accountDto: Par
     writer.writeCollectionOfObjectValues<PasskeyDto>("passkeys", accountDto.passkeys, serializePasskeyDto);
     writer.writeCollectionOfPrimitiveValues<string>("providers", accountDto.providers);
     writer.writeBooleanValue("signedIn", accountDto.signedIn);
+    writer.writeEnumValue<TitleLanguage>("titleLanguage", accountDto.titleLanguage ?? TitleLanguageObject.Romaji);
     writer.writeAdditionalData(accountDto.additionalData);
 }
 /**
@@ -2388,7 +2444,9 @@ export function serializeAdminStatsDto(writer: SerializationWriter, adminStatsDt
 export function serializeAnimeDto(writer: SerializationWriter, animeDto: Partial<AnimeDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!animeDto || isSerializingDerivedType) { return; }
     writer.writeStringValue("coverUrl", animeDto.coverUrl);
+    writer.writeStringValue("englishTitle", animeDto.englishTitle);
     writer.writeNumberValue("id", animeDto.id);
+    writer.writeStringValue("japaneseTitle", animeDto.japaneseTitle);
     writer.writeStringValue("title", animeDto.title);
     writer.writeAdditionalData(animeDto.additionalData);
 }
@@ -2402,7 +2460,9 @@ export function serializeAnimeDto(writer: SerializationWriter, animeDto: Partial
 export function serializeAnimeSearchResultDto(writer: SerializationWriter, animeSearchResultDto: Partial<AnimeSearchResultDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!animeSearchResultDto || isSerializingDerivedType) { return; }
     writer.writeStringValue("coverUrl", animeSearchResultDto.coverUrl);
+    writer.writeStringValue("englishTitle", animeSearchResultDto.englishTitle);
     writer.writeNumberValue("id", animeSearchResultDto.id);
+    writer.writeStringValue("japaneseTitle", animeSearchResultDto.japaneseTitle);
     writer.writeStringValue("title", animeSearchResultDto.title);
     writer.writeNumberValue("year", animeSearchResultDto.year);
     writer.writeAdditionalData(animeSearchResultDto.additionalData);
@@ -2868,7 +2928,9 @@ export function serializeRevealDto(writer: SerializationWriter, revealDto: Parti
 export function serializeRevealExampleDto(writer: SerializationWriter, revealExampleDto: Partial<RevealExampleDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!revealExampleDto || isSerializingDerivedType) { return; }
     writer.writeStringValue("coverUrl", revealExampleDto.coverUrl);
+    writer.writeStringValue("englishTitle", revealExampleDto.englishTitle);
     writer.writeNumberValue("id", revealExampleDto.id);
+    writer.writeStringValue("japaneseTitle", revealExampleDto.japaneseTitle);
     writer.writeNumberValue("score", revealExampleDto.score);
     writer.writeEnumValue<RarityTier>("tier", revealExampleDto.tier);
     writer.writeStringValue("title", revealExampleDto.title);
@@ -2987,6 +3049,18 @@ export function serializeTierCountsDto(writer: SerializationWriter, tierCountsDt
     writer.writeNumberValue("uncommon", tierCountsDto.uncommon);
     writer.writeNumberValue("veryRare", tierCountsDto.veryRare);
     writer.writeAdditionalData(tierCountsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param TitleLanguageRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeTitleLanguageRequest(writer: SerializationWriter, titleLanguageRequest: Partial<TitleLanguageRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!titleLanguageRequest || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<TitleLanguage>("titleLanguage", titleLanguageRequest.titleLanguage);
+    writer.writeAdditionalData(titleLanguageRequest.additionalData);
 }
 /**
  * Serializes information the current object
@@ -3199,6 +3273,13 @@ export interface TierCountsDto extends AdditionalDataHolder, Parsable {
      */
     veryRare?: number | null;
 }
+export type TitleLanguage = (typeof TitleLanguageObject)[keyof typeof TitleLanguageObject];
+export interface TitleLanguageRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The titleLanguage property
+     */
+    titleLanguage?: TitleLanguage | null;
+}
 export interface ValidationProblemDetails extends AdditionalDataHolder, ApiError, Parsable {
     /**
      * The detail property
@@ -3256,6 +3337,11 @@ export const RarityTierObject = {
     Rare: "Rare",
     VeryRare: "VeryRare",
     OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464: "openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464",
+} as const;
+export const TitleLanguageObject = {
+    Romaji: "Romaji",
+    English: "English",
+    Japanese: "Japanese",
 } as const;
 /* tslint:enable */
 /* eslint-enable */

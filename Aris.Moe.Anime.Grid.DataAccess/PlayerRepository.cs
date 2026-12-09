@@ -1,4 +1,5 @@
 using Aris.Moe.Anime.Grid.Core;
+using Aris.Moe.Anime.Grid.Core.Anime;
 using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Core.Players;
 using Aris.Moe.Anime.Grid.DataAccess.Models;
@@ -170,9 +171,13 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
         // The account keeps the older "player since" date.
         var fromPlayer = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == from);
         var intoPlayer = await db.Players.FirstOrDefaultAsync(p => p.Id == into);
-        if (fromPlayer != null && intoPlayer != null && fromPlayer.CreatedAt < intoPlayer.CreatedAt)
+        if (fromPlayer != null && intoPlayer != null)
         {
-            intoPlayer.CreatedAt = fromPlayer.CreatedAt;
+            if (fromPlayer.CreatedAt < intoPlayer.CreatedAt)
+                intoPlayer.CreatedAt = fromPlayer.CreatedAt;
+
+            // The account's own pick wins; one made on this device before signing in isn't lost when there is none.
+            intoPlayer.TitleLanguage ??= fromPlayer.TitleLanguage;
             await db.SaveChangesAsync();
         }
 
@@ -199,6 +204,12 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
     {
         await db.Players.Where(p => p.Id == id)
             .ExecuteUpdateAsync(p => p.SetProperty(x => x.DisplayName, displayName));
+    }
+
+    public async Task SetTitleLanguage(Guid id, TitleLanguage titleLanguage)
+    {
+        await db.Players.Where(p => p.Id == id)
+            .ExecuteUpdateAsync(p => p.SetProperty(x => x.TitleLanguage, titleLanguage));
     }
 
     public async Task<bool> IsDisplayNameTaken(string displayName, Guid except)
@@ -264,5 +275,6 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
         return await db.AnimeGrids.Where(g => ids.Contains(g.Id)).ExecuteDeleteAsync(ct);
     }
 
-    private static Player ToPlayer(DbPlayer p) => new(p.Id, p.CreatedAt, p.LastSeenAt, p.IsAdmin, p.DisplayName);
+    private static Player ToPlayer(DbPlayer p) =>
+        new(p.Id, p.CreatedAt, p.LastSeenAt, p.IsAdmin, p.DisplayName, p.TitleLanguage);
 }

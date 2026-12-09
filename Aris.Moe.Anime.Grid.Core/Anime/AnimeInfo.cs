@@ -46,6 +46,17 @@ public class AnimeInfo
     /// Facts about <see cref="Title"/> (the title shown in search) that title restrictions check. Worked out once.
     /// </summary>
     public TitleTraits TitleTraits => _titleTraits ??= Anime.TitleTraitsOf.Compute(_title);
+
+    /// <summary>
+    /// The official English title, if known. Only for display; restrictions use <see cref="Title"/>.
+    /// </summary>
+    public string? EnglishTitle { get; set; }
+
+    /// <summary>
+    /// The Japanese title, if known. Only for display; restrictions use <see cref="Title"/>.
+    /// </summary>
+    public string? JapaneseTitle { get; set; }
+
     public required string[] Synonyms { get; set; }
     public required int Year { get; set; }
     public required Format Format { get; set; }

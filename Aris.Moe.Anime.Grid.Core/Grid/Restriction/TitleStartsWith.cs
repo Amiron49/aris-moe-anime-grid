@@ -3,7 +3,7 @@ using Aris.Moe.Anime.Grid.Core.Anime;
 namespace Aris.Moe.Anime.Grid.Core.Grid.Restriction;
 
 /// <summary>
-/// The anime's main title (the one shown in search) starts with a letter. Accents are ignored; "The" and "A" count.
+/// The anime's main title (usually romaji, whatever title language the player picked) starts with a letter. Accents are ignored; "The" and "A" count.
 /// </summary>
 public class TitleStartsWith(string letter) : IAnimeRestriction<string, TitleStartsWith.Definition, TitleStartsWith>
 {
@@ -12,9 +12,9 @@ public class TitleStartsWith(string letter) : IAnimeRestriction<string, TitleSta
     public bool Matches(AnimeInfo animeInfo) =>
         Config.Length == 1 && TitleTraitsOf.FirstLetter(animeInfo.Title) == Config[0];
 
-    public string Explain() => $"Title starts with {Config}";
+    public string Explain() => $"Romaji title starts with {Config}";
 
-    public string Describe() => $"The title shown in search starts with the letter {Config}.";
+    public string Describe() => $"The main (romaji) title starts with the letter {Config}, whichever title language you picked.";
 
     public static TitleStartsWith Create(string value) => new(value);
 

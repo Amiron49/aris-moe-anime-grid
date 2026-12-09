@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { CellDto } from '../api/models';
 import { animeOf, emojiFor, tierLabel } from '../core/tiers';
+import { TitleService } from '../core/titles';
 
 /**
  * One cell of the grid: empty (tappable), filled, or a placeholder for an anime that no longer exists.
@@ -18,7 +19,7 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
         @if (anime.coverUrl) {
           <img [src]="anime.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
         }
-        <span class="title">{{ anime.title }}</span>
+        <span class="title" [attr.lang]="titles.lang(anime)">{{ titles.display(anime) }}</span>
         <span class="tier">{{ emoji() }} {{ tier() }} · {{ cell().score }}</span>
       </div>
     } @else {
@@ -57,6 +58,7 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
   `,
 })
 export class CellComponent {
+  protected readonly titles = inject(TitleService);
   readonly cell = input.required<CellDto>();
   readonly flash = input(false);
   /** True when the round is over: empty cells stay empty. */

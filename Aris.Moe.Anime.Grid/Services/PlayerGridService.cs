@@ -118,5 +118,6 @@ public class PlayerGridService(
         new(restriction.Explain(), restriction.Describe());
 
     public static AnimeDto ToAnimeDto(AnimeInfo anime) =>
-        new(anime.Id, anime.Title, string.IsNullOrEmpty(anime.ImageUrl) ? null : anime.ImageUrl);
+        new(anime.Id, anime.Title, string.IsNullOrEmpty(anime.ImageUrl) ? null : anime.ImageUrl, anime.EnglishTitle,
+            anime.JapaneseTitle);
 }

@@ -10,6 +10,8 @@ import { LoginsRequestBuilderNavigationMetadata, type LoginsRequestBuilder } fro
 // @ts-ignore
 import { PasskeysRequestBuilderNavigationMetadata, type PasskeysRequestBuilder } from './passkeys/index.js';
 // @ts-ignore
+import { TitleLanguageRequestBuilderRequestsMetadata, type TitleLanguageRequestBuilder } from './titleLanguage/index.js';
+// @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
@@ -28,6 +30,10 @@ export interface AccountRequestBuilder extends BaseRequestBuilder<AccountRequest
      * The passkeys property
      */
     get passkeys(): PasskeysRequestBuilder;
+    /**
+     * The titleLanguage property
+     */
+    get titleLanguage(): TitleLanguageRequestBuilder;
     /**
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<AccountDto>}
@@ -55,6 +61,9 @@ export const AccountRequestBuilderNavigationMetadata: Record<Exclude<keyof Accou
     },
     passkeys: {
         navigationMetadata: PasskeysRequestBuilderNavigationMetadata,
+    },
+    titleLanguage: {
+        requestsMetadata: TitleLanguageRequestBuilderRequestsMetadata,
     },
 };
 /**

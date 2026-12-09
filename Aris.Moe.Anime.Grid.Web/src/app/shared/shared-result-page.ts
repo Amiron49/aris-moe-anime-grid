@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { SharedCellDto, SharedResultDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
 import { emojiFor, tierLabel } from '../core/tiers';
+import { TitleService } from '../core/titles';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /**
@@ -44,7 +45,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
                     @if (anime.coverUrl) {
                       <img [src]="anime.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
                     }
-                    <span class="title">{{ anime.title }}</span>
+                    <span class="title" [attr.lang]="titles.lang(anime)">{{ titles.display(anime) }}</span>
                   }
                   @if (cell.score != null) {
                     <span class="points">{{ cell.score }}</span>
@@ -131,6 +132,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 export class SharedResultPage {
   private readonly api = inject(ApiService);
   private readonly title = inject(Title);
+  protected readonly titles = inject(TitleService);
 
   /** The share id from the link. */
   readonly id = input.required<string>();
@@ -177,7 +179,7 @@ export class SharedResultPage {
     if (cell.score == null) return 'Empty';
     const tier = `${emojiFor(cell.tier)} ${tierLabel[cell.tier ?? ''] ?? ''}, ${cell.score} points`;
     const anime = this.anime(cell);
-    return anime ? `${anime.title}: ${tier}` : tier;
+    return anime ? `${this.titles.display(anime)}: ${tier}` : tier;
   }
 
   protected count(n: number | null | undefined, one: string, many = one + 's'): string {

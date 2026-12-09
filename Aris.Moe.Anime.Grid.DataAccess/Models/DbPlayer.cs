@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Aris.Moe.Anime.Grid.Core.Anime;
 
 namespace Aris.Moe.Anime.Grid.DataAccess.Models;
 
@@ -23,4 +24,9 @@ public class DbPlayer
 
     [MaxLength(64)]
     public string? DisplayName { get; set; }
+
+    /// <summary>
+    /// Which anime titles the player wants to see. Null until they pick one, which shows the main title.
+    /// </summary>
+    public TitleLanguage? TitleLanguage { get; set; }
 }

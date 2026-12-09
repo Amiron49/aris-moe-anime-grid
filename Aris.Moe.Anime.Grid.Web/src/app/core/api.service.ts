@@ -20,6 +20,7 @@ import {
   RevealDto,
   SetCellResponse,
   SharedResultDto,
+  TitleLanguage,
 } from '../api/models';
 
 /**
@@ -101,6 +102,12 @@ export class ApiService {
 
   async setDisplayName(displayName: string): Promise<AccountDto> {
     const account = await this.client.players.me.account.displayName.put({ displayName });
+    if (!account) throw new Error('The server sent no account.');
+    return account;
+  }
+
+  async setTitleLanguage(titleLanguage: TitleLanguage): Promise<AccountDto> {
+    const account = await this.client.players.me.account.titleLanguage.put({ titleLanguage });
     if (!account) throw new Error('The server sent no account.');
     return account;
   }

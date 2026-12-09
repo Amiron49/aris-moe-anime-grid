@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { AnimeSearchResultDto, RestrictionDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
+import { TitleService } from '../core/titles';
 import { Skeleton } from '../shared/skeleton';
 
 export const searchDebounceMs = 250;
@@ -67,7 +68,12 @@ export const minQueryLength = 2;
             } @else {
               <span class="noimg"></span>
             }
-            <span class="name">{{ result.title }}</span>
+            <span class="name">
+              <span [attr.lang]="titles.lang(result)">{{ titles.display(result) }}</span>
+              @if (titles.mainIfDifferent(result); as main) {
+                <span class="main">{{ main }}</span>
+              }
+            </span>
             @if (result.year) {
               <span class="year">{{ result.year }}</span>
             }
@@ -115,11 +121,13 @@ export const minQueryLength = 2;
     li.dummy { cursor: default; pointer-events: none; }
     img, .noimg { width: 32px; height: 44px; object-fit: cover; flex: none; background: var(--surface); }
     .name { flex: 1; }
+    .main { display: block; font-size: 0.8rem; opacity: 0.7; }
     .year { color: inherit; opacity: 0.7; font-size: 0.85rem; }
   `,
 })
 export class PickerComponent {
   private readonly api = inject(ApiService);
+  protected readonly titles = inject(TitleService);
 
   readonly column = input.required<RestrictionDto>();
   readonly row = input.required<RestrictionDto>();

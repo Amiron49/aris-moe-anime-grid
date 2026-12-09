@@ -153,7 +153,7 @@ public class DailyAnimeGridController(
             {
                 var score = (int)Math.Round(100 * await rarity.EstimateObscurity(anime), MidpointRounding.AwayFromZero);
                 examples.Add(new RevealExampleDto(anime.Id, anime.Title, PlayerGridService.ToAnimeDto(anime).CoverUrl,
-                    score, rarity.Tier(score)));
+                    score, rarity.Tier(score), anime.EnglishTitle, anime.JapaneseTitle));
             }
 
             cells.Add(new RevealCellDto(i, matches.Length, examples.ToArray()));

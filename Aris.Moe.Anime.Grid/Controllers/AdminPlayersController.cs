@@ -112,6 +112,6 @@ public class AdminClaimController(
         await admin.SetAdmin(id, true, ct);
         await identity.SignIn(id, true);
         var account = await accounts.CurrentAccount();
-        return Ok(account == null ? dtos.Anonymous() : await dtos.For(account));
+        return Ok(account == null ? await dtos.Anonymous() : await dtos.For(account));
     }
 }

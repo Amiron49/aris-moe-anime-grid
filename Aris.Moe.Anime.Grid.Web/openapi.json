@@ -229,6 +229,56 @@
         }
       }
     },
+    "/players/me/account/title-language": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Picks which anime titles to show: romaji, English or Japanese. Works for anonymous players too, and starts a player for a visitor without one. Only changes what is shown; title clues are judged on the main title.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TitleLanguageRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TitleLanguageRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TitleLanguageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/players/me/account/passkeys/{id}": {
       "delete": {
         "tags": [
@@ -1696,6 +1746,10 @@
               "type": "string"
             },
             "description": "External logins this server offers (AniList, MyAnimeList), whether linked or not."
+          },
+          "titleLanguage": {
+            "$ref": "#/components/schemas/TitleLanguage",
+            "default": "Romaji"
           }
         },
         "description": "The current player's account. bool AccountDto.SignedIn is false for an anonymous player."
@@ -2116,6 +2170,20 @@
               "null",
               "string"
             ]
+          },
+          "englishTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          "japaneseTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
           }
         },
         "description": "An anime as shown in a filled cell: no tags, studios or ratings."
@@ -2148,6 +2216,20 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "englishTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          "japaneseTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
           }
         },
         "description": "One search result. Year is null on grids with a date-related restriction."
@@ -3093,6 +3175,20 @@
           },
           "tier": {
             "$ref": "#/components/schemas/RarityTier"
+          },
+          "englishTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
+          },
+          "japaneseTitle": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": null
           }
         }
       },
@@ -3352,6 +3448,24 @@
           }
         },
         "description": "How many correct answers of each rarity tier, over all finished grids."
+      },
+      "TitleLanguage": {
+        "enum": [
+          "Romaji",
+          "English",
+          "Japanese"
+        ]
+      },
+      "TitleLanguageRequest": {
+        "required": [
+          "titleLanguage"
+        ],
+        "type": "object",
+        "properties": {
+          "titleLanguage": {
+            "$ref": "#/components/schemas/TitleLanguage"
+          }
+        }
       },
       "ValidationProblemDetails": {
         "type": "object",

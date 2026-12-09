@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Aris.Moe.Anime.Grid.Core.Anime;
 using Aris.Moe.Anime.Grid.DataAccess;
 using Aris.Moe.Anime.Grid.Dtos;
 using Aris.Moe.Anime.Grid.Services;
@@ -130,6 +131,48 @@ public class AccountApiTests
         var stats = await Stats(laptop);
         await Assert.That(stats!.Played).IsEqualTo(1);
         await Assert.That(stats.Finished).IsEqualTo(1);
+    }
+
+    private static async Task<AccountDto> SetTitleLanguage(HttpClient client, TitleLanguage language)
+    {
+        var response = await client.PutAsJsonAsync("/players/me/account/title-language", new TitleLanguageRequest(language), Json);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<AccountDto>(Json))!;
+    }
+
+    [Test]
+    public async Task TitleLanguage_IsKeptForAnonymousPlayers()
+    {
+        await using var app = new TestApp();
+        var client = Browser(app);
+
+        var fresh = await client.GetFromJsonAsync<AccountDto>("/players/me/account", Json);
+        await Assert.That(fresh!.TitleLanguage).IsEqualTo(TitleLanguage.Romaji);
+
+        var set = await SetTitleLanguage(client, TitleLanguage.Japanese);
+        await Assert.That(set.SignedIn).IsFalse();
+        await Assert.That(set.TitleLanguage).IsEqualTo(TitleLanguage.Japanese);
+
+        var again = await client.GetFromJsonAsync<AccountDto>("/players/me/account", Json);
+        await Assert.That(again!.TitleLanguage).IsEqualTo(TitleLanguage.Japanese);
+    }
+
+    [Test]
+    public async Task TitleLanguage_OfTheDevice_CarriesOverOnlyIfTheAccountHasNone()
+    {
+        await using var app = new TestApp();
+        var authenticator = new FakeAuthenticator();
+        await Register(Browser(app), authenticator, "Aris");
+
+        var laptop = Browser(app);
+        await SetTitleLanguage(laptop, TitleLanguage.English);
+        var first = await (await Login(laptop, authenticator)).Content.ReadFromJsonAsync<SignInResultDto>(Json);
+        await Assert.That(first!.Account.TitleLanguage).IsEqualTo(TitleLanguage.English);
+
+        var tablet = Browser(app);
+        await SetTitleLanguage(tablet, TitleLanguage.Japanese);
+        var second = await (await Login(tablet, authenticator)).Content.ReadFromJsonAsync<SignInResultDto>(Json);
+        await Assert.That(second!.Account.TitleLanguage).IsEqualTo(TitleLanguage.English);
     }
 
     [Test]

@@ -38,6 +38,8 @@ public class AnimeController(IAnimeSearch search, PlayerGridService playerGrids)
             a.Id,
             a.Title,
             string.IsNullOrEmpty(a.ImageUrl) ? null : a.ImageUrl,
-            hideYear || a.Year <= 0 ? null : a.Year)).ToArray());
+            hideYear || a.Year <= 0 ? null : a.Year,
+            a.EnglishTitle,
+            a.JapaneseTitle)).ToArray());
     }
 }

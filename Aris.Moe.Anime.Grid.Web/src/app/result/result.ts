@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { GridStateDto, RevealDto } from '../api/models';
 import { buildShareText, copyText, shareLink, shareText } from '../core/share';
 import { emojiFor, tierLabel } from '../core/tiers';
+import { TitleService } from '../core/titles';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /**
@@ -50,7 +51,12 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
                     @if (example.coverUrl) {
                       <img [src]="example.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
                     }
-                    <span>{{ example.title }}</span>
+                    <span>
+                      <span [attr.lang]="titles.lang(example)">{{ titles.display(example) }}</span>
+                      @if (titles.mainIfDifferent(example); as main) {
+                        <span class="main">{{ main }}</span>
+                      }
+                    </span>
                     <span class="tier">{{ emoji(example.tier) }} {{ label(example.tier) }}</span>
                   </li>
                 }
@@ -104,9 +110,11 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .reveal img { width: 28px; height: 40px; object-fit: cover; }
     .reveal ul li span:first-of-type { flex: 1; }
     .tier { font-size: 0.8rem; white-space: nowrap; }
+    .main { display: block; font-size: 0.8rem; color: var(--muted); }
   `,
 })
 export class ResultComponent {
+  protected readonly titles = inject(TitleService);
   readonly grid = input.required<GridStateDto>();
   readonly reveal = input<RevealDto | null>(null);
   readonly revealError = input<string | null>(null);

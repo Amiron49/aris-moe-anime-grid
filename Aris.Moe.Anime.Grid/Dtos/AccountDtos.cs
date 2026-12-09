@@ -1,16 +1,20 @@
+using Aris.Moe.Anime.Grid.Core.Anime;
+
 namespace Aris.Moe.Anime.Grid.Dtos;
 
 /// <summary>
 /// The current player's account. <see cref="SignedIn"/> is false for an anonymous player.
 /// </summary>
 /// <param name="Providers">External logins this server offers (AniList, MyAnimeList), whether linked or not.</param>
+/// <param name="TitleLanguage">Which anime titles the player wants to see. Anonymous players have one too.</param>
 public record AccountDto(
     bool SignedIn,
     string? DisplayName,
     bool IsAdmin,
     PasskeyDto[] Passkeys,
     string[] Logins,
-    string[] Providers);
+    string[] Providers,
+    TitleLanguage TitleLanguage = TitleLanguage.Romaji);
 
 /// <param name="Id">The credential ID, base64url encoded.</param>
 public record PasskeyDto(string Id, string? Name, DateTimeOffset CreatedAt);
@@ -28,6 +32,8 @@ public record PasskeyLoginRequest(string Credential);
 public record SignInResultDto(AccountDto Account, int MergedGrids);
 
 public record DisplayNameRequest(string DisplayName);
+
+public record TitleLanguageRequest(TitleLanguage TitleLanguage);
 
 public enum LeaderboardPeriod
 {

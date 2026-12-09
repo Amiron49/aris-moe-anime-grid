@@ -10,7 +10,10 @@ public record RestrictionDto(string Label, string Description);
 /// <summary>
 /// An anime as shown in a filled cell: no tags, studios or ratings.
 /// </summary>
-public record AnimeDto(int Id, string Title, string? CoverUrl);
+/// <param name="Title">The main title, usually romaji. Title clues are judged on this one.</param>
+/// <param name="EnglishTitle">The official English title, if known. The player may pick it for display.</param>
+/// <param name="JapaneseTitle">The Japanese title, if known. The player may pick it for display.</param>
+public record AnimeDto(int Id, string Title, string? CoverUrl, string? EnglishTitle = null, string? JapaneseTitle = null);
 
 /// <summary>
 /// One cell of the player's grid. Index runs row by row: index = row * size + column.
@@ -46,7 +49,15 @@ public record SetCellResponse(bool Success, bool Counted, string? ErrorMessage, 
 
 public record GiveUpRequest(DateOnly? Date);
 
-public record RevealExampleDto(int Id, string Title, string? CoverUrl, int Score, RarityTier Tier);
+/// <param name="Title">The main title, usually romaji. See <see cref="AnimeDto"/> for the others.</param>
+public record RevealExampleDto(
+    int Id,
+    string Title,
+    string? CoverUrl,
+    int Score,
+    RarityTier Tier,
+    string? EnglishTitle = null,
+    string? JapaneseTitle = null);
 
 public record RevealCellDto(int Index, int PossibleMatches, RevealExampleDto[] Examples);
 
@@ -58,7 +69,14 @@ public record RevealDto(DateOnly Date, RevealCellDto[] Cells);
 /// <summary>
 /// One search result. Year is null on grids with a date-related restriction.
 /// </summary>
-public record AnimeSearchResultDto(int Id, string Title, string? CoverUrl, int? Year);
+/// <param name="Title">The main title, usually romaji. See <see cref="AnimeDto"/> for the others.</param>
+public record AnimeSearchResultDto(
+    int Id,
+    string Title,
+    string? CoverUrl,
+    int? Year,
+    string? EnglishTitle = null,
+    string? JapaneseTitle = null);
 
 public record ErrorDto(string Message);
 

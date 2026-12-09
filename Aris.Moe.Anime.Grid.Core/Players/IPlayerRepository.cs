@@ -1,9 +1,18 @@
+using Aris.Moe.Anime.Grid.Core.Anime;
+
 namespace Aris.Moe.Anime.Grid.Core.Players;
 
 /// <summary>
 /// A player, identified by the ID in their cookie. A player with an account can sign in again on another device.
 /// </summary>
-public record Player(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, bool IsAdmin, string? DisplayName);
+/// <param name="TitleLanguage">Which anime titles they want to see, null if they never picked.</param>
+public record Player(
+    Guid Id,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset LastSeenAt,
+    bool IsAdmin,
+    string? DisplayName,
+    TitleLanguage? TitleLanguage = null);
 
 /// <summary>
 /// One grid a player opened, as needed for stats, streaks and the archive.
@@ -76,7 +85,8 @@ public interface IPlayerRepository
 
     /// <summary>
     /// Moves the grids of <paramref name="from"/> to <paramref name="into"/> and deletes <paramref name="from"/>. Where
-    /// both have a grid for the same puzzle, the finished one is kept, or the higher score if both are finished.
+    /// both have a grid for the same puzzle, the finished one is kept, or the higher score if both are finished. The
+    /// title language of <paramref name="from"/> carries over if <paramref name="into"/> never picked one.
     /// </summary>
     Task<MergeResult> Merge(Guid from, Guid into);
 
@@ -84,6 +94,11 @@ public interface IPlayerRepository
     /// Sets the name shown on leaderboards. Null removes it.
     /// </summary>
     Task SetDisplayName(Guid id, string? displayName);
+
+    /// <summary>
+    /// Sets which anime titles the player wants to see. The player row must exist.
+    /// </summary>
+    Task SetTitleLanguage(Guid id, TitleLanguage titleLanguage);
 
     /// <summary>
     /// Whether another player already uses this display name (ignoring case).

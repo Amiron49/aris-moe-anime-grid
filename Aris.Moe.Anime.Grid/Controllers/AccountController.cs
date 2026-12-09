@@ -1,3 +1,4 @@
+using Aris.Moe.Anime.Grid.Core.Players;
 using Aris.Moe.Anime.Grid.Dtos;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -11,14 +12,18 @@ namespace Aris.Moe.Anime.Grid.Controllers;
 [ApiController]
 [Route("players/me/account")]
 [Produces("application/json")]
-public class AccountController(AccountService accounts, AccountDtoFactory dtos, PlayerIdentity identity) : ControllerBase
+public class AccountController(
+    AccountService accounts,
+    AccountDtoFactory dtos,
+    PlayerIdentity identity,
+    IPlayerRepository players) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<AccountDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<AccountDto>> Get()
     {
         var account = identity.IsSignedIn ? await accounts.CurrentAccount() : null;
-        return Ok(account == null ? dtos.Anonymous() : await dtos.For(account));
+        return Ok(account == null ? await dtos.Anonymous() : await dtos.For(account));
     }
 
     /// <summary>
@@ -39,6 +44,23 @@ public class AccountController(AccountService accounts, AccountDtoFactory dtos, 
             return BadRequestWith(nameof(request.DisplayName), error);
 
         return Ok(await dtos.For(account));
+    }
+
+    /// <summary>
+    /// Picks which anime titles to show: romaji, English or Japanese. Works for anonymous players too, and starts a
+    /// player for a visitor without one. Only changes what is shown; title clues are judged on the main title.
+    /// </summary>
+    [HttpPut("title-language")]
+    [ProducesResponseType<AccountDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<AccountDto>> SetTitleLanguage(TitleLanguageRequest request)
+    {
+        if (!Enum.IsDefined(request.TitleLanguage))
+            return BadRequestWith(nameof(request.TitleLanguage), "Pick romaji, English or Japanese.");
+
+        var (id, _) = await identity.GetOrCreatePlayerId();
+        await players.SetTitleLanguage(id, request.TitleLanguage);
+        return await Get();
     }
 
     /// <summary>

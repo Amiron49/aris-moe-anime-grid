@@ -6,6 +6,7 @@ import { DiscordStatusDto } from '../api/models';
 import { AccountStore } from '../core/account.store';
 import { ApiService, errorMessage, exportUrl, externalLoginUrl } from '../core/api.service';
 import { createPasskey, passkeysSupported } from '../core/passkeys';
+import { TitleLanguage, TitleService, titleLanguages } from '../core/titles';
 import { Loading, Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList: 'MyAnimeList', passkey: 'your passkey' };
@@ -108,6 +109,29 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
         <p><a class="button" routerLink="/signin">Sign in</a></p>
       }
 
+      <section>
+        <h3 id="title-language">Anime titles</h3>
+        <div class="choices" role="radiogroup" aria-labelledby="title-language">
+          @for (option of titleLanguages; track option.value) {
+            <label>
+              <input
+                type="radio"
+                name="titleLanguage"
+                [value]="option.value"
+                [checked]="titles.language() === option.value"
+                [disabled]="locked()"
+                (change)="setTitleLanguage(option.value)" />
+              {{ option.label }}
+              <span class="note" [attr.lang]="option.value === 'Japanese' ? 'ja' : null">{{ option.example }}</span>
+            </label>
+          }
+        </div>
+        <p class="note">
+          Used in search, the grid and the answers. Anime without an English or Japanese title show the romaji one.
+          Title clues like "One-word romaji title" always go by the romaji title, which the search shows in small.
+        </p>
+      </section>
+
       @if (discord()?.enabled) {
         <section>
           <h3>Discord</h3>
@@ -167,6 +191,9 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
     section { margin: 1.25rem 0; }
     .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
     .column { display: flex; flex-direction: column; gap: 0.35rem; }
+    .choices { display: flex; flex-direction: column; gap: 0.25rem; }
+    .choices label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; }
+    .choices input { min-width: 0; }
     input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--fg); min-width: 12rem; }
     button, .button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); color: var(--fg);
       cursor: pointer; text-decoration: none; display: inline-block; margin: 0.25rem 0.5rem 0.25rem 0; }
@@ -184,6 +211,8 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
 export class AccountPage implements OnInit {
   private readonly api = inject(ApiService);
   private readonly store = inject(AccountStore);
+  protected readonly titles = inject(TitleService);
+  protected readonly titleLanguages = titleLanguages;
 
   /** Set by the server after an AniList or MyAnimeList login. */
   readonly error = input<string>();
@@ -254,6 +283,13 @@ export class AccountPage implements OnInit {
     return this.run(async () => {
       this.store.set(await this.api.removeLogin(provider));
       this.message.set(`${this.label(provider)} unlinked.`);
+    });
+  }
+
+  setTitleLanguage(language: TitleLanguage): Promise<void> {
+    return this.run(async () => {
+      await this.titles.set(language);
+      this.message.set('Title language saved.');
     });
   }
 

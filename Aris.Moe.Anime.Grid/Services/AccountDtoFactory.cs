@@ -1,4 +1,5 @@
 using Aris.Moe.Anime.Grid.Auth;
+using Aris.Moe.Anime.Grid.Core.Anime;
 using Aris.Moe.Anime.Grid.Core.Players;
 using Aris.Moe.Anime.Grid.DataAccess.Models;
 using Aris.Moe.Anime.Grid.Dtos;
@@ -13,7 +14,15 @@ public class AccountDtoFactory(
     ExternalLoginProviders providers,
     PlayerIdentity identity)
 {
-    public AccountDto Anonymous() => new(false, null, false, [], [], providers.Names.ToArray());
+    /// <summary>
+    /// A player without an account. Only the title language is theirs, if they have a player row yet.
+    /// </summary>
+    public async Task<AccountDto> Anonymous()
+    {
+        var player = identity.CurrentPlayerId is { } id ? await players.Get(id) : null;
+        return new AccountDto(false, null, false, [], [], providers.Names.ToArray(),
+            player?.TitleLanguage ?? TitleLanguage.Romaji);
+    }
 
     public async Task<AccountDto> For(DbAccount account)
     {
@@ -28,6 +37,7 @@ public class AccountDtoFactory(
                 .Select(p => new PasskeyDto(WebEncoders.Base64UrlEncode(p.CredentialId), p.Name, p.CreatedAt))
                 .ToArray(),
             logins.Select(l => l.LoginProvider).ToArray(),
-            providers.Names.ToArray());
+            providers.Names.ToArray(),
+            player?.TitleLanguage ?? TitleLanguage.Romaji);
     }
 }

@@ -369,6 +369,9 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.Property<DateTimeOffset>("LastSeenAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("TitleLanguage")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DisplayName");

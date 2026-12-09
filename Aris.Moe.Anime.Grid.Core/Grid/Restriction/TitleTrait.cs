@@ -3,7 +3,8 @@ using Aris.Moe.Anime.Grid.Core.Anime;
 namespace Aris.Moe.Anime.Grid.Core.Grid.Restriction;
 
 /// <summary>
-/// Something about the anime's main title, the one shown in search. Synonyms and translations don't count.
+/// Something about the anime's main title (<see cref="AnimeInfo.Title"/>, usually romaji). Synonyms, English and Japanese
+/// titles don't count, whichever title language the player picked.
 /// </summary>
 public class TitleTrait(TitleTraits trait) : IAnimeRestriction<TitleTraits, TitleTrait.Definition, TitleTrait>
 {
@@ -12,7 +13,7 @@ public class TitleTrait(TitleTraits trait) : IAnimeRestriction<TitleTraits, Titl
     /// </summary>
     public static readonly TitleTraits[] Generated = [TitleTraits.HasNumber, TitleTraits.OneWord, TitleTraits.Honorific];
 
-    private const string ShownTitle = " Judged on the title shown in search.";
+    private const string ShownTitle = " Judged on the main (romaji) title, whichever title language you picked.";
 
     public TitleTraits Config { get; } = trait;
 
@@ -20,9 +21,9 @@ public class TitleTrait(TitleTraits trait) : IAnimeRestriction<TitleTraits, Titl
 
     public string Explain() => Config switch
     {
-        TitleTraits.HasNumber => "Title has a number",
-        TitleTraits.OneWord => "One-word title",
-        TitleTraits.Honorific => "Title has an honorific",
+        TitleTraits.HasNumber => "Romaji title has a number",
+        TitleTraits.OneWord => "One-word romaji title",
+        TitleTraits.Honorific => "Romaji title has an honorific",
         _ => throw new ArgumentOutOfRangeException()
     };
 
