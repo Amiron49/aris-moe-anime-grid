@@ -36,4 +36,24 @@ public static class PlayablePool
     /// Changes when a new season starts, so a pool cached by this key stays right.
     /// </summary>
     public static int SeasonIndex(DateOnly date) => date.Year * 4 + (date.Month - 1) / 3;
+
+    /// <summary>
+    /// Sets <see cref="AnimeInfo.Top"/>: rank by score among the <paramref name="ranked"/> anime that have a score, and
+    /// null for everything else in <paramref name="all"/>. Only playable anime are ranked, so unaired shows with hype
+    /// scores from a handful of votes don't take the top ranks. Ties are broken by ID so ranks are stable between loads.
+    /// </summary>
+    public static void AssignRatingRanks(IEnumerable<AnimeInfo> all, IEnumerable<AnimeInfo> ranked)
+    {
+        foreach (var anime in all)
+            anime.Top = null;
+
+        var ordered = ranked
+            .Where(a => a.Score != null)
+            .OrderByDescending(a => a.Score)
+            .ThenBy(a => a.Id)
+            .ToList();
+
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].Top = i + 1;
+    }
 }
