@@ -6,8 +6,8 @@ namespace Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 
 /// <summary>
 /// Reads one line of the anime-offline-database straight from its UTF-8 bytes into an <see cref="AnimeInfo"/>, without
-/// a string of the line or an <see cref="OfflineAnime"/> in between. Fields the app doesn't use (thumbnail, duration,
-/// status) are skipped unread.
+/// a string of the line or an <see cref="OfflineAnime"/> in between. Fields the app doesn't use (thumbnail, duration)
+/// are skipped unread.
 /// </summary>
 /// <remarks>
 /// Source and related-anime URLs are only needed to match relations, so they are kept as 64-bit hashes in
@@ -54,6 +54,7 @@ internal sealed class OfflineAnimeLineParser
         string[] synonyms = [], studios = [], producers = [], tags = [];
         var format = Format.Unknown;
         var season = AiringSeason.Unknown;
+        var status = AiringStatus.Unknown;
         int episodes = 0, year = 0;
         double? score = null;
 
@@ -111,6 +112,11 @@ internal sealed class OfflineAnimeLineParser
                 reader.Read();
                 (season, year) = ReadSeason(ref reader);
             }
+            else if (reader.ValueTextEquals("status"u8))
+            {
+                reader.Read();
+                status = ReadStatus(ref reader);
+            }
             else if (reader.ValueTextEquals("score"u8))
             {
                 reader.Read();
@@ -154,6 +160,7 @@ internal sealed class OfflineAnimeLineParser
             Studios = studios,
             Producers = producers,
             Season = season,
+            Status = status,
             Episodes = episodes,
             Relations = [] // Resolved once all anime are loaded
         };
@@ -244,6 +251,13 @@ internal sealed class OfflineAnimeLineParser
         _shared.Add(created);
         return created;
     }
+
+    private static AiringStatus ReadStatus(ref Utf8JsonReader reader) =>
+        reader.TokenType != JsonTokenType.String ? AiringStatus.Unknown
+        : reader.ValueTextEquals("FINISHED"u8) ? AiringStatus.Finished
+        : reader.ValueTextEquals("ONGOING"u8) ? AiringStatus.Ongoing
+        : reader.ValueTextEquals("UPCOMING"u8) ? AiringStatus.Upcoming
+        : AiringStatus.Unknown;
 
     private static Format ReadFormat(ref Utf8JsonReader reader) =>
         reader.TokenType != JsonTokenType.String ? Format.Unknown

@@ -36,6 +36,23 @@ public class GameplayApiTests
     }
 
     [Test]
+    public async Task UpcomingAnime_IsNotOfferedOrAccepted()
+    {
+        await using var app = new TestApp();
+        var client = app.CreateClient();
+        await client.GetAsync("/DailyAnimeGrid");
+
+        var found = await client.GetFromJsonAsync<AnimeSearchResultDto[]>("/anime/search?q=Brand New Upcoming", Json);
+        await Assert.That(found!.Select(a => a.Id)).DoesNotContain(TestApp.UpcomingAnimeId);
+
+        var guess = await Guess(client, 0, TestApp.UpcomingAnimeId);
+        await Assert.That(guess.Success).IsFalse();
+        await Assert.That(guess.Counted).IsFalse();
+        await Assert.That(guess.ErrorMessage).IsEqualTo("That anime is too new to count yet.");
+        await Assert.That(guess.Grid.GuessCount).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task EveryCell_SaysHowManyAnimeFit_WithoutSayingWhich()
     {
         await using var app = new TestApp();
