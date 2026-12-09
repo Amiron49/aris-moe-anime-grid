@@ -110,6 +110,7 @@ builder.Services.AddSingleton<IPuzzleClock, PuzzleClock>();
 builder.Services.AddSingleton<IAnimeSearch, InMemoryAnimeSearch>();
 builder.Services.AddSingleton<ObscurityProxyProvider>();
 builder.Services.AddSingleton<IAnimeRarity, AnimeRarity>();
+builder.Services.AddSingleton<AdminAnimeService>();
 builder.Services.AddScoped<IDailyPuzzleService, DailyPuzzleService>();
 builder.Services.AddScoped<PlayerIdentity>();
 builder.Services.AddScoped<PlayerGridService>();

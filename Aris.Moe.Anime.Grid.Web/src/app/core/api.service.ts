@@ -4,6 +4,8 @@ import { FetchRequestAdapter } from '@microsoft/kiota-http-fetchlibrary';
 import { AnimeGridClient, createAnimeGridClient } from '../api/animeGridClient';
 import {
   AccountDto,
+  AdminAnimeDto,
+  AdminAnimeSearchResultDto,
   AdminDailyPreviewDto,
   AdminPlayerDto,
   AdminPlayerFilter,
@@ -182,6 +184,18 @@ export class ApiService {
 
   async deletePlayer(id: string): Promise<void> {
     await this.client.admin.players.byId(id).delete();
+  }
+
+  /** Any anime, playable or not, by ID, MyAnimeList/AniList link, or part of a title or synonym. */
+  async adminAnimeSearch(q: string, max = 25): Promise<AdminAnimeSearchResultDto[]> {
+    return (await this.client.admin.anime.get({ queryParameters: { q, max } })) ?? [];
+  }
+
+  /** Everything the server knows about one anime. */
+  async adminAnime(id: number): Promise<AdminAnimeDto> {
+    const anime = await this.client.admin.anime.byId(id).get();
+    if (!anime) throw new Error('The server sent no anime.');
+    return anime;
   }
 
   async adminPuzzles(from: string, to: string): Promise<AdminDailyPreviewDto[]> {

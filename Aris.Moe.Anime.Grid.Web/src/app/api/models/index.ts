@@ -33,6 +33,255 @@ export interface AccountDto extends AdditionalDataHolder, Parsable {
      */
     signedIn?: boolean | null;
 }
+/**
+ * A clue the anime satisfies.
+ */
+export interface AdminAnimeClueDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The description property
+     */
+    description?: string | null;
+    /**
+     * The identity property
+     */
+    identity?: string | null;
+    /**
+     * The label property
+     */
+    label?: string | null;
+    /**
+     * How many playable anime satisfy it.
+     */
+    playableMatches?: number | null;
+    /**
+     * The type property
+     */
+    type?: string | null;
+    /**
+     * How likely the generator picks this type; 0 means never.
+     */
+    typeWeight?: number | null;
+}
+/**
+ * Everything the server knows about one anime: the data from the anime database, and what the game works out from it.
+ */
+export interface AdminAnimeDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The aniListId property
+     */
+    aniListId?: number | null;
+    /**
+     * Clues the generator can use today that this anime satisfies.
+     */
+    clues?: AdminAnimeClueDto[] | null;
+    /**
+     * 0 when unknown.
+     */
+    episodes?: number | null;
+    /**
+     * The format property
+     */
+    format?: string | null;
+    /**
+     * The app's ID: the MyAnimeList ID, or 1,000,000,000 + the AniList ID when there is no MyAnimeList ID.
+     */
+    id?: number | null;
+    /**
+     * The imageUrl property
+     */
+    imageUrl?: string | null;
+    /**
+     * The malId property
+     */
+    malId?: number | null;
+    /**
+     * Why it is left out, when it is.
+     */
+    notPlayableReason?: string | null;
+    /**
+     * Whether it can be part of a grid today: in the generator's pool, the match counts, search and as an answer.
+     */
+    playable?: boolean | null;
+    /**
+     * The popularity property
+     */
+    popularity?: AdminAnimePopularityDto | null;
+    /**
+     * The producers property
+     */
+    producers?: AdminAnimeValueDto[] | null;
+    /**
+     * How the rarity score of a correct answer with this anime is worked out.
+     */
+    rarity?: AdminAnimeRarityDto | null;
+    /**
+     * Rank by score among playable anime ("Top N rated" clues).
+     */
+    ratingRank?: number | null;
+    /**
+     * The relations property
+     */
+    relations?: AdminAnimeRelationDto[] | null;
+    /**
+     * Average score on anime databases, 1 to 10.
+     */
+    score?: number | null;
+    /**
+     * The season property
+     */
+    season?: string | null;
+    /**
+     * How many anime databases list it.
+     */
+    sourceCount?: number | null;
+    /**
+     * The status property
+     */
+    status?: string | null;
+    /**
+     * The studios property
+     */
+    studios?: AdminAnimeValueDto[] | null;
+    /**
+     * The synonyms property
+     */
+    synonyms?: string[] | null;
+    /**
+     * The tags property
+     */
+    tags?: AdminAnimeValueDto[] | null;
+    /**
+     * The title shown in search; title clues are judged on it.
+     */
+    title?: string | null;
+    /**
+     * A to Z, or null when the title starts with anything else.
+     */
+    titleFirstLetter?: string | null;
+    /**
+     * Facts about the title ("HasNumber", "OneWord", "Honorific").
+     */
+    titleTraits?: string[] | null;
+    /**
+     * The year property
+     */
+    year?: number | null;
+}
+export interface AdminAnimePopularityDto extends AdditionalDataHolder, Parsable {
+    /**
+     * When the list was fetched.
+     */
+    fetchedAt?: Date | null;
+    /**
+     * How many anime the list has.
+     */
+    listSize?: number | null;
+    /**
+     * Whether an AniList popularity list is loaded. Without one, popularity clues aren't generated.
+     */
+    loaded?: boolean | null;
+    /**
+     * Rank in the AniList popularity list (1 = most popular), null when outside it.
+     */
+    rank?: number | null;
+    /**
+     * AniList users with the anime on their list: from the list, or from a single lookup.
+     */
+    users?: number | null;
+}
+/**
+ * How the rarity score of a correct answer with this anime is worked out.
+ */
+export interface AdminAnimeRarityDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Points for a cell answered with it: round(100 × obscurity).
+     */
+    cellScore?: number | null;
+    /**
+     * The fallback estimate from score rank and source count, used when AniList can't help.
+     */
+    localEstimate?: number | null;
+    /**
+     * 0 (everyone knows it) to 1 (almost nobody does).
+     */
+    obscurity?: number | null;
+    /**
+     * Where the obscurity comes from: "AniList top list", "AniList lookup" or "Local estimate".
+     */
+    source?: string | null;
+    /**
+     * Common, Uncommon, Rare or VeryRare.
+     */
+    tier?: string | null;
+}
+export interface AdminAnimeRelationDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The format property
+     */
+    format?: string | null;
+    /**
+     * The id property
+     */
+    id?: number | null;
+    /**
+     * The playable property
+     */
+    playable?: boolean | null;
+    /**
+     * The title property
+     */
+    title?: string | null;
+    /**
+     * The year property
+     */
+    year?: number | null;
+}
+/**
+ * One hit of the admin anime search.
+ */
+export interface AdminAnimeSearchResultDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The format property
+     */
+    format?: string | null;
+    /**
+     * The id property
+     */
+    id?: number | null;
+    /**
+     * The imageUrl property
+     */
+    imageUrl?: string | null;
+    /**
+     * Whether it can be part of a grid today.
+     */
+    playable?: boolean | null;
+    /**
+     * The title property
+     */
+    title?: string | null;
+    /**
+     * The year property
+     */
+    year?: number | null;
+}
+/**
+ * A tag, studio or producer, and whether the generator can make a clue of it.
+ */
+export interface AdminAnimeValueDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The isClue property
+     */
+    isClue?: boolean | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * Why it isn't a clue, when it isn't.
+     */
+    note?: string | null;
+}
 export interface AdminCellPreviewDto extends AdditionalDataHolder, Parsable {
     /**
      * The index property
@@ -415,6 +664,69 @@ export interface CellDto extends AdditionalDataHolder, Parsable {
 // @ts-ignore
 export function createAccountDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAccountDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminAnimeClueDto}
+ */
+// @ts-ignore
+export function createAdminAnimeClueDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminAnimeClueDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminAnimeDto}
+ */
+// @ts-ignore
+export function createAdminAnimeDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminAnimeDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminAnimePopularityDto}
+ */
+// @ts-ignore
+export function createAdminAnimePopularityDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminAnimePopularityDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminAnimeRarityDto}
+ */
+// @ts-ignore
+export function createAdminAnimeRarityDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminAnimeRarityDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminAnimeRelationDto}
+ */
+// @ts-ignore
+export function createAdminAnimeRelationDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminAnimeRelationDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminAnimeSearchResultDto}
+ */
+// @ts-ignore
+export function createAdminAnimeSearchResultDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminAnimeSearchResultDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminAnimeValueDto}
+ */
+// @ts-ignore
+export function createAdminAnimeValueDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminAnimeValueDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -907,6 +1219,131 @@ export function deserializeIntoAccountDto(accountDto: Partial<AccountDto> | unde
         "passkeys": n => { accountDto.passkeys = n.getCollectionOfObjectValues<PasskeyDto>(createPasskeyDtoFromDiscriminatorValue); },
         "providers": n => { accountDto.providers = n.getCollectionOfPrimitiveValues<string>("string"); },
         "signedIn": n => { accountDto.signedIn = n.getBooleanValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminAnimeClueDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminAnimeClueDto(adminAnimeClueDto: Partial<AdminAnimeClueDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "description": n => { adminAnimeClueDto.description = n.getStringValue(); },
+        "identity": n => { adminAnimeClueDto.identity = n.getStringValue(); },
+        "label": n => { adminAnimeClueDto.label = n.getStringValue(); },
+        "playableMatches": n => { adminAnimeClueDto.playableMatches = n.getNumberValue(); },
+        "type": n => { adminAnimeClueDto.type = n.getStringValue(); },
+        "typeWeight": n => { adminAnimeClueDto.typeWeight = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminAnimeDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminAnimeDto(adminAnimeDto: Partial<AdminAnimeDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "aniListId": n => { adminAnimeDto.aniListId = n.getNumberValue(); },
+        "clues": n => { adminAnimeDto.clues = n.getCollectionOfObjectValues<AdminAnimeClueDto>(createAdminAnimeClueDtoFromDiscriminatorValue); },
+        "episodes": n => { adminAnimeDto.episodes = n.getNumberValue(); },
+        "format": n => { adminAnimeDto.format = n.getStringValue(); },
+        "id": n => { adminAnimeDto.id = n.getNumberValue(); },
+        "imageUrl": n => { adminAnimeDto.imageUrl = n.getStringValue(); },
+        "malId": n => { adminAnimeDto.malId = n.getNumberValue(); },
+        "notPlayableReason": n => { adminAnimeDto.notPlayableReason = n.getStringValue(); },
+        "playable": n => { adminAnimeDto.playable = n.getBooleanValue(); },
+        "popularity": n => { adminAnimeDto.popularity = n.getObjectValue<AdminAnimePopularityDto>(createAdminAnimePopularityDtoFromDiscriminatorValue); },
+        "producers": n => { adminAnimeDto.producers = n.getCollectionOfObjectValues<AdminAnimeValueDto>(createAdminAnimeValueDtoFromDiscriminatorValue); },
+        "rarity": n => { adminAnimeDto.rarity = n.getObjectValue<AdminAnimeRarityDto>(createAdminAnimeRarityDtoFromDiscriminatorValue); },
+        "ratingRank": n => { adminAnimeDto.ratingRank = n.getNumberValue(); },
+        "relations": n => { adminAnimeDto.relations = n.getCollectionOfObjectValues<AdminAnimeRelationDto>(createAdminAnimeRelationDtoFromDiscriminatorValue); },
+        "score": n => { adminAnimeDto.score = n.getNumberValue(); },
+        "season": n => { adminAnimeDto.season = n.getStringValue(); },
+        "sourceCount": n => { adminAnimeDto.sourceCount = n.getNumberValue(); },
+        "status": n => { adminAnimeDto.status = n.getStringValue(); },
+        "studios": n => { adminAnimeDto.studios = n.getCollectionOfObjectValues<AdminAnimeValueDto>(createAdminAnimeValueDtoFromDiscriminatorValue); },
+        "synonyms": n => { adminAnimeDto.synonyms = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "tags": n => { adminAnimeDto.tags = n.getCollectionOfObjectValues<AdminAnimeValueDto>(createAdminAnimeValueDtoFromDiscriminatorValue); },
+        "title": n => { adminAnimeDto.title = n.getStringValue(); },
+        "titleFirstLetter": n => { adminAnimeDto.titleFirstLetter = n.getStringValue(); },
+        "titleTraits": n => { adminAnimeDto.titleTraits = n.getCollectionOfPrimitiveValues<string>("string"); },
+        "year": n => { adminAnimeDto.year = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminAnimePopularityDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminAnimePopularityDto(adminAnimePopularityDto: Partial<AdminAnimePopularityDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "fetchedAt": n => { adminAnimePopularityDto.fetchedAt = n.getDateValue(); },
+        "listSize": n => { adminAnimePopularityDto.listSize = n.getNumberValue(); },
+        "loaded": n => { adminAnimePopularityDto.loaded = n.getBooleanValue(); },
+        "rank": n => { adminAnimePopularityDto.rank = n.getNumberValue(); },
+        "users": n => { adminAnimePopularityDto.users = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminAnimeRarityDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminAnimeRarityDto(adminAnimeRarityDto: Partial<AdminAnimeRarityDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "cellScore": n => { adminAnimeRarityDto.cellScore = n.getNumberValue(); },
+        "localEstimate": n => { adminAnimeRarityDto.localEstimate = n.getNumberValue(); },
+        "obscurity": n => { adminAnimeRarityDto.obscurity = n.getNumberValue(); },
+        "source": n => { adminAnimeRarityDto.source = n.getStringValue(); },
+        "tier": n => { adminAnimeRarityDto.tier = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminAnimeRelationDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminAnimeRelationDto(adminAnimeRelationDto: Partial<AdminAnimeRelationDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "format": n => { adminAnimeRelationDto.format = n.getStringValue(); },
+        "id": n => { adminAnimeRelationDto.id = n.getNumberValue(); },
+        "playable": n => { adminAnimeRelationDto.playable = n.getBooleanValue(); },
+        "title": n => { adminAnimeRelationDto.title = n.getStringValue(); },
+        "year": n => { adminAnimeRelationDto.year = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminAnimeSearchResultDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminAnimeSearchResultDto(adminAnimeSearchResultDto: Partial<AdminAnimeSearchResultDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "format": n => { adminAnimeSearchResultDto.format = n.getStringValue(); },
+        "id": n => { adminAnimeSearchResultDto.id = n.getNumberValue(); },
+        "imageUrl": n => { adminAnimeSearchResultDto.imageUrl = n.getStringValue(); },
+        "playable": n => { adminAnimeSearchResultDto.playable = n.getBooleanValue(); },
+        "title": n => { adminAnimeSearchResultDto.title = n.getStringValue(); },
+        "year": n => { adminAnimeSearchResultDto.year = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminAnimeValueDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminAnimeValueDto(adminAnimeValueDto: Partial<AdminAnimeValueDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "isClue": n => { adminAnimeValueDto.isClue = n.getBooleanValue(); },
+        "name": n => { adminAnimeValueDto.name = n.getStringValue(); },
+        "note": n => { adminAnimeValueDto.note = n.getStringValue(); },
     }
 }
 /**
@@ -2210,6 +2647,138 @@ export function serializeAccountDto(writer: SerializationWriter, accountDto: Par
     writer.writeCollectionOfPrimitiveValues<string>("providers", accountDto.providers);
     writer.writeBooleanValue("signedIn", accountDto.signedIn);
     writer.writeAdditionalData(accountDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminAnimeClueDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminAnimeClueDto(writer: SerializationWriter, adminAnimeClueDto: Partial<AdminAnimeClueDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminAnimeClueDto || isSerializingDerivedType) { return; }
+    writer.writeStringValue("description", adminAnimeClueDto.description);
+    writer.writeStringValue("identity", adminAnimeClueDto.identity);
+    writer.writeStringValue("label", adminAnimeClueDto.label);
+    writer.writeNumberValue("playableMatches", adminAnimeClueDto.playableMatches);
+    writer.writeStringValue("type", adminAnimeClueDto.type);
+    writer.writeNumberValue("typeWeight", adminAnimeClueDto.typeWeight);
+    writer.writeAdditionalData(adminAnimeClueDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminAnimeDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminAnimeDto(writer: SerializationWriter, adminAnimeDto: Partial<AdminAnimeDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminAnimeDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("aniListId", adminAnimeDto.aniListId);
+    writer.writeCollectionOfObjectValues<AdminAnimeClueDto>("clues", adminAnimeDto.clues, serializeAdminAnimeClueDto);
+    writer.writeNumberValue("episodes", adminAnimeDto.episodes);
+    writer.writeStringValue("format", adminAnimeDto.format);
+    writer.writeNumberValue("id", adminAnimeDto.id);
+    writer.writeStringValue("imageUrl", adminAnimeDto.imageUrl);
+    writer.writeNumberValue("malId", adminAnimeDto.malId);
+    writer.writeStringValue("notPlayableReason", adminAnimeDto.notPlayableReason);
+    writer.writeBooleanValue("playable", adminAnimeDto.playable);
+    writer.writeObjectValue<AdminAnimePopularityDto>("popularity", adminAnimeDto.popularity, serializeAdminAnimePopularityDto);
+    writer.writeCollectionOfObjectValues<AdminAnimeValueDto>("producers", adminAnimeDto.producers, serializeAdminAnimeValueDto);
+    writer.writeObjectValue<AdminAnimeRarityDto>("rarity", adminAnimeDto.rarity, serializeAdminAnimeRarityDto);
+    writer.writeNumberValue("ratingRank", adminAnimeDto.ratingRank);
+    writer.writeCollectionOfObjectValues<AdminAnimeRelationDto>("relations", adminAnimeDto.relations, serializeAdminAnimeRelationDto);
+    writer.writeNumberValue("score", adminAnimeDto.score);
+    writer.writeStringValue("season", adminAnimeDto.season);
+    writer.writeNumberValue("sourceCount", adminAnimeDto.sourceCount);
+    writer.writeStringValue("status", adminAnimeDto.status);
+    writer.writeCollectionOfObjectValues<AdminAnimeValueDto>("studios", adminAnimeDto.studios, serializeAdminAnimeValueDto);
+    writer.writeCollectionOfPrimitiveValues<string>("synonyms", adminAnimeDto.synonyms);
+    writer.writeCollectionOfObjectValues<AdminAnimeValueDto>("tags", adminAnimeDto.tags, serializeAdminAnimeValueDto);
+    writer.writeStringValue("title", adminAnimeDto.title);
+    writer.writeStringValue("titleFirstLetter", adminAnimeDto.titleFirstLetter);
+    writer.writeCollectionOfPrimitiveValues<string>("titleTraits", adminAnimeDto.titleTraits);
+    writer.writeNumberValue("year", adminAnimeDto.year);
+    writer.writeAdditionalData(adminAnimeDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminAnimePopularityDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminAnimePopularityDto(writer: SerializationWriter, adminAnimePopularityDto: Partial<AdminAnimePopularityDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminAnimePopularityDto || isSerializingDerivedType) { return; }
+    writer.writeDateValue("fetchedAt", adminAnimePopularityDto.fetchedAt);
+    writer.writeNumberValue("listSize", adminAnimePopularityDto.listSize);
+    writer.writeBooleanValue("loaded", adminAnimePopularityDto.loaded);
+    writer.writeNumberValue("rank", adminAnimePopularityDto.rank);
+    writer.writeNumberValue("users", adminAnimePopularityDto.users);
+    writer.writeAdditionalData(adminAnimePopularityDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminAnimeRarityDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminAnimeRarityDto(writer: SerializationWriter, adminAnimeRarityDto: Partial<AdminAnimeRarityDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminAnimeRarityDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("cellScore", adminAnimeRarityDto.cellScore);
+    writer.writeNumberValue("localEstimate", adminAnimeRarityDto.localEstimate);
+    writer.writeNumberValue("obscurity", adminAnimeRarityDto.obscurity);
+    writer.writeStringValue("source", adminAnimeRarityDto.source);
+    writer.writeStringValue("tier", adminAnimeRarityDto.tier);
+    writer.writeAdditionalData(adminAnimeRarityDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminAnimeRelationDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminAnimeRelationDto(writer: SerializationWriter, adminAnimeRelationDto: Partial<AdminAnimeRelationDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminAnimeRelationDto || isSerializingDerivedType) { return; }
+    writer.writeStringValue("format", adminAnimeRelationDto.format);
+    writer.writeNumberValue("id", adminAnimeRelationDto.id);
+    writer.writeBooleanValue("playable", adminAnimeRelationDto.playable);
+    writer.writeStringValue("title", adminAnimeRelationDto.title);
+    writer.writeNumberValue("year", adminAnimeRelationDto.year);
+    writer.writeAdditionalData(adminAnimeRelationDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminAnimeSearchResultDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminAnimeSearchResultDto(writer: SerializationWriter, adminAnimeSearchResultDto: Partial<AdminAnimeSearchResultDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminAnimeSearchResultDto || isSerializingDerivedType) { return; }
+    writer.writeStringValue("format", adminAnimeSearchResultDto.format);
+    writer.writeNumberValue("id", adminAnimeSearchResultDto.id);
+    writer.writeStringValue("imageUrl", adminAnimeSearchResultDto.imageUrl);
+    writer.writeBooleanValue("playable", adminAnimeSearchResultDto.playable);
+    writer.writeStringValue("title", adminAnimeSearchResultDto.title);
+    writer.writeNumberValue("year", adminAnimeSearchResultDto.year);
+    writer.writeAdditionalData(adminAnimeSearchResultDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminAnimeValueDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminAnimeValueDto(writer: SerializationWriter, adminAnimeValueDto: Partial<AdminAnimeValueDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminAnimeValueDto || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("isClue", adminAnimeValueDto.isClue);
+    writer.writeStringValue("name", adminAnimeValueDto.name);
+    writer.writeStringValue("note", adminAnimeValueDto.note);
+    writer.writeAdditionalData(adminAnimeValueDto.additionalData);
 }
 /**
  * Serializes information the current object

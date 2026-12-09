@@ -95,6 +95,8 @@ public class OfflineAnimeRepository : IAnimeRepository
 
     public async Task<AnimeInfo?> Get(int id) => (await GetSnapshot()).ById.GetValueOrDefault(id);
 
+    public async Task<AnimeInfo[]> GetEverything() => (await GetSnapshot()).All;
+
     /// <summary>The last file that passed the checks, kept when a new release replaces it.</summary>
     public static string BackupFilePath(string filePath) => filePath + ".bak";
 

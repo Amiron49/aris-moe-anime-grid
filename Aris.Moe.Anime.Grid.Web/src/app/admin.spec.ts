@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DateOnly } from '@microsoft/kiota-abstractions';
+import { AdminAnime } from './admin/admin-anime';
 import { AdminPage } from './admin/admin-page';
 import { AdminPlayers } from './admin/admin-players';
 import { AdminPuzzles, addDays } from './admin/admin-puzzles';
@@ -308,5 +309,53 @@ describe('AdminServer', () => {
     expect(niceCeiling(340)).toBe(500);
     expect(niceCeiling(0)).toBe(1);
     expect(niceCeiling(2_000_000)).toBe(2_000_000);
+  });
+});
+
+describe('AdminAnime', () => {
+  const detail = {
+    id: 12, malId: 12, aniListId: 34, title: 'Naruto', synonyms: ['NARUTO'], format: 'TV', episodes: 220, year: 2002,
+    season: 'Fall', status: 'Finished', score: 8.01, sourceCount: 6, imageUrl: null, playable: true, notPlayableReason: null,
+    ratingRank: 640, titleTraits: ['OneWord'], titleFirstLetter: 'N',
+    tags: [{ name: 'ninja', isClue: true, note: null }, { name: 'based on a manga', isClue: false, note: 'Excluded' }],
+    studios: [{ name: 'Pierrot', isClue: true, note: null }], producers: [],
+    relations: [{ id: 99, title: 'Boruto', year: 2017, format: 'TV', playable: true }],
+    popularity: { loaded: true, rank: 15, listSize: 500, users: 900000, fetchedAt: new Date('2026-12-07') },
+    rarity: { obscurity: 0.014, cellScore: 1, tier: 'Common', source: 'AniList top list', localEstimate: 0.1 },
+    clues: [{ type: 'TitleTrait', identity: 'TitleTrait:oneword', label: 'One-word title', description: 'x', typeWeight: 1.5, playableMatches: 1234 }],
+  };
+
+  it('searches, opens a single hit, and shows its facts and clues', async () => {
+    const adminAnimeSearch = vi.fn().mockResolvedValue([{ id: 12, title: 'Naruto', year: 2002, format: 'TV', playable: true }]);
+    const adminAnime = vi.fn().mockResolvedValue(detail);
+    TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: { adminAnimeSearch, adminAnime } }] });
+    const fixture = TestBed.createComponent(AdminAnime);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const input = el.querySelector('input')!;
+    input.value = 'naruto';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button(el, 'Search').click();
+    await fixture.whenStable();
+
+    expect(adminAnimeSearch).toHaveBeenCalledWith('naruto');
+    expect(adminAnime).toHaveBeenCalledWith(12);
+    const t = text(el);
+    expect(t).toContain('Playable: can be part of a grid');
+    expect(t).toContain('#15 of 500');
+    expect(t).toContain('One-word title');
+    expect(t).toContain('Boruto');
+    expect(el.querySelector('.chip.off')?.textContent).toBe('based on a manga');
+  });
+
+  it('says why an anime is not playable', async () => {
+    const adminAnime = vi.fn().mockResolvedValue({ ...detail, playable: false, notPlayableReason: "Hasn't aired yet." });
+    TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: { adminAnime } }] });
+    const fixture = TestBed.createComponent(AdminAnime);
+    await fixture.componentInstance.open(12);
+    await fixture.whenStable();
+    expect(text(fixture.nativeElement)).toContain("Not playable. Hasn't aired yet.");
   });
 });
