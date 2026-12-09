@@ -43,6 +43,16 @@ describe('App', () => {
     expect(link.title).toBe('A very long display name indeed');
   });
 
+  it('opens How to play from the footer', async () => {
+    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('footer .link') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el.querySelector('app-how-to-play')).not.toBeNull();
+  });
+
   it('shows the running version in the footer', async () => {
     const api = { account: vi.fn().mockResolvedValue({ signedIn: false }), version: vi.fn().mockResolvedValue('2026.12.08.3') };
     TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([]), { provide: ApiService, useValue: api }] });
