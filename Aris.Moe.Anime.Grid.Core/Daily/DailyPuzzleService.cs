@@ -158,6 +158,32 @@ public class DailyPuzzleService(
         return counts;
     }
 
+    /// <summary>
+    /// The generator settings for daily grids, from the configuration.
+    /// </summary>
+    public static GridGenerationOptions GenerationOptions(DailyPuzzleOptions daily, RestrictionOptions restrictions,
+        IReadOnlyCollection<IAnimeRestriction>? recentlyUsed = null) => new()
+    {
+        Size = daily.GridSize,
+        MinMatchesPerCell = daily.MinMatchesPerCell,
+        MaxMatchesPerCell = daily.MaxMatchesPerCell,
+        MinMatchesFuzzMean = daily.MinMatchesFuzzMean,
+        MinMatchesFloor = daily.MinMatchesFloor,
+        MaxLowCells = daily.MaxLowCells,
+        AbsoluteMinMatches = daily.AbsoluteMinMatches,
+        MaxAttempts = daily.MaxGenerationAttempts,
+        MaxTagsPerGrid = daily.MaxTagsPerGrid,
+        RecentlyUsed = recentlyUsed ?? [],
+        TypeWeights = restrictions.TypeWeights,
+        ExcludedTags = restrictions.EffectiveExcludedTags,
+        MinWellKnownMatches = restrictions.MinWellKnownMatches,
+        WellKnownPoolSize = restrictions.WellKnownPoolSize,
+        PopularThresholds = restrictions.EffectivePopularThresholds,
+        PopularKnowledgeBoosts = restrictions.PopularKnowledgeBoosts,
+        NoBoost = restrictions.EffectiveNoBoost,
+        UnpopularThreshold = restrictions.UnpopularThreshold
+    };
+
     private async Task<Result<GridDefinition>> Generate(DateOnly date)
     {
         var anime = await animeRepository.GetAll();
@@ -171,27 +197,7 @@ public class DailyPuzzleService(
             ? await gridRepository.GetRestrictionsUsedBetween(date.AddDays(-cooldown), date.AddDays(cooldown), except: date)
             : [];
 
-        var options = new GridGenerationOptions
-        {
-            Size = daily.GridSize,
-            MinMatchesPerCell = daily.MinMatchesPerCell,
-            MaxMatchesPerCell = daily.MaxMatchesPerCell,
-            MinMatchesFuzzMean = daily.MinMatchesFuzzMean,
-            MinMatchesFloor = daily.MinMatchesFloor,
-            MaxLowCells = daily.MaxLowCells,
-            AbsoluteMinMatches = daily.AbsoluteMinMatches,
-            MaxAttempts = daily.MaxGenerationAttempts,
-            MaxTagsPerGrid = daily.MaxTagsPerGrid,
-            RecentlyUsed = recentlyUsed,
-            TypeWeights = restrictions.TypeWeights,
-            ExcludedTags = restrictions.EffectiveExcludedTags,
-            MinWellKnownMatches = restrictions.MinWellKnownMatches,
-            WellKnownPoolSize = restrictions.WellKnownPoolSize,
-            PopularThresholds = restrictions.EffectivePopularThresholds,
-            PopularKnowledgeBoosts = restrictions.PopularKnowledgeBoosts,
-            NoBoost = restrictions.EffectiveNoBoost,
-            UnpopularThreshold = restrictions.UnpopularThreshold
-        };
+        var options = GenerationOptions(daily, restrictions, recentlyUsed);
 
         try
         {

@@ -45,6 +45,7 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./admin/admin-overview').then((m) => m.AdminOverview) },
       { path: 'puzzles', loadComponent: () => import('./admin/admin-puzzles').then((m) => m.AdminPuzzles) },
+      { path: 'anime', loadComponent: () => import('./admin/admin-anime').then((m) => m.AdminAnime) },
       { path: 'players', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
       { path: 'server', loadComponent: () => import('./admin/admin-server').then((m) => m.AdminServer) },
     ],

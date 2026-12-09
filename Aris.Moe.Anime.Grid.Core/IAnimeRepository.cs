@@ -17,6 +17,12 @@ public interface IAnimeRepository
     Task<AnimeInfo?> Get(int id);
 
     /// <summary>
+    /// Every known anime, playable or not (unaired and fresh shows included). For admin tools; players only ever see
+    /// <see cref="GetAll"/>.
+    /// </summary>
+    Task<AnimeInfo[]> GetEverything() => GetAll();
+
+    /// <summary>
     /// Whether anime data has been loaded successfully.
     /// </summary>
     bool IsLoaded { get; }

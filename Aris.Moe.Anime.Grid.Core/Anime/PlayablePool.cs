@@ -16,6 +16,17 @@ public static class PlayablePool
     };
 
     /// <summary>
+    /// Why the anime is left out of grids on <paramref name="today"/>, or null when it is playable.
+    /// </summary>
+    public static string? WhyNotPlayable(AnimeInfo anime, DateOnly today) => anime.Status switch
+    {
+        AiringStatus.Upcoming => "Hasn't aired yet.",
+        AiringStatus.Ongoing when IsFresh(anime, today) =>
+            "Still airing and started this season or last, so it's too new to be an answer.",
+        _ => null
+    };
+
+    /// <summary>
     /// Whether the anime started in the season of <paramref name="today"/> or the one before. With an unknown season,
     /// whether it started in the year of the previous season or later.
     /// </summary>

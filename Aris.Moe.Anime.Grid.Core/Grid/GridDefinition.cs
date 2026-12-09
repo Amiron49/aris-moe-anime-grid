@@ -136,7 +136,17 @@ public class GridDefinition
         return Math.Max(floor, top - (int)Math.Round(drop, MidpointRounding.AwayFromZero));
     }
 
-    private static double WeightOf(IAnimeRestriction restriction, GridGenerationOptions options) =>
+    /// <summary>
+    /// Every clue the generator may pick from <paramref name="anime"/> with these options, before the recently-used
+    /// filter and the per-cell match checks. Clues whose type weight is 0 are included (see <see cref="WeightOf"/>).
+    /// </summary>
+    public static IReadOnlyList<IAnimeRestriction> CandidateClues(AnimeInfo[] anime, GridGenerationOptions options) =>
+        BuildCandidates(anime, options).ToList();
+
+    /// <summary>
+    /// The configured weight of the restriction's type; 0 or less means the generator never picks it.
+    /// </summary>
+    public static double WeightOf(IAnimeRestriction restriction, GridGenerationOptions options) =>
         options.TypeWeights.TryGetValue(restriction.RestrictionDefinition.Name, out var weight) ? weight : options.DefaultTypeWeight;
 
     /// <summary>
