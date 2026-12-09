@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import { PlayerStatsDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
 import { tierEmoji, tierLabel } from '../core/tiers';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 @Component({
   selector: 'app-stats-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, PercentPipe, RouterLink],
+  imports: [DecimalPipe, PercentPipe, RouterLink, Skeleton, SkeletonRegion],
   template: `
     <h2>Your stats</h2>
     @if (stats(); as s) {
@@ -43,7 +44,24 @@ import { tierEmoji, tierLabel } from '../core/tiers';
     } @else if (error()) {
       <p role="alert">{{ error() }}</p>
     } @else {
-      <p>Loading…</p>
+      <app-skeleton-region label="Loading your stats…">
+        <dl class="numbers">
+          @for (name of numberLabels; track name) {
+            <div><dt>{{ name }}</dt><dd><app-skeleton width="2.5em" height="1.2em" /></dd></div>
+          }
+        </dl>
+        <h3>Answers by rarity</h3>
+        <table class="tiers">
+          <tbody>
+            @for (tier of tiers; track tier) {
+              <tr>
+                <th scope="row">{{ emoji[tier] }} {{ label[tier] }}</th>
+                <td><app-skeleton width="1.5em" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-skeleton-region>
     }
   `,
   styles: `
@@ -65,6 +83,10 @@ export class StatsPage {
   protected readonly tiers = ['Common', 'Uncommon', 'Rare', 'VeryRare'] as const;
   protected readonly emoji = tierEmoji;
   protected readonly label = tierLabel;
+  /** The tiles' names, drawn while the numbers load. */
+  protected readonly numberLabels = [
+    'Played', 'Finished', 'Current streak', 'Best streak', 'Average score', 'Best score', 'Average guesses',
+  ];
 
   constructor() {
     this.api.stats().then(

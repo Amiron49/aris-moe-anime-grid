@@ -12,6 +12,8 @@
   --surface: #eee;
   --danger: #b00;
   --danger-bg: #fde8e8;
+  --skeleton: #e2e2e2;
+  --skeleton-glare: #f7f7f7;
 }
 
 :root[data-theme='dark'] {
@@ -24,6 +26,8 @@
   --surface: #262626;
   --danger: #ff6b6b;
   --danger-bg: #3d1d1d;
+  --skeleton: #2a2a2a;
+  --skeleton-glare: #3c3c3c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -37,6 +41,8 @@
     --surface: #262626;
     --danger: #ff6b6b;
     --danger-bg: #3d1d1d;
+    --skeleton: #2a2a2a;
+    --skeleton-glare: #3c3c3c;
   }
 }
 
@@ -50,3 +56,52 @@ a { color: var(--fg); }
 button { color: var(--fg); }
 input, select, textarea { color: var(--fg); background: var(--bg); }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/*
+ * Loading placeholders (app-skeleton, or any element with class="skeleton"). The glare is one band fixed to the
+ * viewport, so it sweeps across every placeholder on the page together, left to right.
+ */
+.skeleton {
+  display: inline-block;
+  vertical-align: middle;
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: 3px;
+  color: transparent;
+  background-color: var(--skeleton);
+  background-image: linear-gradient(100deg, transparent 45%, var(--skeleton-glare) 50%, transparent 55%);
+  background-size: 300vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: skeleton-glare 1.6s linear infinite;
+}
+.skeleton-text { width: 8em; height: 0.85em; }
+.skeleton-block { display: block; width: 100%; height: 1.5rem; }
+.skeleton-circle { width: 1.3rem; height: 1.3rem; border-radius: 50%; }
+.skeleton-image { width: 32px; height: 44px; flex: none; border-radius: 0; }
+@keyframes skeleton-glare {
+  from { background-position: -180vw 0; }
+  to { background-position: -20vw 0; }
+}
+
+/* Real content that is reloading: can't be used, and a lighter glare passes over it. */
+.is-loading { position: relative; pointer-events: none; user-select: none; }
+.is-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(100deg, transparent 45%, var(--skeleton-glare) 50%, transparent 55%);
+  background-size: 300vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  opacity: 0.6;
+  animation: skeleton-glare 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; background-image: none; }
+  .is-loading::after { animation: none; background-image: none; background-color: var(--bg); opacity: 0.4; }
+}

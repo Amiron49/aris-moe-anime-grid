@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { SharedCellDto, SharedResultDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
 import { emojiFor, tierLabel } from '../core/tiers';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /**
  * Someone's finished grid, opened from its share link. Shows the score and the rarity of each cell, never the anime,
@@ -12,7 +13,7 @@ import { emojiFor, tierLabel } from '../core/tiers';
 @Component({
   selector: 'app-shared-result-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Skeleton, SkeletonRegion],
   template: `
     @if (result(); as r) {
       <h2>{{ heading() }}</h2>
@@ -75,7 +76,32 @@ import { emojiFor, tierLabel } from '../core/tiers';
       <p role="alert">{{ problem() }}</p>
       <p><a class="button" routerLink="/">Play today's grid</a></p>
     } @else {
-      <p>Loading…</p>
+      <app-skeleton-region label="Loading the result…">
+        <h2><app-skeleton width="18em" /></h2>
+        <p class="score"><app-skeleton width="16em" /></p>
+        <table class="grid">
+          <thead>
+            <tr>
+              <td></td>
+              @for (column of dummy; track $index) {
+                <th scope="col"><app-skeleton [width]="column" /></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of dummy; track $index) {
+              <tr>
+                <th scope="row"><app-skeleton [width]="row" /></th>
+                @for (cell of dummy; track $index) {
+                  <td class="cell dummy"><app-skeleton shape="block" height="5.5rem" /></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="legend">🟩 Common · 🟨 Uncommon · 🟥 Rare · 💎 Very rare · ⬜ Empty</p>
+        <p class="cta"><app-skeleton shape="block" width="10rem" height="44px" /></p>
+      </app-skeleton-region>
     }
   `,
   styles: `
@@ -86,6 +112,8 @@ import { emojiFor, tierLabel } from '../core/tiers';
     .grid tbody th { text-align: left; vertical-align: middle; width: 6.5rem; }
     .cell { border: 1px solid var(--fg); height: 5.5rem; text-align: center; vertical-align: middle; position: relative;
       color: white; overflow: hidden; padding: 0; }
+    .cell.dummy { border-color: var(--line); }
+    .cell.dummy .skeleton { border-radius: 0; }
     .cell.empty { background: var(--surface); color: var(--muted); }
     .cell.Common { background: #2e9e44; }
     .cell.Uncommon { background: #d9a400; }
@@ -109,6 +137,8 @@ export class SharedResultPage {
 
   readonly result = signal<SharedResultDto | null>(null);
   readonly problem = signal<string | null>(null);
+  /** Header widths of the stand-in 3×3 grid. */
+  protected readonly dummy = ['70%', '55%', '65%'];
 
   readonly heading = computed(() => {
     const r = this.result();

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { GridStateDto, RevealDto } from '../api/models';
 import { buildShareText, copyText, shareLink, shareText } from '../core/share';
 import { emojiFor, tierLabel } from '../core/tiers';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /**
  * Shown once the round is over: score, guesses, tiers, the share button and some valid answers per cell.
@@ -9,6 +10,7 @@ import { emojiFor, tierLabel } from '../core/tiers';
 @Component({
   selector: 'app-result',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Skeleton, SkeletonRegion],
   template: `
     <section class="summary" aria-labelledby="result-title">
       <h2 id="result-title">{{ grid().gaveUp ? 'Round over' : 'Grid complete!' }}</h2>
@@ -59,6 +61,26 @@ import { emojiFor, tierLabel } from '../core/tiers';
       </section>
     } @else if (revealError()) {
       <p>{{ revealError() }}</p>
+    } @else {
+      <app-skeleton-region class="reveal" label="Loading possible answers…">
+        <h2>Possible answers</h2>
+        <ol>
+          @for (cell of dummyCells(); track $index) {
+            <li>
+              <h3><app-skeleton width="14em" /></h3>
+              <ul>
+                @for (example of [1, 2, 3]; track example) {
+                  <li>
+                    <app-skeleton shape="image" width="28px" height="40px" />
+                    <span><app-skeleton [width]="example === 2 ? '55%' : '70%'" /></span>
+                    <app-skeleton class="tier" width="5em" />
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        </ol>
+      </app-skeleton-region>
     }
   `,
   styles: `
@@ -74,7 +96,7 @@ import { emojiFor, tierLabel } from '../core/tiers';
     .status { display: inline-block; margin-top: 0.35rem; }
     .legend { font-size: 0.8rem; color: var(--muted); }
     .reveal ol { list-style: none; padding: 0; margin: 0; }
-    .reveal > ol > li { border-top: 1px solid var(--fg); padding: 0.5rem 0; }
+    .reveal ol > li { border-top: 1px solid var(--fg); padding: 0.5rem 0; }
     h3 { font-size: 0.95rem; margin: 0 0 0.25rem; }
     .count { font-weight: normal; color: var(--muted); margin-left: 0.25rem; }
     .reveal ul { list-style: none; padding: 0; margin: 0; }
@@ -94,6 +116,9 @@ export class ResultComponent {
     const lines = buildShareText(this.grid()).split('\n');
     return lines.slice(1, 1 + (this.grid().size ?? 0)).join('\n');
   });
+
+  /** One stand-in per cell while the answers load. */
+  protected readonly dummyCells = computed(() => Array.from({ length: (this.grid().size ?? 3) ** 2 }));
 
   protected emoji = emojiFor;
   protected label(tier: string | null | undefined): string {

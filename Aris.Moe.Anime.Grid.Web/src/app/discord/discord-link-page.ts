@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { RouterLink } from '@angular/router';
 import { DiscordLinkPreviewDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /**
  * Where /animegrid link in Discord sends the player. Shows who the link is for and ties that Discord user to this
@@ -10,7 +11,7 @@ import { ApiService, errorMessage } from '../core/api.service';
 @Component({
   selector: 'app-discord-link-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Skeleton, SkeletonRegion],
   template: `
     <h2>Link Discord</h2>
     @if (done(); as username) {
@@ -39,7 +40,10 @@ import { ApiService, errorMessage } from '../core/api.service';
       <p role="alert">{{ problem() }}</p>
       <p class="note">Links work for 10 minutes. Run <code>/animegrid link</code> in Discord again for a new one.</p>
     } @else {
-      <p>Loading…</p>
+      <app-skeleton-region label="Checking the link…">
+        <p><app-skeleton width="95%" /><br /><app-skeleton width="90%" /><br /><app-skeleton width="40%" /></p>
+        <button type="button" disabled>Link</button>
+      </app-skeleton-region>
     }
   `,
   styles: `

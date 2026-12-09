@@ -6,13 +6,14 @@ import { DiscordStatusDto } from '../api/models';
 import { AccountStore } from '../core/account.store';
 import { ApiService, errorMessage, exportUrl, externalLoginUrl } from '../core/api.service';
 import { createPasskey, passkeysSupported } from '../core/passkeys';
+import { Loading, Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList: 'MyAnimeList', passkey: 'your passkey' };
 
 @Component({
   selector: 'app-account-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, Loading, RouterLink, Skeleton, SkeletonRegion],
   template: `
     <h2>Account</h2>
     @if (message()) {
@@ -23,6 +24,7 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
     }
 
     @if (account(); as a) {
+      <div [appLoading]="!loaded()">
       @if (a.signedIn) {
         <p>Signed in as <strong>{{ a.displayName }}</strong>. Your grids, stats and streaks follow you to any device you sign in on.</p>
 
@@ -31,8 +33,14 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
           <p class="note">Shown on the <a routerLink="/leaderboard">leaderboard</a>.</p>
           <form (ngSubmit)="saveName()" class="row">
             <label for="display-name" class="visually-hidden">Display name</label>
-            <input id="display-name" name="displayName" [(ngModel)]="nameInput" maxlength="24" autocomplete="nickname" />
-            <button type="submit" [disabled]="busy() || nameInput === a.displayName">Save</button>
+            <input
+              id="display-name"
+              name="displayName"
+              [(ngModel)]="nameInput"
+              [disabled]="locked()"
+              maxlength="24"
+              autocomplete="nickname" />
+            <button type="submit" [disabled]="locked() || nameInput === a.displayName">Save</button>
           </form>
         </section>
 
@@ -42,12 +50,12 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
             @for (p of a.passkeys ?? []; track p.id) {
               <li>
                 <span>{{ p.name || 'Passkey' }} <span class="note">added {{ p.createdAt | date: 'mediumDate' }}</span></span>
-                <button type="button" (click)="removePasskey(p.id!)" [disabled]="busy()">Remove</button>
+                <button type="button" (click)="removePasskey(p.id!)" [disabled]="locked()">Remove</button>
               </li>
             }
           </ul>
           @if (supported) {
-            <button type="button" (click)="addPasskey()" [disabled]="busy()">Add a passkey on this device</button>
+            <button type="button" (click)="addPasskey()" [disabled]="locked()">Add a passkey on this device</button>
           }
         </section>
 
@@ -59,7 +67,7 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
                 <li>
                   <span>{{ label(p) }}</span>
                   @if (a.logins?.includes(p)) {
-                    <button type="button" (click)="unlink(p)" [disabled]="busy()">Unlink</button>
+                    <button type="button" (click)="unlink(p)" [disabled]="locked()">Unlink</button>
                   } @else {
                     <a class="button" [href]="loginUrl(p)">Link {{ label(p) }}</a>
                   }
@@ -70,7 +78,7 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
         }
 
         <section>
-          <button type="button" (click)="signOut()" [disabled]="busy()">Sign out</button>
+          <button type="button" (click)="signOut()" [disabled]="locked()">Sign out</button>
           <p class="note">Signing out keeps your account and starts a fresh anonymous player on this device.</p>
         </section>
 
@@ -82,12 +90,12 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
               on all devices. It can't be undone. You might want to
               <a [href]="exportUrl" download>download your data</a> first.
             </p>
-            <button type="button" class="danger" (click)="deleteAccount()" [disabled]="busy()">
+            <button type="button" class="danger" (click)="deleteAccount()" [disabled]="locked()">
               Yes, delete my account
             </button>
-            <button type="button" (click)="confirmingDelete.set(false)" [disabled]="busy()">Cancel</button>
+            <button type="button" (click)="confirmingDelete.set(false)" [disabled]="locked()">Cancel</button>
           } @else {
-            <button type="button" (click)="confirmingDelete.set(true)">Delete my account</button>
+            <button type="button" (click)="confirmingDelete.set(true)" [disabled]="locked()">Delete my account</button>
           }
         </section>
       } @else {
@@ -116,7 +124,7 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
                     }
                   </span>
                 </span>
-                <button type="button" (click)="unlinkDiscord()" [disabled]="busy()">Unlink</button>
+                <button type="button" (click)="unlinkDiscord()" [disabled]="locked()">Unlink</button>
               </li>
             </ul>
           } @else {
@@ -127,10 +135,32 @@ const providerLabels: Record<string, string> = { AniList: 'AniList', MyAnimeList
           }
         </section>
       }
+      </div>
     } @else if (loadError()) {
       <p role="alert">{{ loadError() }}</p>
     } @else {
-      <p>Loading…</p>
+      <app-skeleton-region label="Loading your account…">
+        <p><app-skeleton width="95%" /><br /><app-skeleton width="60%" /></p>
+        <section>
+          <h3>Display name</h3>
+          <p class="note"><app-skeleton width="14em" /></p>
+          <div class="row">
+            <input aria-label="Display name" disabled />
+            <button type="button" disabled>Save</button>
+          </div>
+        </section>
+        <section>
+          <h3>Passkeys</h3>
+          <ul class="items">
+            <li><app-skeleton width="12em" /><button type="button" disabled>Remove</button></li>
+          </ul>
+          <button type="button" disabled>Add a passkey on this device</button>
+        </section>
+        <section>
+          <button type="button" disabled>Sign out</button>
+          <p class="note"><app-skeleton width="80%" /></p>
+        </section>
+      </app-skeleton-region>
     }
   `,
   styles: `
@@ -164,6 +194,10 @@ export class AccountPage implements OnInit {
 
   readonly account = computed(() => this.store.account());
   readonly busy = signal(false);
+  /** False until this page's own refresh is in; an account shown before that is from the header and may be stale. */
+  readonly loaded = signal(false);
+  /** Buttons and inputs that change something wait for the account to load and for the last change to finish. */
+  readonly locked = computed(() => this.busy() || !this.loaded());
   readonly confirmingDelete = signal(false);
   readonly exportUrl = exportUrl;
   readonly message = signal<string | null>(null);
@@ -183,6 +217,7 @@ export class AccountPage implements OnInit {
     const account = await this.store.refresh();
     if (!account) this.loadError.set('Could not reach the server.');
     else this.nameInput = account.displayName ?? '';
+    this.loaded.set(true);
   }
 
   label(provider: string): string {

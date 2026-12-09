@@ -18,6 +18,10 @@ import { PickerComponent } from '../picker/picker';
 import { ResultComponent } from '../result/result';
 import { CellComponent } from './cell';
 import { HowToPlay } from '../help/how-to-play';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
+
+/** Label widths of the stand-in grid's headers while it loads; one per row and column of a 3×3 grid. */
+const skeletonLines = ['80%', '60%', '70%'];
 
 /**
  * The daily puzzle: the grid, the picker and, once finished, the result.
@@ -25,7 +29,7 @@ import { HowToPlay } from '../help/how-to-play';
 @Component({
   selector: 'app-game-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CellComponent, PickerComponent, ResultComponent, RouterLink],
+  imports: [CellComponent, PickerComponent, ResultComponent, RouterLink, Skeleton, SkeletonRegion],
   templateUrl: './game-page.html',
   styleUrl: './game-page.css',
 })
@@ -49,6 +53,7 @@ export class GamePage {
   protected readonly revealError = signal<string | null>(null);
 
   private readonly picker = viewChild(PickerComponent);
+  protected readonly skeletonLines = skeletonLines;
 
   protected readonly size = computed(() => this.grid()?.size ?? 0);
   protected readonly rows = computed(() => {
@@ -104,6 +109,9 @@ export class GamePage {
     this.busy.set(true);
     this.loadError.set(null);
     this.reveal.set(null);
+    // Another day (or the next puzzle at rollover): show the stand-in grid instead of the old one until it's here.
+    this.closePicker();
+    this.grid.set(null);
     try {
       this.setGrid(await this.api.getGrid(date));
     } catch (e) {

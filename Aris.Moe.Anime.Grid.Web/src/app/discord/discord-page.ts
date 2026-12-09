@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /** What the Discord bot does and how to use it, with the invite link. */
 @Component({
   selector: 'app-discord-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Skeleton, SkeletonRegion],
   template: `
     <h2>Discord bot</h2>
     <p class="lead">
@@ -22,6 +23,10 @@ import { ApiService } from '../core/api.service';
       </p>
     } @else if (loaded()) {
       <p class="note">The bot isn't available on this site right now.</p>
+    } @else {
+      <app-skeleton-region label="Loading the invite link…">
+        <p><app-skeleton shape="block" width="16rem" height="44px" /></p>
+      </app-skeleton-region>
     }
 
     <h3>For players</h3>

@@ -23,3 +23,6 @@
 .hint { font-size: 0.85rem; color: var(--muted); }
 .hint .link { font: inherit; padding: 0; border: 0; background: none; color: var(--fg); text-decoration: underline;
   cursor: pointer; }
+.grid .cell-dummy { aspect-ratio: 1; min-width: 44px; min-height: 44px; height: auto; border-radius: 0; }
+.grid .help-dot { margin-left: 2px; }
+.actions button:disabled { opacity: 0.5; cursor: default; }
