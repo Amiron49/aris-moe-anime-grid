@@ -8,8 +8,6 @@ h1 a { color: inherit; text-decoration: none; }
 footer.site { margin-top: 2rem; padding-top: 0.5rem; border-top: 1px solid var(--fg); font-size: 0.8rem; color: var(--muted); }
 footer.site a { margin-left: 0.5rem; }
 footer.site app-theme-switch { display: flex; margin-top: 0.75rem; }
-.how { font: inherit; font-size: 0.85rem; min-height: 32px; padding: 0 0.6rem; border: 1px solid var(--fg);
-  border-radius: 1rem; background: var(--bg); color: var(--fg); cursor: pointer; align-self: center; }
 footer.site .version { margin-left: 0.5rem; }
 
 /* Today sits beside the title; the rest of the links sit to the right on wide screens and in a menu on phones. */
@@ -27,10 +25,9 @@ nav a.active, header.site .today.active { text-decoration: underline; text-under
 
 @media (max-width: 36rem) {
   header.site { flex-wrap: nowrap; gap: 0 0.25rem; padding-bottom: 0; }
-  h1 { font-size: 1.25rem; white-space: nowrap; }
+  h1 { font-size: 1.3rem; white-space: nowrap; }
   header.site .today { padding: 0 0.4rem; }
-  .how { margin-left: auto; white-space: nowrap; }
-  .menu-toggle { display: inline-flex; flex: none; }
+  .menu-toggle { display: inline-flex; flex: none; margin-left: auto; }
   nav {
     display: none; position: absolute; top: 100%; right: 0; z-index: 10; min-width: 12rem;
     flex-direction: column; align-items: stretch; gap: 0; margin: 1px 0 0; padding: 0.25rem 0;
@@ -43,11 +40,4 @@ nav a.active, header.site .today.active { text-decoration: underline; text-under
   nav .account .name {
     position: static; width: auto; height: auto; clip: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0;
   }
-}
-
-/* The narrowest phones (320px) need a little less of everything to keep the row on one line. */
-@media (max-width: 22.5rem) {
-  h1 { font-size: 1.1rem; }
-  .how { font-size: 0.8rem; padding: 0 0.5rem; }
-  .menu-toggle { width: 40px; }
 }
