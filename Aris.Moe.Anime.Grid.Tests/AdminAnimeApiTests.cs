@@ -60,7 +60,7 @@ public class AdminAnimeApiTests
         await Assert.That(anime.MalId).IsEqualTo(12);
         await Assert.That(anime.AniListId).IsEqualTo(12);
         await Assert.That(anime.Synonyms).Contains("Synonym 12");
-        await Assert.That(anime.Format).IsEqualTo("TV");
+        await Assert.That(anime.Format).IsEqualTo("Movie"); // every third test anime is a movie
         await Assert.That(anime.Episodes).IsEqualTo(12);
         await Assert.That(anime.Year).IsEqualTo(2002);
         await Assert.That(anime.Status).IsEqualTo("Finished");
