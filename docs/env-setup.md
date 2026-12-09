@@ -92,7 +92,7 @@ service's `environment` in `deploy/compose.yaml`.
 | Setting | Default | |
 | --- | --- | --- |
 | `Limits__NewPlayersPerIpPerDay` | `50` | New guest players one address (an IPv6 /64) may create per UTC day. Counted in memory, so a restart resets it. `0`: off. |
-| `Limits__MaxGuessesPerGrid` | `200` | Guesses one grid takes, right or wrong. `0`: off. |
+| `Limits__MaxGuessesPerGrid` | `2000` | Guesses one grid takes, right or wrong. `0`: off. |
 | `Limits__DatabaseAlertSizeMb` | `500` | Alert from this size (database file plus WAL). |
 | `Limits__DatabaseMaxSizeMb` | `1024` | No new players from this size on. |
 
