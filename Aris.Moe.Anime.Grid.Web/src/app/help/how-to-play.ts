@@ -32,61 +32,73 @@ export class HowToPlay {
         <button type="button" class="close" (click)="close()" aria-label="Close">✕</button>
       </div>
 
-      <p>
-        Every day there's one new grid, the same for everyone. Each cell sits under a <strong>column</strong> clue and
-        next to a <strong>row</strong> clue. Tap a cell and name an anime that fits <strong>both</strong>.
-      </p>
+      <div class="body">
+        <p>
+          Every day there's one new grid, the same for everyone. Each cell sits under a <strong>column</strong> clue and
+          next to a <strong>row</strong> clue. Tap a cell and name an anime that fits <strong>both</strong>.
+        </p>
 
-      <h3>The clues</h3>
-      <ul>
-        <li><strong>Tag</strong>, <strong>Studio</strong> or <strong>Producer</strong>: what the anime databases list for it.</li>
-        <li><strong>Released in the 2000s</strong>: the decade it first aired.</li>
-        <li><strong>Based on a manga</strong>, <strong>Movie</strong>: where it comes from and its format.</li>
-        <li><strong>One cour (9–14 episodes)</strong>, <strong>Long-runner (50+ episodes)</strong>: episodes of that entry. Each season counts on its own.</li>
-        <li><strong>Top 1000 rated</strong>, <strong>Rated 8+</strong>, <strong>Top 500 most popular</strong>, <strong>Outside the top 500 most popular</strong>: ratings, and popularity from this week's AniList ranking.</li>
-        <li><strong>One-word title</strong>, <strong>Title has a number</strong>, <strong>Title starts with K</strong>: the title as the search shows it.</li>
-      </ul>
-      <p class="note">Not sure what a clue means? Press the <span class="q">?</span> next to it.</p>
+        <h3>The clues</h3>
+        <ul>
+          <li><strong>Tag</strong>, <strong>Studio</strong> or <strong>Producer</strong>: what the anime databases list for it.</li>
+          <li><strong>Released in the 2000s</strong>: the decade it first aired.</li>
+          <li><strong>Based on a manga</strong>, <strong>Movie</strong>: where it comes from and its format.</li>
+          <li><strong>One cour (9–14 episodes)</strong>, <strong>Long-runner (50+ episodes)</strong>: episodes of that entry. Each season counts on its own.</li>
+          <li><strong>Top 1000 rated</strong>, <strong>Rated 8+</strong>, <strong>Top 500 most popular</strong>, <strong>Outside the top 500 most popular</strong>: ratings, and popularity from this week's AniList ranking.</li>
+          <li><strong>One-word title</strong>, <strong>Title has a number</strong>, <strong>Title starts with K</strong>: the title as the search shows it.</li>
+        </ul>
+        <p class="note">Not sure what a clue means? Press the <span class="q">?</span> next to it.</p>
 
-      <h3>Guesses</h3>
-      <ul>
-        <li>A right answer locks the cell. It can't be changed afterwards, so choose well.</li>
-        <li>Each anime can only be used once per grid.</li>
-        <li>A wrong answer counts as a mistake. There's no limit, so keep trying.</li>
-        <li>Stuck? <strong>Give up</strong> ends the round. Empty cells score nothing.</li>
-      </ul>
+        <h3>Guesses</h3>
+        <ul>
+          <li>A right answer locks the cell. It can't be changed afterwards, so choose well.</li>
+          <li>Each anime can only be used once per grid.</li>
+          <li>A wrong answer counts as a mistake. There's no limit, so keep trying.</li>
+          <li>Stuck? <strong>Give up</strong> ends the round. Empty cells score nothing.</li>
+        </ul>
 
-      <h3>Scoring</h3>
-      <p>
-        Each cell scores 0 to 100 points depending on how <strong>obscure</strong> your anime is, measured by how many
-        people follow it on AniList. Hugely popular picks score little; hidden gems score a lot. A full grid is worth
-        up to 900.
-      </p>
-      <p class="tiers">
-        🟩 Common, under 40 · 🟨 Uncommon, 40+ · 🟥 Rare, 70+ · 💎 Very rare, 90+
-      </p>
-      <p>
-        Mistakes don't take points away, but on the <a routerLink="/leaderboard" (click)="close()">leaderboard</a>
-        fewer guesses win a tie.
-      </p>
+        <h3>Scoring</h3>
+        <p>
+          Each cell scores 0 to 100 points depending on how <strong>obscure</strong> your anime is, measured by how many
+          people follow it on AniList. Hugely popular picks score little; hidden gems score a lot. A full grid is worth
+          up to 900.
+        </p>
+        <p class="tiers">
+          🟩 Common, under 40 · 🟨 Uncommon, 40+ · 🟥 Rare, 70+ · 💎 Very rare, 90+
+        </p>
+        <p>
+          Mistakes don't take points away, but on the <a routerLink="/leaderboard" (click)="close()">leaderboard</a>
+          fewer guesses win a tie.
+        </p>
 
-      <h3>Every day</h3>
-      <p>
-        A new grid comes out at midnight UTC; the countdown above the grid shows how long to go. Missed one? Older grids
-        are in the <a routerLink="/archive" (click)="close()">archive</a>. When you're done, share your result: it
-        shows your rarity colours, never your answers.
-      </p>
+        <h3>Every day</h3>
+        <p>
+          A new grid comes out at midnight UTC; the countdown above the grid shows how long to go. Missed one? Older grids
+          are in the <a routerLink="/archive" (click)="close()">archive</a>. When you're done, share your result: it
+          shows your rarity colours, never your answers.
+        </p>
+      </div>
 
-      <button type="button" class="primary" (click)="close()">Got it</button>
+      <div class="foot">
+        <button type="button" class="primary" (click)="close()">Got it</button>
+      </div>
     </div>
   `,
   styles: `
-    :host { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; }
+    /* Fit the visible viewport on phones: dvh follows the browser's toolbars (vh is the largest size and runs behind
+       them), and the safe-area insets keep clear of notches. The header and footer stay put, only the body scrolls. */
+    :host { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+      padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+        max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+      box-sizing: border-box; }
     .backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); }
-    .dialog { position: relative; width: min(36rem, calc(100vw - 1rem)); max-height: calc(100vh - 1rem); overflow: auto;
-      background: var(--bg); color: var(--fg); border: 1px solid var(--fg); padding: 0.75rem 1rem; box-sizing: border-box; }
+    .dialog { position: relative; width: min(36rem, 100%); max-height: 100%; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--fg); border: 1px solid var(--fg); box-sizing: border-box; }
+    .head { flex: none; display: flex; justify-content: space-between; align-items: center;
+      padding: 0.75rem 1rem 0.5rem; border-bottom: 1px solid var(--line); }
+    .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem 0.75rem; }
+    .foot { flex: none; padding: 0.5rem 1rem 0.75rem; border-top: 1px solid var(--line); }
     .dialog:focus { outline: none; }
-    .head { display: flex; justify-content: space-between; align-items: center; }
     h2 { margin: 0; font-size: 1.2rem; }
     h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
     ul { padding-left: 1.2rem; margin: 0.25rem 0; }
@@ -97,7 +109,7 @@ export class HowToPlay {
     .tiers { font-size: 0.9rem; }
     .close { min-width: 44px; min-height: 44px; border: 1px solid var(--fg); background: var(--bg); color: var(--fg);
       cursor: pointer; font: inherit; }
-    .primary { margin-top: 0.75rem; min-height: 44px; padding: 0 1.25rem; font: inherit; border: 1px solid var(--fg);
+    .primary { min-height: 44px; padding: 0 1.25rem; font: inherit; border: 1px solid var(--fg);
       background: var(--fg); color: var(--bg); cursor: pointer; }
   `,
 })
