@@ -74,22 +74,22 @@ describe('ResultComponent reveal', () => {
     expect(el.textContent).toContain('60 pts');
   });
 
-  it('links each answer to its MyAnimeList page, with AniList beside it, or to AniList alone', async () => {
+  it('links each answer to its AniList page, with MAL beside it, or to MAL alone', async () => {
     const el = await render({
       cells: [
         {
           index: 0,
           possibleMatches: 2,
-          examples: [example(1, 10, false), { ...example(2, 60, false), malId: null }],
+          examples: [example(1, 10, false), { ...example(2, 60, false), aniListId: null }],
         },
       ],
     });
 
     const items = el.querySelectorAll('.reveal ul > li');
     const first = Array.from(items[0].querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(first).toEqual(['https://myanimelist.net/anime/1', 'https://anilist.co/anime/101']);
+    expect(first).toEqual(['https://anilist.co/anime/101', 'https://myanimelist.net/anime/1']);
     expect(items[0].querySelector('a')?.getAttribute('target')).toBe('_blank');
     const second = Array.from(items[1].querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(second).toEqual(['https://anilist.co/anime/102']);
+    expect(second).toEqual(['https://myanimelist.net/anime/2']);
   });
 });

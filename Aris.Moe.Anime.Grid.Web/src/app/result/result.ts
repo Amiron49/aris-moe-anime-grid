@@ -26,8 +26,8 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
           }
           @if (example.malId && example.aniListId) {
             <span class="sources">
-              <a [href]="aniListUrl(example.aniListId)" target="_blank" rel="noopener noreferrer"
-                [attr.aria-label]="example.title + ' on AniList'">AniList</a>
+              <a [href]="malUrl(example.malId)" target="_blank" rel="noopener noreferrer"
+                [attr.aria-label]="example.title + ' on MyAnimeList'">MAL</a>
             </span>
           }
         </span>
@@ -160,15 +160,15 @@ export class ResultComponent {
 
   protected emoji = emojiFor;
 
-  /** The anime's MyAnimeList page, or its AniList page if it has no MAL ID. */
+  /** The anime's AniList page, or its MyAnimeList page if it has no AniList ID. */
   protected sourceUrl(example: RevealExampleDto): string | null {
-    if (example.malId) return `https://myanimelist.net/anime/${example.malId}`;
-    if (example.aniListId) return this.aniListUrl(example.aniListId);
+    if (example.aniListId) return `https://anilist.co/anime/${example.aniListId}`;
+    if (example.malId) return this.malUrl(example.malId);
     return null;
   }
 
-  protected aniListUrl(id: number): string {
-    return `https://anilist.co/anime/${id}`;
+  protected malUrl(id: number): string {
+    return `https://myanimelist.net/anime/${id}`;
   }
 
   /** The best-known answers (the lowest scores), or every answer when the cell has only a few. */
