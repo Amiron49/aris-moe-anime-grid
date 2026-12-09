@@ -123,6 +123,18 @@ describe('PickerComponent', () => {
     expect(count()).toBe('1 possible anime fits this cell');
   });
 
+  it('says so when a search is rate limited, instead of "no anime found"', async () => {
+    search.mockRejectedValueOnce({ responseStatusCode: 429 });
+    const fixture = await render();
+    await type(fixture, 'cowboy');
+    const text = fixture.nativeElement.querySelector('ul').textContent;
+    expect(text).toContain('Too many requests');
+    expect(text).not.toContain('No anime found');
+
+    await type(fixture, 'cowboy b');
+    expect(fixture.nativeElement.querySelector('ul').textContent).not.toContain('Too many requests');
+  });
+
   it('leaves the count out when the server sent none', async () => {
     const fixture = await render();
     expect(fixture.nativeElement.querySelector('.possible')).toBeNull();
