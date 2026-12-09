@@ -1203,12 +1203,19 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Starts an AniList or MyAnimeList login. The browser comes back to `/account`.",
+        "summary": "Starts an AniList or MyAnimeList login. The browser comes back to `/account`, or to\r\nreturnUrl if it is a path on this site (such as the Discord link page).",
         "parameters": [
           {
             "name": "provider",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "returnUrl",
+            "in": "query",
             "schema": {
               "type": "string"
             }
