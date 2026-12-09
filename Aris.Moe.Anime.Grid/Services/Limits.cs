@@ -23,7 +23,7 @@ public class LimitsOptions
     /// <summary>
     /// Guesses one grid takes, right or wrong. 0 turns the cap off.
     /// </summary>
-    public int MaxGuessesPerGrid { get; set; } = 200;
+    public int MaxGuessesPerGrid { get; set; } = 2000;
 
     /// <summary>
     /// An alert goes out once the database file (with its WAL) is this big. 0 turns it off.
