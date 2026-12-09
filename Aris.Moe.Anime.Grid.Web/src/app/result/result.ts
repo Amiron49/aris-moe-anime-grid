@@ -18,7 +18,19 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
         @if (example.coverUrl) {
           <img [src]="example.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
         }
-        <span class="title">{{ example.title }}</span>
+        <span class="title">
+          @if (sourceUrl(example); as url) {
+            <a [href]="url" target="_blank" rel="noopener noreferrer">{{ example.title }}</a>
+          } @else {
+            {{ example.title }}
+          }
+          @if (example.malId && example.aniListId) {
+            <span class="sources">
+              <a [href]="aniListUrl(example.aniListId)" target="_blank" rel="noopener noreferrer"
+                [attr.aria-label]="example.title + ' on AniList'">AniList</a>
+            </span>
+          }
+        </span>
         <span class="tier">{{ emoji(example.tier) }} {{ label(example.tier) }} · {{ example.score }} {{ example.score === 1 ? 'pt' : 'pts' }}</span>
       </li>
     </ng-template>
@@ -123,6 +135,9 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .reveal ul li { display: flex; align-items: center; gap: 0.5rem; padding: 2px 0; }
     .reveal img { width: 28px; height: 40px; object-fit: cover; }
     .reveal ul li .title { flex: 1; }
+    .title a { color: inherit; }
+    .sources { font-size: 0.75rem; margin-left: 0.35rem; white-space: nowrap; }
+    .sources a { color: var(--muted); }
     .tier { font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .only { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.25rem; }
     .reveal ul li.divider { gap: 0.5rem; padding: 0.3rem 0; font-size: 0.8rem; color: var(--muted); }
@@ -144,6 +159,17 @@ export class ResultComponent {
   protected readonly dummyCells = computed(() => Array.from({ length: (this.grid().size ?? 3) ** 2 }));
 
   protected emoji = emojiFor;
+
+  /** The anime's MyAnimeList page, or its AniList page if it has no MAL ID. */
+  protected sourceUrl(example: RevealExampleDto): string | null {
+    if (example.malId) return `https://myanimelist.net/anime/${example.malId}`;
+    if (example.aniListId) return this.aniListUrl(example.aniListId);
+    return null;
+  }
+
+  protected aniListUrl(id: number): string {
+    return `https://anilist.co/anime/${id}`;
+  }
 
   /** The best-known answers (the lowest scores), or every answer when the cell has only a few. */
   protected worst(examples: RevealExampleDto[] | null | undefined): RevealExampleDto[] {

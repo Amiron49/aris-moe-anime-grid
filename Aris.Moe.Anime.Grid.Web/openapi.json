@@ -3543,7 +3543,9 @@
           "coverUrl",
           "score",
           "tier",
-          "obscure"
+          "obscure",
+          "malId",
+          "aniListId"
         ],
         "type": "object",
         "properties": {
@@ -3570,6 +3572,22 @@
           "obscure": {
             "type": "boolean",
             "description": "Whether this is one of the most obscure answers (the best picks) rather than one of the best-known (the worst picks). Always false when the cell has 5 or fewer answers, as they are all shown."
+          },
+          "malId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The anime's MyAnimeList ID, for a link to its page, or null if it has none.",
+            "format": "int32"
+          },
+          "aniListId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The anime's AniList ID, for a link to its page, or null if it has none.",
+            "format": "int32"
           }
         },
         "description": "One valid answer for a cell, with the score and tier it would have earned as a guess."

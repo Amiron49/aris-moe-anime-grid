@@ -169,7 +169,7 @@ public class DailyAnimeGridController(
         {
             var score = await rarity.CellScore(pick.Anime, ct);
             return new RevealExampleDto(pick.Anime.Id, pick.Anime.Title, PlayerGridService.ToAnimeDto(pick.Anime).CoverUrl,
-                score, rarity.Tier(score), pick.Obscure);
+                score, rarity.Tier(score), pick.Obscure, pick.Anime.MalId, pick.Anime.AniListId);
         }));
 
         return new RevealCellDto(index, matches.Length,

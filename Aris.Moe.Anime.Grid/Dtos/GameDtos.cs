@@ -50,7 +50,10 @@ public record GiveUpRequest(DateOnly? Date);
 /// One valid answer for a cell, with the score and tier it would have earned as a guess.
 /// </summary>
 /// <param name="Obscure">Whether this is one of the most obscure answers (the best picks) rather than one of the best-known (the worst picks). Always false when the cell has 5 or fewer answers, as they are all shown.</param>
-public record RevealExampleDto(int Id, string Title, string? CoverUrl, int Score, RarityTier Tier, bool Obscure);
+/// <param name="MalId">The anime's MyAnimeList ID, for a link to its page, or null if it has none.</param>
+/// <param name="AniListId">The anime's AniList ID, for a link to its page, or null if it has none.</param>
+public record RevealExampleDto(int Id, string Title, string? CoverUrl, int Score, RarityTier Tier, bool Obscure, int? MalId,
+    int? AniListId);
 
 public record RevealCellDto(int Index, int PossibleMatches, RevealExampleDto[] Examples);
 
