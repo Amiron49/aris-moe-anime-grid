@@ -1,5 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { GridStateDto, RevealDto } from '../api/models';
+import { GridStateDto, RevealDto, RevealExampleDto } from '../api/models';
 import { buildShareText, copyText, shareLink, shareText } from '../core/share';
 import { emojiFor, tierLabel } from '../core/tiers';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
@@ -10,8 +11,18 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 @Component({
   selector: 'app-result',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Skeleton, SkeletonRegion],
+  imports: [NgTemplateOutlet, Skeleton, SkeletonRegion],
   template: `
+    <ng-template #answer let-example>
+      <li>
+        @if (example.coverUrl) {
+          <img [src]="example.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+        }
+        <span class="title">{{ example.title }}</span>
+        <span class="tier">{{ emoji(example.tier) }} {{ label(example.tier) }} · {{ example.score }} {{ example.score === 1 ? 'pt' : 'pts' }}</span>
+      </li>
+    </ng-template>
+
     <section class="summary" aria-labelledby="result-title">
       <h2 id="result-title">{{ grid().gaveUp ? 'Round over' : 'Grid complete!' }}</h2>
       <p class="score">
@@ -44,15 +55,24 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
                 {{ columnLabel(cell.index ?? 0) }} × {{ rowLabel(cell.index ?? 0) }}
                 <span class="count">{{ cell.possibleMatches }} possible</span>
               </h3>
+              @if (worst(cell.examples).length && !best(cell.examples).length) {
+                <p class="only">The only choices</p>
+              }
               <ul>
-                @for (example of cell.examples; track example.id) {
-                  <li>
-                    @if (example.coverUrl) {
-                      <img [src]="example.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
-                    }
-                    <span>{{ example.title }}</span>
-                    <span class="tier">{{ emoji(example.tier) }} {{ label(example.tier) }}</span>
+                @for (example of worst(cell.examples); track example.id) {
+                  <ng-container *ngTemplateOutlet="answer; context: { $implicit: example }" />
+                }
+                @if (best(cell.examples).length) {
+                  <li class="divider">
+                    <span class="line" aria-hidden="true"></span>
+                    <span><span aria-hidden="true">↑ </span>Worst<span class="visually-hidden"> picks above, the best-known</span></span>
+                    <span aria-hidden="true">·</span>
+                    <span>Best<span class="visually-hidden"> picks below, the most obscure</span><span aria-hidden="true"> ↓</span></span>
+                    <span class="line" aria-hidden="true"></span>
                   </li>
+                }
+                @for (example of best(cell.examples); track example.id) {
+                  <ng-container *ngTemplateOutlet="answer; context: { $implicit: example }" />
                 }
               </ul>
             </li>
@@ -72,7 +92,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
                 @for (example of [1, 2, 3]; track example) {
                   <li>
                     <app-skeleton shape="image" width="28px" height="40px" />
-                    <span><app-skeleton [width]="example === 2 ? '55%' : '70%'" /></span>
+                    <span class="title"><app-skeleton [width]="example === 2 ? '55%' : '70%'" /></span>
                     <app-skeleton class="tier" width="5em" />
                   </li>
                 }
@@ -102,8 +122,11 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .reveal ul { list-style: none; padding: 0; margin: 0; }
     .reveal ul li { display: flex; align-items: center; gap: 0.5rem; padding: 2px 0; }
     .reveal img { width: 28px; height: 40px; object-fit: cover; }
-    .reveal ul li span:first-of-type { flex: 1; }
-    .tier { font-size: 0.8rem; white-space: nowrap; }
+    .reveal ul li .title { flex: 1; }
+    .tier { font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .only { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.25rem; }
+    .reveal ul li.divider { gap: 0.5rem; padding: 0.3rem 0; font-size: 0.8rem; color: var(--muted); }
+    .divider .line { flex: 1; border-top: 1px dashed var(--muted); }
   `,
 })
 export class ResultComponent {
@@ -121,6 +144,16 @@ export class ResultComponent {
   protected readonly dummyCells = computed(() => Array.from({ length: (this.grid().size ?? 3) ** 2 }));
 
   protected emoji = emojiFor;
+
+  /** The best-known answers (the lowest scores), or every answer when the cell has only a few. */
+  protected worst(examples: RevealExampleDto[] | null | undefined): RevealExampleDto[] {
+    return (examples ?? []).filter((e) => !e.obscure);
+  }
+
+  /** The most obscure answers (the highest scores). Empty when the cell has only a few answers. */
+  protected best(examples: RevealExampleDto[] | null | undefined): RevealExampleDto[] {
+    return (examples ?? []).filter((e) => e.obscure);
+  }
   protected label(tier: string | null | undefined): string {
     return tierLabel[tier ?? ''] ?? '';
   }

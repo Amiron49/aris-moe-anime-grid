@@ -124,6 +124,14 @@ public class GameplayApiTests
         await Assert.That(reveal!.Cells.Length).IsEqualTo(9);
         await Assert.That(reveal.Cells[0].PossibleMatches).IsEqualTo(right.Length);
         await Assert.That(reveal.Cells[0].Examples).IsNotEmpty();
+        foreach (var cell in reveal.Cells)
+        {
+            // 3 best-known (worst) then 2 most obscure (best), or every answer when there are only a few.
+            var expected = cell.PossibleMatches > 5
+                ? new[] { false, false, false, true, true }
+                : Enumerable.Repeat(false, cell.PossibleMatches).ToArray();
+            await Assert.That(string.Join(",", cell.Examples.Select(e => e.Obscure))).IsEqualTo(string.Join(",", expected));
+        }
 
         // Same player, same grid on reload.
         var reloaded = await client.GetFromJsonAsync<GridStateDto>("/DailyAnimeGrid", Json);

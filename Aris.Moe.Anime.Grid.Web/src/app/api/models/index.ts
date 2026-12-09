@@ -1961,6 +1961,7 @@ export function deserializeIntoRevealExampleDto(revealExampleDto: Partial<Reveal
     return {
         "coverUrl": n => { revealExampleDto.coverUrl = n.getStringValue(); },
         "id": n => { revealExampleDto.id = n.getNumberValue(); },
+        "obscure": n => { revealExampleDto.obscure = n.getBooleanValue(); },
         "score": n => { revealExampleDto.score = n.getNumberValue(); },
         "tier": n => { revealExampleDto.tier = n.getEnumValue<RarityTier>(RarityTierObject); },
         "title": n => { revealExampleDto.title = n.getStringValue(); },
@@ -2609,6 +2610,9 @@ export interface RevealDto extends AdditionalDataHolder, Parsable {
      */
     date?: DateOnly | null;
 }
+/**
+ * One valid answer for a cell, with the score and tier it would have earned as a guess.
+ */
 export interface RevealExampleDto extends AdditionalDataHolder, Parsable {
     /**
      * The coverUrl property
@@ -2618,6 +2622,10 @@ export interface RevealExampleDto extends AdditionalDataHolder, Parsable {
      * The id property
      */
     id?: number | null;
+    /**
+     * Whether this is one of the most obscure answers (the best picks) rather than one of the best-known (the worst picks). Always false when the cell has 5 or fewer answers, as they are all shown.
+     */
+    obscure?: boolean | null;
     /**
      * The score property
      */
@@ -3438,6 +3446,7 @@ export function serializeRevealExampleDto(writer: SerializationWriter, revealExa
     if (!revealExampleDto || isSerializingDerivedType) { return; }
     writer.writeStringValue("coverUrl", revealExampleDto.coverUrl);
     writer.writeNumberValue("id", revealExampleDto.id);
+    writer.writeBooleanValue("obscure", revealExampleDto.obscure);
     writer.writeNumberValue("score", revealExampleDto.score);
     writer.writeEnumValue<RarityTier>("tier", revealExampleDto.tier);
     writer.writeStringValue("title", revealExampleDto.title);

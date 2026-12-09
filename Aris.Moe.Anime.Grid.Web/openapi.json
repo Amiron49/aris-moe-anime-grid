@@ -3542,7 +3542,8 @@
           "title",
           "coverUrl",
           "score",
-          "tier"
+          "tier",
+          "obscure"
         ],
         "type": "object",
         "properties": {
@@ -3565,8 +3566,13 @@
           },
           "tier": {
             "$ref": "#/components/schemas/RarityTier"
+          },
+          "obscure": {
+            "type": "boolean",
+            "description": "Whether this is one of the most obscure answers (the best picks) rather than one of the best-known (the worst picks). Always false when the cell has 5 or fewer answers, as they are all shown."
           }
-        }
+        },
+        "description": "One valid answer for a cell, with the score and tier it would have earned as a guess."
       },
       "SetCellRequest": {
         "required": [
