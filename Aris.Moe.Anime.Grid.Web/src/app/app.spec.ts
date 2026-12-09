@@ -12,6 +12,26 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('Anime Grid');
   });
 
+  it('keeps Today beside the title and opens the other links from the menu button', async () => {
+    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('header.site > a.today')?.textContent?.trim()).toBe('Today');
+
+    const toggle = el.querySelector('.menu-toggle') as HTMLButtonElement;
+    const menu = el.querySelector('#site-menu') as HTMLElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.classList).toContain('open');
+
+    document.body.click();
+    await fixture.whenStable();
+    expect(menu.classList).not.toContain('open');
+  });
+
   it('shows the running version in the footer', async () => {
     const api = { account: vi.fn().mockResolvedValue({ signedIn: false }), version: vi.fn().mockResolvedValue('2026.12.08.3') };
     TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([]), { provide: ApiService, useValue: api }] });

@@ -11,6 +11,10 @@ import { Skeleton } from './shared/skeleton';
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
+  host: {
+    '(document:click)': 'menuOpen.set(false)',
+    '(document:keydown.escape)': 'menuOpen.set(false)',
+  },
 })
 export class App {
   private readonly store = inject(AccountStore);
@@ -31,6 +35,14 @@ export class App {
   readonly accountKnown = computed(() => this.store.loaded());
 
   readonly isAdmin = computed(() => this.store.account()?.isAdmin === true);
+
+  /** On phones the links other than Today sit in a menu behind a button; any click elsewhere, or a link in it, closes it. */
+  protected readonly menuOpen = signal(false);
+
+  protected toggleMenu(event: Event): void {
+    event.stopPropagation();
+    this.menuOpen.update((open) => !open);
+  }
 
   constructor() {
     void this.store.refresh();
