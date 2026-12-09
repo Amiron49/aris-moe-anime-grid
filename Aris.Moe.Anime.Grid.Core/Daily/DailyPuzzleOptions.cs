@@ -22,6 +22,27 @@ public class DailyPuzzleOptions : IValidatableObject
     public int ScheduleDaysAhead { get; set; } = 7;
 
     public int MinMatchesPerCell { get; set; } = 50;
+
+    /// <summary>
+    /// Each grid lowers its cell minimum by a random amount with this mean (exponential: small drops common, big ones
+    /// rare). 0 turns it off.
+    /// </summary>
+    public double MinMatchesFuzzMean { get; set; } = 4;
+
+    /// <summary>
+    /// The random drop never takes the minimum below this. Above <see cref="MinMatchesPerCell"/> it has no effect.
+    /// </summary>
+    public int MinMatchesFloor { get; set; } = 30;
+
+    /// <summary>
+    /// At most this many cells per grid may have fewer than <see cref="MinMatchesPerCell"/> anime.
+    /// </summary>
+    public int MaxLowCells { get; set; } = 2;
+
+    /// <summary>
+    /// No Popular Knowledge Boost takes a cell below this many anime.
+    /// </summary>
+    public int AbsoluteMinMatches { get; set; } = 5;
     public int MaxMatchesPerCell { get; set; } = 1000;
     public int MaxGenerationAttempts { get; set; } = 250;
 
@@ -55,6 +76,14 @@ public class DailyPuzzleOptions : IValidatableObject
             yield return new ValidationResult("ScheduleDaysAhead must not be negative.", [nameof(ScheduleDaysAhead)]);
         if (RestrictionCooldownDays < 0)
             yield return new ValidationResult("RestrictionCooldownDays must not be negative.", [nameof(RestrictionCooldownDays)]);
+        if (MinMatchesFloor < 1)
+            yield return new ValidationResult("MinMatchesFloor must be at least 1.", [nameof(MinMatchesFloor)]);
+        if (AbsoluteMinMatches < 1)
+            yield return new ValidationResult("AbsoluteMinMatches must be at least 1.", [nameof(AbsoluteMinMatches)]);
+        if (MaxLowCells < 0)
+            yield return new ValidationResult("MaxLowCells must not be negative.", [nameof(MaxLowCells)]);
+        if (MinMatchesFuzzMean < 0)
+            yield return new ValidationResult("MinMatchesFuzzMean must not be negative.", [nameof(MinMatchesFuzzMean)]);
         if (MaxGenerationAttempts < 1)
             yield return new ValidationResult("MaxGenerationAttempts must be at least 1.", [nameof(MaxGenerationAttempts)]);
 

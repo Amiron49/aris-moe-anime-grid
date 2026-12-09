@@ -279,6 +279,175 @@ public class GridDefinitionGenerationRulesTests
         }
     }
 
+    private static int CellSize(AnimeInfo[] pool, IAnimeRestriction a, IAnimeRestriction b) =>
+        pool.Count(x => a.Matches(x) && b.Matches(x));
+
+    private static IEnumerable<(IAnimeRestriction Column, IAnimeRestriction Row)> Cells(GridDefinition grid) =>
+        grid.Columns.SelectMany(c => grid.Rows.Select(r => (c, r)));
+
+    [Test]
+    public async Task Generate_WeightIsPerType_SoManyTagsDontCrowdOutOtherTypes()
+    {
+        var pool = RichPool();
+        var tags = 0;
+        for (var seed = 0; seed < 100; seed++)
+        {
+            var options = Options(seed);
+            options.MaxTagsPerGrid = 3;
+            tags += GridDefinition.Generate(pool, options).Restrictions.OfType<Tag>().Count();
+        }
+
+        // Equal weights for every type: with per-candidate weights the 8 tags would fill the cap of 3 almost every time.
+        await Assert.That(tags / 100.0).IsLessThan(1.5);
+    }
+
+    [Test]
+    public async Task Generate_FuzzedMinimum_StaysAboveTheFloor_AndCapsLowCells()
+    {
+        var pool = RichPool();
+        var sawLow = false;
+        for (var seed = 0; seed < 60; seed++)
+        {
+            var options = Options(seed);
+            options.MinMatchesPerCell = 40;
+            options.MinMatchesFloor = 20;
+            options.MinMatchesFuzzMean = 10;
+            options.MaxLowCells = 1;
+            var grid = GridDefinition.Generate(pool, options);
+
+            var sizes = Cells(grid).Select(c => CellSize(pool, c.Column, c.Row)).ToList();
+            await Assert.That(sizes.All(n => n >= 20)).IsTrue();
+            await Assert.That(sizes.Count(n => n < 40)).IsLessThanOrEqualTo(1);
+            sawLow |= sizes.Any(n => n < 40);
+        }
+
+        await Assert.That(sawLow).IsTrue();
+    }
+
+    [Test]
+    public async Task DrawGridMinimum_IsMostlyNearTheTop_AndNeverBelowTheFloor()
+    {
+        var options = new GridGenerationOptions { MinMatchesPerCell = 50, MinMatchesFloor = 30, MinMatchesFuzzMean = 4 };
+        var random = new Random(1);
+        var draws = Enumerable.Range(0, 10_000).Select(_ => GridDefinition.DrawGridMinimum(options, random)).ToList();
+
+        await Assert.That(draws.Min()).IsGreaterThanOrEqualTo(30);
+        await Assert.That(draws.Max()).IsLessThanOrEqualTo(50);
+        await Assert.That(draws.Count(d => d >= 46) / 10_000.0).IsGreaterThan(0.6);
+        await Assert.That(draws.Count(d => d <= 40) / 10_000.0).IsLessThan(0.15);
+
+        options.MinMatchesFuzzMean = 0;
+        await Assert.That(GridDefinition.DrawGridMinimum(options, random)).IsEqualTo(50);
+    }
+
+    [Test]
+    public async Task Generate_PopularKnowledgeBoost_AllowsSmallCellsOnlyForBoostedClues()
+    {
+        var pool = RichPool();
+        var boostedUsed = 0;
+        for (var seed = 0; seed < 60; seed++)
+        {
+            var options = Options(seed);
+            options.MaxLowCells = 9;
+            options.AbsoluteMinMatches = 2;
+            options.TypeWeights = new Dictionary<string, double> { ["Top"] = 50 };
+            options.PopularKnowledgeBoosts = new Dictionary<string, double> { ["Top:10"] = 0.2 };
+            var grid = GridDefinition.Generate(pool, options);
+
+            foreach (var (column, row) in Cells(grid))
+            {
+                var size = CellSize(pool, column, row);
+                if (size >= 10)
+                    continue;
+
+                await Assert.That(column.Identity == "Top:10" || row.Identity == "Top:10").IsTrue();
+                await Assert.That(size).IsGreaterThanOrEqualTo(2);
+            }
+
+            boostedUsed += grid.Restrictions.Count(r => r.Identity == "Top:10");
+        }
+
+        await Assert.That(boostedUsed).IsGreaterThan(0);
+
+        // Without the boost, "Top 10" has only 10 anime and never makes 10 per cell with another clue.
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var options = Options(seed);
+            options.TypeWeights = new Dictionary<string, double> { ["Top"] = 50 };
+            await Assert.That(GridDefinition.Generate(pool, options).Restrictions.Select(r => r.Identity)).DoesNotContain("Top:10");
+        }
+    }
+
+    [Test]
+    public async Task Generate_NoBoostClue_KeepsTheNormalMinimum()
+    {
+        var pool = RichPool();
+        foreach (var a in pool)
+            a.PopularityKnown = true;
+
+        for (var seed = 0; seed < 40; seed++)
+        {
+            var options = Options(seed);
+            options.MaxLowCells = 9;
+            options.AbsoluteMinMatches = 1;
+            options.UnpopularThreshold = 300;
+            options.TypeWeights = new Dictionary<string, double> { ["Unpopular"] = 50, ["Top"] = 50 };
+            options.PopularKnowledgeBoosts = new Dictionary<string, double> { ["Top"] = 0.1 };
+            options.NoBoost = ["Unpopular"];
+            var grid = GridDefinition.Generate(pool, options);
+
+            foreach (var (column, row) in Cells(grid).Where(c => c.Column is Unpopular || c.Row is Unpopular))
+                await Assert.That(CellSize(pool, column, row)).IsGreaterThanOrEqualTo(10);
+        }
+    }
+
+    [Test]
+    public async Task Generate_NeverPairsRatingWithPopular_ButAllowsUnpopular()
+    {
+        var pool = RichPool();
+        foreach (var a in pool)
+            a.PopularityKnown = true;
+
+        var sawRatingWithUnpopular = false;
+        for (var seed = 0; seed < 60; seed++)
+        {
+            var options = Options(seed);
+            options.UnpopularThreshold = 200;
+            options.TypeWeights = new Dictionary<string, double> { ["Popular"] = 20, ["Unpopular"] = 20, ["Top"] = 20, ["Score"] = 20 };
+            var restrictions = GridDefinition.Generate(pool, options).Restrictions.ToList();
+
+            var rating = restrictions.Count(r => r is Top or Score);
+            await Assert.That(rating).IsLessThanOrEqualTo(1);
+            await Assert.That(rating > 0 && restrictions.OfType<Popular>().Any()).IsFalse();
+            await Assert.That(restrictions.OfType<Popular>().Any() && restrictions.OfType<Unpopular>().Any()).IsFalse();
+            sawRatingWithUnpopular |= rating > 0 && restrictions.OfType<Unpopular>().Any();
+        }
+
+        await Assert.That(sawRatingWithUnpopular).IsTrue();
+    }
+
+    [Test]
+    public async Task Generate_UsesTitleClues_AtMostOnePerGrid()
+    {
+        var pool = RichPool();
+        string[] titles = ["Naruto", "Komi-san wa", "Overlord II", "Kimetsu no Yaiba", "Bleach", "Mob Psycho 100", "Shingeki no Kyojin", "Kobayashi-san Chi"];
+        for (var i = 0; i < pool.Length; i++)
+            pool[i].Title = titles[i % titles.Length];
+
+        var sawTitle = false;
+        for (var seed = 0; seed < 40; seed++)
+        {
+            var options = Options(seed);
+            options.TypeWeights = new Dictionary<string, double> { ["TitleTrait"] = 20, ["TitleStartsWith"] = 20 };
+            var restrictions = GridDefinition.Generate(pool, options).Restrictions.ToList();
+            var title = restrictions.Count(r => r is TitleTrait or TitleStartsWith);
+            await Assert.That(title).IsLessThanOrEqualTo(1);
+            sawTitle |= title == 1;
+        }
+
+        await Assert.That(sawTitle).IsTrue();
+    }
+
     [Test]
     public async Task IsDateRelated_TrueWhenDecadeInGrid()
     {

@@ -176,6 +176,10 @@ public class DailyPuzzleService(
             Size = daily.GridSize,
             MinMatchesPerCell = daily.MinMatchesPerCell,
             MaxMatchesPerCell = daily.MaxMatchesPerCell,
+            MinMatchesFuzzMean = daily.MinMatchesFuzzMean,
+            MinMatchesFloor = daily.MinMatchesFloor,
+            MaxLowCells = daily.MaxLowCells,
+            AbsoluteMinMatches = daily.AbsoluteMinMatches,
             MaxAttempts = daily.MaxGenerationAttempts,
             MaxTagsPerGrid = daily.MaxTagsPerGrid,
             RecentlyUsed = recentlyUsed,
@@ -183,7 +187,10 @@ public class DailyPuzzleService(
             ExcludedTags = restrictions.EffectiveExcludedTags,
             MinWellKnownMatches = restrictions.MinWellKnownMatches,
             WellKnownPoolSize = restrictions.WellKnownPoolSize,
-            PopularThresholds = restrictions.EffectivePopularThresholds
+            PopularThresholds = restrictions.EffectivePopularThresholds,
+            PopularKnowledgeBoosts = restrictions.PopularKnowledgeBoosts,
+            NoBoost = restrictions.EffectiveNoBoost,
+            UnpopularThreshold = restrictions.UnpopularThreshold
         };
 
         try

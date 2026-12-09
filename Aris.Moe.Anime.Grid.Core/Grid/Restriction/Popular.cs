@@ -14,7 +14,7 @@ public class Popular(int rank) : IAnimeRestriction<int, Popular.Definition, Popu
 
     public string Explain() => $"Top {Config} most popular";
 
-    public string Describe() => $"Among the {Config} most popular anime on AniList.";
+    public string Describe() => $"Among the {Config} most popular anime on AniList, based on this week's ranking.";
 
     public static Popular Create(int value) => new(value);
 

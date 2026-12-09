@@ -29,7 +29,23 @@ public class AnimeInfo
     /// </summary>
     public int? AniListId { get; set; }
 
-    public required string Title { get; set; }
+    public required string Title
+    {
+        get => _title;
+        set
+        {
+            _title = value;
+            _titleTraits = null;
+        }
+    }
+
+    private string _title = string.Empty;
+    private TitleTraits? _titleTraits;
+
+    /// <summary>
+    /// Facts about <see cref="Title"/> (the title shown in search) that title restrictions check. Worked out once.
+    /// </summary>
+    public TitleTraits TitleTraits => _titleTraits ??= Anime.TitleTraitsOf.Compute(_title);
     public required string[] Synonyms { get; set; }
     public required int Year { get; set; }
     public required Format Format { get; set; }
@@ -47,6 +63,12 @@ public class AnimeInfo
     /// Kept in memory only and refreshed whenever the popularity list changes.
     /// </summary>
     public int? PopularityRank { get; set; }
+
+    /// <summary>
+    /// Whether a popularity list was loaded when <see cref="PopularityRank"/> was set. Without one, a null rank means
+    /// "unknown", not "outside the list".
+    /// </summary>
+    public bool PopularityKnown { get; set; }
     public required string[] Tags { get; set; }
     public required string[] Studios { get; set; }
 
