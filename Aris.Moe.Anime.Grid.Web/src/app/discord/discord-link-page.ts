@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DiscordLinkPreviewDto } from '../api/models';
+import { AccountStore } from '../core/account.store';
 import { ApiService, errorMessage } from '../core/api.service';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
@@ -24,13 +25,36 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
       @if (p.alreadyLinked) {
         <p>This device is already linked to <strong>{{ p.username }}</strong>. Nothing to do.</p>
         <p><a routerLink="/">Play today's grid</a></p>
-      } @else {
+      } @else if (account()?.signedIn) {
         <p>
-          Link the Discord user <strong>{{ p.username }}</strong> to the grids you play on this device? The bot can
-          then post your results in Discord servers where you ask it to. Your results are posted under a spoiler and
-          never ping anyone.
+          Link the Discord user <strong>{{ p.username }}</strong> to your account
+          <strong>{{ account()!.displayName }}</strong>? The bot can then post your results in Discord servers where you
+          ask it to. Your results are posted under a spoiler and never ping anyone.
         </p>
         <button type="button" (click)="confirm()" [disabled]="busy()">Link {{ p.username }}</button>
+        <p class="note">
+          Only link a Discord account that's yours. You can unlink any time on the
+          <a routerLink="/account">account page</a> or with <code>/animegrid unlink</code>.
+        </p>
+      } @else {
+        <div class="warn" role="note">
+          <p><strong>You're not signed in in this browser.</strong></p>
+          <p>
+            If you have an account, sign in here first, or the link goes to an anonymous player instead of your account.
+            On a phone, Discord often opens links in its own browser, which doesn't share your sign-in with Safari or
+            Chrome. You can also copy this link and open it in the browser you play in.
+          </p>
+          <p class="actions">
+            <a class="button primary" routerLink="/signin" [queryParams]="{ returnUrl: here() }">Sign in, then link</a>
+            <button type="button" (click)="copy()">{{ copyLabel() }}</button>
+          </p>
+        </div>
+        <p>
+          No account? Link the Discord user <strong>{{ p.username }}</strong> to the grids you play anonymously in this
+          browser. The bot can then post your results in Discord servers where you ask it to. Your results are posted
+          under a spoiler and never ping anyone.
+        </p>
+        <button type="button" (click)="confirm()" [disabled]="busy()">Link {{ p.username }} to this browser</button>
         <p class="note">
           Only link a Discord account that's yours. You can unlink any time on the
           <a routerLink="/account">account page</a> or with <code>/animegrid unlink</code>.
@@ -47,6 +71,11 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     }
   `,
   styles: `
+    .warn { border: 2px solid var(--fg); padding: 0 0.75rem; margin: 1rem 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .button { display: inline-flex; align-items: center; font: inherit; padding: 0.35rem 0.75rem; border: 1px solid var(--fg);
+      background: var(--bg); color: var(--fg); text-decoration: none; min-height: 44px; box-sizing: border-box; }
+    .button.primary { background: var(--fg); color: var(--bg); }
     button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer;
       min-height: 44px; }
     button:disabled { opacity: 0.5; cursor: default; }
@@ -55,6 +84,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 })
 export class DiscordLinkPage implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly store = inject(AccountStore);
 
   /** From the link the bot sent. */
   readonly token = input<string>();
@@ -63,6 +93,11 @@ export class DiscordLinkPage implements OnInit {
   readonly done = signal<string | null>(null);
   readonly problem = signal<string | null>(null);
   readonly busy = signal(false);
+  readonly copyLabel = signal('Copy this link');
+  /** Who this browser is signed in as; a phone's Discord browser usually isn't signed in even when Safari is. */
+  readonly account = computed(() => this.store.account());
+  /** This page, to come back to after signing in. */
+  readonly here = computed(() => `/link/discord?token=${encodeURIComponent(this.token() ?? '')}`);
 
   async ngOnInit(): Promise<void> {
     const token = this.token();
@@ -71,9 +106,19 @@ export class DiscordLinkPage implements OnInit {
       return;
     }
     try {
-      this.preview.set(await this.api.discordLinkPreview(token));
+      const [preview] = await Promise.all([this.api.discordLinkPreview(token), this.store.refresh()]);
+      this.preview.set(preview);
     } catch (e) {
       this.problem.set(linkError(e));
+    }
+  }
+
+  async copy(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(location.origin + this.here());
+      this.copyLabel.set('Link copied');
+    } catch {
+      this.copyLabel.set("Couldn't copy: use the browser's share button");
     }
   }
 
@@ -96,6 +141,7 @@ function linkError(e: unknown): string {
   const status = (e as { responseStatusCode?: number })?.responseStatusCode;
   if (status === 404) return "Discord isn't set up on this site.";
   if (status === 400) return "This link has expired or isn't valid.";
-  if (status === 409) return 'This Discord user is already linked to another account. Sign in to that account, or unlink Discord there first.';
+  if (status === 409)
+    return 'This Discord user is already linked to an account. Sign in to that account in this browser, or open the link in the browser where you are signed in.';
   return errorMessage(e);
 }

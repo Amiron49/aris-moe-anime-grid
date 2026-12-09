@@ -89,18 +89,22 @@ public class AuthController(
     }
 
     /// <summary>
-    /// Starts an AniList or MyAnimeList login. The browser comes back to <c>/account</c>.
+    /// Starts an AniList or MyAnimeList login. The browser comes back to <c>/account</c>, or to the return URL.
     /// </summary>
+    /// <param name="provider">AniList or MyAnimeList.</param>
+    /// <param name="returnUrl">Where to go after the login, if it is a path on this site (such as the Discord link page).</param>
     [HttpGet("external/{provider}")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult External(string provider)
+    public IActionResult External(string provider, [FromQuery] string? returnUrl = null)
     {
         if (!providers.Contains(provider))
             return NotFound();
 
         var properties = new AuthenticationProperties { RedirectUri = "/auth/external/complete" };
         properties.Items[ExternalLogins.ProviderItem] = provider;
+        if (IsLocalPath(returnUrl))
+            properties.Items[ExternalLogins.ReturnUrlItem] = returnUrl;
         return Challenge(properties, provider);
     }
 
@@ -125,6 +129,9 @@ public class AuthController(
         if (signedIn == null)
             return Redirect("/account?error=" + Uri.EscapeDataString(error ?? "The login failed."));
 
+        if (result.Properties!.Items.TryGetValue(ExternalLogins.ReturnUrlItem, out var returnUrl) && IsLocalPath(returnUrl))
+            return Redirect(returnUrl!);
+
         var merged = signedIn.Merged?.Moved ?? 0;
         return Redirect($"/account?signedIn={Uri.EscapeDataString(provider)}" + (merged > 0 ? $"&merged={merged}" : ""));
     }
@@ -139,6 +146,14 @@ public class AuthController(
         await identity.SignOut();
         return NoContent();
     }
+
+    /// <summary>
+    /// A path on this site, so a crafted login link can't send someone elsewhere afterwards. Browsers drop tabs and line
+    /// breaks from URLs ("/\t/evil.example" becomes "//evil.example"), so no control characters or spaces either.
+    /// </summary>
+    public static bool IsLocalPath(string? url) =>
+        !string.IsNullOrEmpty(url) && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\')) &&
+        !url.Any(c => char.IsControl(c) || char.IsWhiteSpace(c));
 
     private BadRequestObjectResult BadRequestWith(string field, string error)
     {

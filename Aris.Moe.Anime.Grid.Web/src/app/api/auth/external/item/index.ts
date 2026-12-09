@@ -11,22 +11,31 @@ import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type Requ
  */
 export interface WithProviderItemRequestBuilder extends BaseRequestBuilder<WithProviderItemRequestBuilder> {
     /**
-     * Starts an AniList or MyAnimeList login. The browser comes back to `/account`.
+     * Starts an AniList or MyAnimeList login. The browser comes back to `/account`, or to the return URL.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @throws {ProblemDetails} error when the service returns a 404 status code
      */
-     get(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<void>;
+     get(requestConfiguration?: RequestConfiguration<WithProviderItemRequestBuilderGetQueryParameters> | undefined) : Promise<void>;
     /**
-     * Starts an AniList or MyAnimeList login. The browser comes back to `/account`.
+     * Starts an AniList or MyAnimeList login. The browser comes back to `/account`, or to the return URL.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
-     toGetRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
+     toGetRequestInformation(requestConfiguration?: RequestConfiguration<WithProviderItemRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
+}
+/**
+ * Starts an AniList or MyAnimeList login. The browser comes back to `/account`, or to the return URL.
+ */
+export interface WithProviderItemRequestBuilderGetQueryParameters {
+    /**
+     * Where to go after the login, if it is a path on this site (such as the Discord link page).
+     */
+    returnUrl?: string;
 }
 /**
  * Uri template for the request builder.
  */
-export const WithProviderItemRequestBuilderUriTemplate = "{+baseurl}/auth/external/{provider}";
+export const WithProviderItemRequestBuilderUriTemplate = "{+baseurl}/auth/external/{provider}{?returnUrl*}";
 /**
  * Metadata for all the requests in the request builder.
  */
