@@ -1,10 +1,10 @@
 @if (grid(); as grid) {
   <header class="status">
     <span>{{ isArchive() ? 'Archive · ' : '' }}<strong>{{ grid.date?.toString() }}</strong></span>
-    <span>
-      {{ grid.guessCount }} {{ grid.guessCount === 1 ? 'guess' : 'guesses' }} · {{ filled() }}/{{ size() * size() }} filled
+    <span class="next">Next in {{ countdown() }}</span>
+    <span class="progress">
+      {{ grid.guessCount }} {{ grid.guessCount === 1 ? 'guess' : 'guesses' }} · {{ filled() }}/{{ size() * size() }}
     </span>
-    <span>Next grid in {{ countdown() }}</span>
   </header>
 
   <table class="grid">
@@ -99,9 +99,9 @@
 } @else {
   <app-skeleton-region label="Loading the grid…">
     <header class="status">
-      <span><app-skeleton width="6.5em" /></span>
-      <span><app-skeleton width="9em" /></span>
-      <span><app-skeleton width="7em" /></span>
+      <span><app-skeleton width="5.5em" /></span>
+      <span class="next"><app-skeleton width="7em" /></span>
+      <span class="progress"><app-skeleton width="7em" /></span>
     </header>
 
     <table class="grid">

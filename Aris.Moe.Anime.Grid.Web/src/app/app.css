@@ -1,17 +1,45 @@
 :host { display: block; max-width: 40rem; margin: 0 auto; padding: 0.5rem; box-sizing: border-box; }
 header.site {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem;
-  border-bottom: 1px solid var(--fg); margin-bottom: 0.75rem;
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--fg); margin-bottom: 0.5rem; padding-bottom: 0.25rem;
 }
-h1 { font-size: 1.4rem; margin: 0.25rem 0 0.5rem; }
+h1 { font-size: 1.4rem; margin: 0; line-height: 1.2; }
 h1 a { color: inherit; text-decoration: none; }
 footer.site { margin-top: 2rem; padding-top: 0.5rem; border-top: 1px solid var(--fg); font-size: 0.8rem; color: var(--muted); }
-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem; margin-left: auto; }
-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; text-decoration: none; }
-nav .account-dummy { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; }
-nav a.active { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
-footer.site a { margin-left: 0.5rem; }
+footer.site a, footer.site .link { margin-left: 0.5rem; }
+footer.site .link { font: inherit; padding: 0; border: 0; background: none; color: var(--fg); text-decoration: underline;
+  cursor: pointer; }
 footer.site app-theme-switch { display: flex; margin-top: 0.75rem; }
-.how { font: inherit; font-size: 0.85rem; min-height: 32px; padding: 0 0.6rem; border: 1px solid var(--fg);
-  border-radius: 1rem; background: var(--bg); color: var(--fg); cursor: pointer; align-self: center; }
 footer.site .version { margin-left: 0.5rem; }
+
+/* Today sits beside the title; the rest of the links sit to the right on wide screens and in a menu on phones. */
+nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem; margin-left: auto; }
+nav a, header.site .today, nav .account-dummy {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; text-decoration: none;
+}
+nav a.active, header.site .today.active { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+.account .icon { font-size: 1.1rem; }
+.account .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.menu-toggle {
+  display: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+  border: 0; background: none; cursor: pointer;
+}
+
+@media (max-width: 36rem) {
+  header.site { flex-wrap: nowrap; gap: 0 0.25rem; padding-bottom: 0; }
+  h1 { font-size: 1.3rem; white-space: nowrap; }
+  header.site .today { padding: 0 0.4rem; }
+  .menu-toggle { display: inline-flex; flex: none; margin-left: auto; }
+  nav {
+    display: none; position: absolute; top: 100%; right: 0; z-index: 10; min-width: 12rem;
+    flex-direction: column; align-items: stretch; gap: 0; margin: 1px 0 0; padding: 0.25rem 0;
+    background: var(--bg); border: 1px solid var(--fg); box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  }
+  nav.open { display: flex; }
+  nav a, nav .account-dummy { padding: 0 1rem; }
+  nav .account, nav .account-dummy { border-top: 1px solid var(--line); margin-top: 0.25rem; }
+  nav .account { gap: 0.5rem; max-width: 16rem; }
+  nav .account .name {
+    position: static; width: auto; height: auto; clip: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+}

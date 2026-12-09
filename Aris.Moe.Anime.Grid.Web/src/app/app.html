@@ -1,8 +1,18 @@
 <header class="site">
   <h1><a routerLink="/">Anime Grid</a></h1>
-  <button type="button" class="how" (click)="howToPlay.show()">How to play</button>
-  <nav aria-label="Main">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Today</a>
+  <a class="today" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Today</a>
+  <button
+    type="button"
+    class="menu-toggle"
+    aria-controls="site-menu"
+    [attr.aria-expanded]="menuOpen()"
+    aria-label="Menu"
+    (click)="toggleMenu($event)">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" />
+    </svg>
+  </button>
+  <nav id="site-menu" aria-label="Main" [class.open]="menuOpen()">
     <a routerLink="/archive" routerLinkActive="active">Archive</a>
     <a routerLink="/leaderboard" routerLinkActive="active">Leaderboard</a>
     <a routerLink="/stats" routerLinkActive="active">Stats</a>
@@ -10,7 +20,14 @@
       <a routerLink="/admin" routerLinkActive="active">Admin</a>
     }
     @if (accountKnown()) {
-      <a [routerLink]="accountLink()" routerLinkActive="active">{{ accountLabel() }}</a>
+      @if (signedIn()) {
+        <a class="account" routerLink="/account" routerLinkActive="active" [attr.title]="accountLabel()">
+          <span class="icon" aria-hidden="true">🔧</span>
+          <span class="name">{{ accountLabel() }}</span>
+        </a>
+      } @else {
+        <a class="account" routerLink="/signin" routerLinkActive="active">Sign in</a>
+      }
     } @else {
       <span class="account-dummy" aria-busy="true">
         <span class="visually-hidden">Loading your account…</span>
@@ -27,6 +44,7 @@
 }
 <footer class="site">
   A daily anime puzzle. Anime data from anime-offline-database and AniList.
+  <button type="button" class="link" (click)="howToPlay.show()">How to play</button>
   <a routerLink="/about">About</a>
   <a routerLink="/discord">Discord bot</a>
   <a routerLink="/imprint">Impressum</a>
