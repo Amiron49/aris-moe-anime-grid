@@ -1,4 +1,4 @@
-using Aris.Moe.Anime.Grid.Core.Scoring;
+﻿using Aris.Moe.Anime.Grid.Core.Scoring;
 
 namespace Aris.Moe.Anime.Grid.Dtos;
 
@@ -46,7 +46,11 @@ public record SetCellResponse(bool Success, bool Counted, string? ErrorMessage, 
 
 public record GiveUpRequest(DateOnly? Date);
 
-public record RevealExampleDto(int Id, string Title, string? CoverUrl, int Score, RarityTier Tier);
+/// <summary>
+/// One valid answer for a cell, with the score and tier it would have earned as a guess.
+/// </summary>
+/// <param name="Obscure">Whether this is one of the most obscure answers (the best picks) rather than one of the best-known (the worst picks). Always false when the cell has 5 or fewer answers, as they are all shown.</param>
+public record RevealExampleDto(int Id, string Title, string? CoverUrl, int Score, RarityTier Tier, bool Obscure);
 
 public record RevealCellDto(int Index, int PossibleMatches, RevealExampleDto[] Examples);
 

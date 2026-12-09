@@ -130,7 +130,7 @@ public class DailyAnimeGridController(
     [ProducesResponseType<RevealDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RevealDto>> Reveal(DateOnly? date)
+    public async Task<ActionResult<RevealDto>> Reveal(DateOnly? date, CancellationToken ct)
     {
         var (target, definition, error) = await playerGrids.ResolveGrid(date);
         if (definition == null)
@@ -140,27 +140,43 @@ public class DailyAnimeGridController(
         if (grid is not { IsFinished: true })
             return StatusCode(StatusCodes.Status403Forbidden, new ErrorDto("Finish the grid first."));
 
-        var cells = new List<RevealCellDto>();
+        var cells = new Task<RevealCellDto>[definition.Slots];
         for (var i = 0; i < definition.Slots; i++)
         {
             var (column, row) = definition.GetByIndex((uint)i)!.Value;
-            var matches = await search.Matches(column, row);
-
-            // The 3 best-known answers and 2 obscure ones. Estimates only, so revealing never calls AniList.
-            var picks = matches.Take(3).Concat(matches.Skip(3).TakeLast(2)).DistinctBy(a => a.Id);
-            var examples = new List<RevealExampleDto>();
-            foreach (var anime in picks)
-            {
-                var score = (int)Math.Round(100 * await rarity.EstimateObscurity(anime), MidpointRounding.AwayFromZero);
-                examples.Add(new RevealExampleDto(anime.Id, anime.Title, PlayerGridService.ToAnimeDto(anime).CoverUrl,
-                    score, rarity.Tier(score)));
-            }
-
-            cells.Add(new RevealCellDto(i, matches.Length, examples.ToArray()));
+            cells[i] = RevealCell(i, await search.Matches(column, row), ct);
         }
 
-        return Ok(new RevealDto(target, cells.ToArray()));
+        return Ok(new RevealDto(target, await Task.WhenAll(cells)));
     }
+
+    /// <summary>
+    /// The 3 best-known answers (the lowest scores) and the 2 most obscure ones (the highest), each group from low to high
+    /// score. A cell with <see cref="RevealExamples"/> or fewer answers shows all of them in one group.
+    /// </summary>
+    private async Task<RevealCellDto> RevealCell(int index, AnimeInfo[] matches, CancellationToken ct)
+    {
+        // Scored exactly like a guess, so the numbers match what a player would have got. Outside the popularity top
+        // list that is one AniList lookup, cached in memory and the same for every player, so only the first reveal
+        // of the day makes them.
+        var allShown = matches.Length <= RevealExamples;
+        var picks = allShown
+            ? matches.Select(a => (Anime: a, Obscure: false))
+            : matches.Take(3).Select(a => (Anime: a, Obscure: false))
+                .Concat(matches.TakeLast(2).Select(a => (Anime: a, Obscure: true)));
+
+        var examples = await Task.WhenAll(picks.Select(async pick =>
+        {
+            var score = await rarity.CellScore(pick.Anime, ct);
+            return new RevealExampleDto(pick.Anime.Id, pick.Anime.Title, PlayerGridService.ToAnimeDto(pick.Anime).CoverUrl,
+                score, rarity.Tier(score), pick.Obscure);
+        }));
+
+        return new RevealCellDto(index, matches.Length,
+            examples.OrderBy(e => e.Obscure).ThenBy(e => e.Score).ThenBy(e => e.Title, StringComparer.Ordinal).ToArray());
+    }
+
+    private const int RevealExamples = 5;
 
     private static ErrorDto DateErrorDto(PlayerGridService.DateError error) => error switch
     {
