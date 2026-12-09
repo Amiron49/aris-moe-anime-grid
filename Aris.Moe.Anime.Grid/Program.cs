@@ -194,8 +194,24 @@ else
     app.UseHttpsRedirection();
 }
 
+// index.html must be revalidated so a deploy is picked up at once: a cached copy points at hashed chunks the new
+// image no longer has. The hashed bundles themselves never change under their name, so they can be cached for good.
+// Angular's output-hashed bundles, e.g. chunk-B0sBfLHe.js, main-IX4J5FU6.js, styles-5INURTSO.css.
+var hashedBundle = new System.Text.RegularExpressions.Regex(@"^(chunk|main|polyfills|styles)-[A-Za-z0-9_-]{8}\.(js|css)$");
+var staticFileOptions = new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var name = ctx.File.Name;
+        if (name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            ctx.Context.Response.Headers.CacheControl = "no-cache";
+        else if (hashedBundle.IsMatch(name))
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    }
+};
+
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(staticFileOptions);
 
 app.UseAuthentication();
 // After authentication, so requests count against their player; before anything that touches the database.
@@ -218,7 +234,7 @@ app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks
 app.MapControllers();
 
 // The Angular app handles every other route.
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", staticFileOptions);
 
 app.Run();
 
