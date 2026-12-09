@@ -11,21 +11,21 @@ import { type BaseRequestBuilder, type DateOnly, type Parsable, type ParsableFac
  */
 export interface ArchiveRequestBuilder extends BaseRequestBuilder<ArchiveRequestBuilder> {
     /**
-     * Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows futurepuzzles.
+     * Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows futurepuzzles or puzzles before the launch cutoff.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<ArchiveDto>}
      * @throws {ErrorDto} error when the service returns a 400 status code
      */
      get(requestConfiguration?: RequestConfiguration<ArchiveRequestBuilderGetQueryParameters> | undefined) : Promise<ArchiveDto | undefined>;
     /**
-     * Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows futurepuzzles.
+     * Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows futurepuzzles or puzzles before the launch cutoff.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<ArchiveRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows futurepuzzles.
+ * Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows futurepuzzles or puzzles before the launch cutoff.
  */
 export interface ArchiveRequestBuilderGetQueryParameters {
     from?: DateOnly;

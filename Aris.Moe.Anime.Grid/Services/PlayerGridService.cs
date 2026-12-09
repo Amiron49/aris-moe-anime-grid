@@ -16,6 +16,7 @@ public class PlayerGridService(
     IPuzzleClock clock,
     IAnimeRarity rarity,
     PlayerIdentity player,
+    ILaunchCutoff cutoff,
     IMemoryCache cache)
 {
     public enum DateError
@@ -26,13 +27,16 @@ public class PlayerGridService(
     }
 
     /// <summary>
-    /// Resolves the puzzle date: today when none is given. Future dates are only open to admins.
+    /// Resolves the puzzle date: today when none is given. Future dates are only open to admins; dates before the
+    /// launch cutoff to nobody.
     /// </summary>
     public async Task<(DateOnly Date, GridDefinition? Grid, DateError Error)> ResolveGrid(DateOnly? date)
     {
         var target = date ?? clock.Today;
         if (target > clock.Today && !player.IsAdmin)
             return (target, null, DateError.Future);
+        if (await cutoff.IsHidden(target))
+            return (target, null, DateError.NoGrid);
 
         var grid = await dailyPuzzle.GetForDate(target);
         return grid == null ? (target, null, DateError.NoGrid) : (target, grid, DateError.None);

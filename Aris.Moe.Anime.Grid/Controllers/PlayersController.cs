@@ -20,16 +20,19 @@ public class PlayersController(
     IPlayerRepository players,
     IPuzzleClock clock,
     IAnimeRarity rarity,
+    ILaunchCutoff cutoff,
     IOptions<JsonOptions> jsonOptions) : ControllerBase
 {
     /// <summary>
-    /// Stats and streaks. A player without a cookie gets all zeros.
+    /// Stats and streaks. A player without a cookie gets all zeros. Grids before the launch cutoff don't count.
     /// </summary>
     [HttpGet("stats")]
     [ProducesResponseType<PlayerStatsDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PlayerStatsDto>> Stats()
     {
         var grids = identity.CurrentPlayerId is { } id ? await players.GetGrids(id) : [];
+        if (await cutoff.Get() is { } first)
+            grids = grids.Where(g => g.Date >= first).ToList();
         var stats = PlayerStats.Calculate(grids, clock.Today, rarity.Tier);
         return Ok(new PlayerStatsDto(stats.Played, stats.Finished, stats.CompletionRate, stats.AverageScore,
             stats.BestScore, stats.AverageGuesses, stats.CurrentStreak, stats.BestStreak,

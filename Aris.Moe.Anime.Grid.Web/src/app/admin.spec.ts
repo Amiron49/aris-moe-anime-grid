@@ -113,8 +113,12 @@ describe('AdminPuzzles', () => {
     };
     const adminPuzzles = vi.fn().mockResolvedValue([puzzle]);
     const generatePuzzle = vi.fn().mockResolvedValue(puzzle);
+    const launchCutoff = vi.fn().mockResolvedValue(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ApiService, useValue: { adminStats, adminPuzzles, generatePuzzle } }],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { adminStats, adminPuzzles, generatePuzzle, launchCutoff } },
+      ],
     });
     const fixture = TestBed.createComponent(AdminPuzzles);
     await fixture.whenStable();
@@ -126,12 +130,88 @@ describe('AdminPuzzles', () => {
     const today = text(articles[3] as HTMLElement);
     expect(today).toContain('4 played · 3 finished · 1 gave up · avg score 210.5');
     expect([...articles[3].querySelectorAll('td')].map((td) => td.textContent?.trim())).toEqual(['5', '15', '25', '35']);
-    expect(today).toContain("Already played, so it can't be replaced.");
+    expect(today).toContain('Already played; replacing voids those plays.');
+    expect(text(el)).toContain('No cutoff: every day is visible.');
     // Past empty days have nothing to generate; future ones do.
     expect(articles[0].querySelector('button')).toBeNull();
     (articles[4].querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(generatePuzzle).toHaveBeenCalledWith('2026-12-09');
+  });
+
+  const playedPuzzle = {
+    date: date('2026-12-08'),
+    gridId: 'g',
+    hasBeenPlayed: true,
+    columns: [{ label: 'Movie' }],
+    rows: [{ label: 'TV' }],
+    cells: [{ index: 0, possibleMatches: 50 }],
+    stats: { players: 4, finished: 3, gaveUp: 1, averageScore: 210.5 },
+  };
+
+  it('force-replaces a played grid only after confirming how many plays it voids', async () => {
+    const adminStats = vi.fn().mockResolvedValue({ today: date('2026-12-08') });
+    const adminPuzzles = vi.fn().mockResolvedValue([playedPuzzle]);
+    const replacePuzzle = vi.fn().mockResolvedValue({ ...playedPuzzle, hasBeenPlayed: false });
+    const launchCutoff = vi.fn().mockResolvedValue(null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { adminStats, adminPuzzles, replacePuzzle, launchCutoff } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminPuzzles);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    button(el, 'Replace anyway…').click();
+    await fixture.whenStable();
+    expect(replacePuzzle).not.toHaveBeenCalled();
+    const today = text(el.querySelectorAll('article')[3] as HTMLElement);
+    expect(today).toContain('4 players have played this grid (3 finished).');
+    expect(today).toContain('voids those plays');
+
+    button(el, 'Void 4 plays and replace').click();
+    await fixture.whenStable();
+    expect(replacePuzzle).toHaveBeenCalledWith('2026-12-08', true);
+    expect(text(el)).toContain('Replaced the grid for 2026-12-08 and voided its plays.');
+  });
+
+  it('edits the launch cutoff and marks earlier days as hidden', async () => {
+    const adminStats = vi.fn().mockResolvedValue({ today: date('2026-12-08') });
+    const adminPuzzles = vi.fn().mockResolvedValue([playedPuzzle]);
+    const launchCutoff = vi.fn().mockResolvedValue('2026-12-07');
+    const setLaunchCutoff = vi.fn().mockImplementation(async (d: string | null) => d);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { adminStats, adminPuzzles, launchCutoff, setLaunchCutoff } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminPuzzles);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const articles = el.querySelectorAll('article');
+    // The window starts on 2026-12-05; the 5th and 6th are before the cutoff, the 7th is the cutoff day.
+    expect([...articles].map((a) => a.classList.contains('hidden'))).toEqual([
+      true, true, false, false, false, false, false, false, false, false, false, false, false, false,
+    ]);
+    expect(text(articles[0] as HTMLElement)).toContain('hidden from players');
+    expect((el.querySelector('input[type=date]') as HTMLInputElement).value).toBe('2026-12-07');
+
+    const input = el.querySelector('input[type=date]') as HTMLInputElement;
+    input.value = '2026-12-10';
+    button(el, 'Save').click();
+    await fixture.whenStable();
+    expect(setLaunchCutoff).toHaveBeenCalledWith('2026-12-10');
+    expect(text(el)).toContain("The cutoff is after today, so players can't play today's grid.");
+    expect(el.querySelectorAll('article.hidden').length).toBe(5);
+
+    button(el, 'Show every day').click();
+    await fixture.whenStable();
+    expect(setLaunchCutoff).toHaveBeenLastCalledWith(null);
+    expect(el.querySelectorAll('article.hidden').length).toBe(0);
   });
 
   it('adds days across month ends', () => {

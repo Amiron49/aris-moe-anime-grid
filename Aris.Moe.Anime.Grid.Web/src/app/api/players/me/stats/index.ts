@@ -11,13 +11,13 @@ import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type Requ
  */
 export interface StatsRequestBuilder extends BaseRequestBuilder<StatsRequestBuilder> {
     /**
-     * Stats and streaks. A player without a cookie gets all zeros.
+     * Stats and streaks. A player without a cookie gets all zeros. Grids before the launch cutoff don't count.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<PlayerStatsDto>}
      */
      get(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<PlayerStatsDto | undefined>;
     /**
-     * Stats and streaks. A player without a cookie gets all zeros.
+     * Stats and streaks. A player without a cookie gets all zeros. Grids before the launch cutoff don't count.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */

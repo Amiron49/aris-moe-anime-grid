@@ -18,9 +18,11 @@ public interface IDailyPuzzleService
     Task<Result<GridDefinition>> GenerateForDate(DateOnly date, CancellationToken ct = default);
 
     /// <summary>
-    /// Replaces the grid of <paramref name="date"/> with a new one. Fails if it has already been played.
+    /// Replaces the grid of <paramref name="date"/> with a new one. Fails if it has already been played, unless
+    /// <paramref name="force"/> is set: then the plays of the old grid are voided (see
+    /// <see cref="IGridRepository.ReplaceForDate"/>).
     /// </summary>
-    Task<Result<GridDefinition>> ReplaceForDate(DateOnly date, CancellationToken ct = default);
+    Task<Result<ReplacedGrid>> ReplaceForDate(DateOnly date, bool force = false, CancellationToken ct = default);
 
     /// <summary>
     /// Makes sure today and the next <see cref="DailyPuzzleOptions.ScheduleDaysAhead"/> days have a grid.
@@ -83,29 +85,34 @@ public class DailyPuzzleService(
         }
     }
 
-    public async Task<Result<GridDefinition>> ReplaceForDate(DateOnly date, CancellationToken ct = default)
+    public async Task<Result<ReplacedGrid>> ReplaceForDate(DateOnly date, bool force = false, CancellationToken ct = default)
     {
         await GenerationLock.WaitAsync(ct);
         try
         {
             var existing = await gridRepository.GetByDate(date);
-            if (existing != null && await gridRepository.HasBeenPlayed(existing.Id))
-                return Result.Fail(new GridAlreadyPlayedError(date));
+            var plays = existing == null ? 0 : await gridRepository.CountPlays(existing.Id);
+            if (plays > 0 && !force)
+                return Result.Fail(new GridAlreadyPlayedError(date, plays));
 
             var generated = await Generate(date);
             if (generated.IsFailed)
-                return generated;
+                return generated.ToResult<ReplacedGrid>();
 
+            int voided;
             try
             {
-                await gridRepository.ReplaceForDate(date, generated.Value);
+                voided = await gridRepository.ReplaceForDate(date, generated.Value, force);
             }
             catch (GridAlreadyPlayedException)
             {
-                return Result.Fail(new GridAlreadyPlayedError(date));
+                return Result.Fail(new GridAlreadyPlayedError(date, await gridRepository.CountPlays(existing!.Id)));
             }
 
-            return generated;
+            if (voided > 0)
+                logger.LogWarning("Replaced the played grid {OldGridId} of {Date} with {GridId}; voided {Plays} plays.",
+                    existing!.Id, date, generated.Value.Id, voided);
+            return Result.Ok(new ReplacedGrid(generated.Value, voided));
         }
         finally
         {
@@ -191,4 +198,13 @@ public class DailyPuzzleService(
     }
 }
 
-public class GridAlreadyPlayedError(DateOnly date) : Error($"The grid for {date:yyyy-MM-dd} has already been played and can't be replaced.");
+/// <summary>
+/// The new grid of a date, and how many plays of the old one were voided.
+/// </summary>
+public record ReplacedGrid(GridDefinition Grid, int VoidedPlays);
+
+public class GridAlreadyPlayedError(DateOnly date, int plays)
+    : Error($"The grid for {date:yyyy-MM-dd} has already been played {plays} {(plays == 1 ? "time" : "times")}. Replacing it voids those plays.")
+{
+    public int Plays { get; } = plays;
+}

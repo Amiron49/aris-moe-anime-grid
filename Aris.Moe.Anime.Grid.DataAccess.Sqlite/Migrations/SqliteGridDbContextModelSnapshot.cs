@@ -378,6 +378,21 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.ToTable("Players");
                 });
 
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("Settings");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")

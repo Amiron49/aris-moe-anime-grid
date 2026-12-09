@@ -20,6 +20,7 @@ public class DiscordInteractions(
     IPuzzleClock clock,
     IDailyPuzzleService dailyPuzzle,
     IAnimeGridRepository grids,
+    ILaunchCutoff cutoff,
     IOptionsMonitor<DiscordOptions> options,
     TimeProvider timeProvider)
 {
@@ -246,6 +247,8 @@ public class DiscordInteractions(
             return Reply("Use a date like 2026-12-08.");
         if (date > clock.Today)
             return Reply("That puzzle isn't out yet.");
+        if (await cutoff.IsHidden(date, ct))
+            return Reply($"There is no puzzle for {date:yyyy-MM-dd}.");
 
         var config = await db.DiscordGuilds.AsNoTracking().FirstOrDefaultAsync(g => g.GuildId == guildId, ct);
         if (config?.ChannelId == null)

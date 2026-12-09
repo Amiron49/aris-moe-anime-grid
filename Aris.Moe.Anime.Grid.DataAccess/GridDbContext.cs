@@ -31,6 +31,7 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
     public DbSet<DbDiscordAutopost> DiscordAutoposts { get; set; } = null!;
     public DbSet<DbDiscordOutbox> DiscordOutbox { get; set; } = null!;
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
+    public DbSet<DbSetting> Settings { get; set; } = null!;
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

@@ -12,7 +12,11 @@ namespace Aris.Moe.Anime.Grid.Controllers;
 [ApiController]
 [Route("DailyAnimeGrid/Leaderboard")]
 [Produces("application/json")]
-public class LeaderboardController(ILeaderboardRepository leaderboards, IPuzzleClock clock, PlayerIdentity identity)
+public class LeaderboardController(
+    ILeaderboardRepository leaderboards,
+    IPuzzleClock clock,
+    PlayerIdentity identity,
+    ILaunchCutoff cutoff)
     : ControllerBase
 {
     public const int MaxLines = 100;
@@ -40,7 +44,8 @@ public class LeaderboardController(ILeaderboardRepository leaderboards, IPuzzleC
             _ => to
         };
 
-        var lines = Leaderboard.Rank(await leaderboards.Results(from, to));
+        // Days before the launch cutoff don't count (and a range that ends before it is empty).
+        var lines = Leaderboard.Rank(await leaderboards.Results(await cutoff.ClampFrom(from), to));
         var me = identity.CurrentPlayerId;
         var top = lines.Take(MaxLines).Select(l => ToDto(l, me)).ToArray();
         var mine = lines.FirstOrDefault(l => l.PlayerId == me);
