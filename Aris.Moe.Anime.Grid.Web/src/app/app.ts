@@ -23,13 +23,12 @@ export class App {
   /** The running release, shown in the footer. */
   protected readonly version = signal<string | null>(null);
 
-  /** The account page once signed in, otherwise the sign-in page. */
-  readonly accountLink = computed(() => (this.store.account()?.signedIn ? '/account' : '/signin'));
-  /** The display name once signed in, otherwise an invitation to sign in. */
-  readonly accountLabel = computed(() => {
-    const account = this.store.account();
-    return account?.signedIn ? (account.displayName ?? 'Account') : 'Sign in';
-  });
+  readonly signedIn = computed(() => this.store.account()?.signedIn === true);
+  /**
+   * The display name once signed in. Names can be long, so the header shows it as a 🔧 icon (name in the tooltip and
+   * for screen readers) and the phone menu cuts it short.
+   */
+  readonly accountLabel = computed(() => this.store.account()?.displayName ?? 'Account');
 
   /** Until the account is known the header can't tell "Sign in" from a name, so it shows a stand-in. */
   readonly accountKnown = computed(() => this.store.loaded());

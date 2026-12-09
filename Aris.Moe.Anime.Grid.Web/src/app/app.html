@@ -21,7 +21,14 @@
       <a routerLink="/admin" routerLinkActive="active">Admin</a>
     }
     @if (accountKnown()) {
-      <a class="account" [routerLink]="accountLink()" routerLinkActive="active">{{ accountLabel() }}</a>
+      @if (signedIn()) {
+        <a class="account" routerLink="/account" routerLinkActive="active" [attr.title]="accountLabel()">
+          <span class="icon" aria-hidden="true">🔧</span>
+          <span class="name">{{ accountLabel() }}</span>
+        </a>
+      } @else {
+        <a class="account" routerLink="/signin" routerLinkActive="active">Sign in</a>
+      }
     } @else {
       <span class="account-dummy" aria-busy="true">
         <span class="visually-hidden">Loading your account…</span>

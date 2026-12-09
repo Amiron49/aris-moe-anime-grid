@@ -18,6 +18,8 @@ nav a, header.site .today, nav .account-dummy {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; text-decoration: none;
 }
 nav a.active, header.site .today.active { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+.account .icon { font-size: 1.1rem; }
+.account .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .menu-toggle {
   display: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
   border: 0; background: none; cursor: pointer;
@@ -37,6 +39,10 @@ nav a.active, header.site .today.active { text-decoration: underline; text-under
   nav.open { display: flex; }
   nav a, nav .account-dummy { padding: 0 1rem; }
   nav .account, nav .account-dummy { border-top: 1px solid var(--line); margin-top: 0.25rem; }
+  nav .account { gap: 0.5rem; max-width: 16rem; }
+  nav .account .name {
+    position: static; width: auto; height: auto; clip: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
 }
 
 /* The narrowest phones (320px) need a little less of everything to keep the row on one line. */
