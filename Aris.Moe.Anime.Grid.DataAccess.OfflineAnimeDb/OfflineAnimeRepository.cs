@@ -2,6 +2,7 @@ using System.Text.Json;
 using Aris.Moe.Anime.Grid.Core;
 using FluentResults;
 using Aris.Moe.Anime.Grid.Core.Anime;
+using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Popularity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -29,11 +30,14 @@ public class OfflineAnimeRepository : IAnimeRepository
     private readonly ILogger<OfflineAnimeRepository> _logger;
     private readonly IAnimePopularity? _popularity;
     private readonly SemaphoreSlim _loadLock = new(1, 1);
+    private readonly IPuzzleClock? _clock;
     private volatile Snapshot? _snapshot;
+    private volatile Pool? _pool;
 
     public OfflineAnimeRepository(IOptions<OfflineAnimeOptions> options, ILogger<OfflineAnimeRepository>? logger = null,
-        IAnimePopularity? popularity = null)
+        IAnimePopularity? popularity = null, IPuzzleClock? clock = null)
     {
+        _clock = clock;
         _options = options.Value;
         _filePath = _options.FilePath;
         _logger = logger ?? NullLogger<OfflineAnimeRepository>.Instance;
@@ -61,7 +65,27 @@ public class OfflineAnimeRepository : IAnimeRepository
 
     public bool IsLoaded => _snapshot is { All.Length: > 0 };
 
-    public async Task<AnimeInfo[]> GetAll() => (await GetSnapshot()).All;
+    /// <summary>
+    /// The playable anime (see <see cref="PlayablePool"/>). The array is the same until the data or the season changes,
+    /// so the search index and other caches keyed on it are rebuilt exactly then.
+    /// </summary>
+    public async Task<AnimeInfo[]> GetAll()
+    {
+        var snapshot = await GetSnapshot();
+        var today = _clock?.Today ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var season = PlayablePool.SeasonIndex(today);
+        var pool = _pool;
+        if (pool != null && ReferenceEquals(pool.Snapshot, snapshot) && pool.Season == season)
+            return pool.Anime;
+
+        pool = new Pool(snapshot, season, snapshot.All.Where(a => PlayablePool.IsPlayable(a, today)).ToArray());
+        _pool = pool;
+        return pool.Anime;
+    }
+
+    /// <summary>
+    /// Any known anime, playable or not, so answers placed before an anime left the pool keep showing.
+    /// </summary>
 
     public async Task<AnimeInfo?> Get(int id) => (await GetSnapshot()).ById.GetValueOrDefault(id);
 
@@ -463,6 +487,8 @@ public class OfflineAnimeRepository : IAnimeRepository
 
         return null;
     }
+
+    private sealed record Pool(Snapshot Snapshot, int Season, AnimeInfo[] Anime);
 
     private sealed record Snapshot(AnimeInfo[] All, Dictionary<int, AnimeInfo> ById)
     {

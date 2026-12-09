@@ -84,6 +84,25 @@ public class TestApp : WebApplicationFactory<Program>
             }));
         }
 
+        // Not aired yet, so never part of a grid or the search.
+        lines.Add(JsonSerializer.Serialize(new
+        {
+            sources = new[] { $"https://myanimelist.net/anime/{UpcomingAnimeId}" },
+            title = "Brand New Upcoming Show",
+            type = "TV",
+            episodes = 0,
+            status = "UPCOMING",
+            animeSeason = new { season = "SPRING", year = 2099 },
+            picture = "https://example.test/new.jpg",
+            synonyms = Array.Empty<string>(),
+            studios = new[] { "studio a" },
+            producers = Array.Empty<string>(),
+            relatedAnime = Array.Empty<string>(),
+            tags = tags
+        }));
+
         File.WriteAllLines(path, lines);
     }
+
+    public const int UpcomingAnimeId = 601;
 }

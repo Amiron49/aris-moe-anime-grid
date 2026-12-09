@@ -1,4 +1,6 @@
 ﻿using Aris.Moe.Anime.Grid.Core;
+using Aris.Moe.Anime.Grid.Core.Anime;
+using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Errors;
 using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Core.Scoring;
@@ -25,6 +27,7 @@ public class DailyAnimeGridController(
     IAnimeRarity rarity,
     PlayerIdentity player,
     GridFinishedNotifier finished,
+    IPuzzleClock clock,
     TimeProvider timeProvider) : ControllerBase
 {
     /// <summary>
@@ -61,6 +64,10 @@ public class DailyAnimeGridController(
         var anime = await animeRepository.Get(request.AnimeId);
         if (anime == null)
             return Ok(new SetCellResponse(false, false, "That anime doesn't exist.", await playerGrids.ToDto(target, grid)));
+        // Search doesn't offer anime outside the pool, but a request can still name one. It isn't counted as a mistake.
+        if (!PlayablePool.IsPlayable(anime, clock.Today))
+            return Ok(new SetCellResponse(false, false, "That anime is too new to count yet.",
+                await playerGrids.ToDto(target, grid)));
 
         // Only correct guesses are scored, so wrong guesses never cause an AniList lookup.
         var check = grid.Check(request.Index, anime);

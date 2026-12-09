@@ -58,6 +58,11 @@ public class AnimeInfo
     public AiringSeason Season { get; set; }
 
     /// <summary>
+    /// Whether it has finished airing. See <see cref="PlayablePool"/> for what this keeps out of grids.
+    /// </summary>
+    public AiringStatus Status { get; set; }
+
+    /// <summary>
     /// Number of episodes, 0 when unknown.
     /// </summary>
     public int Episodes { get; set; }
