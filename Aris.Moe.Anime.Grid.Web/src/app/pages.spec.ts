@@ -88,6 +88,7 @@ describe('AboutPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('this site is AI slop');
     const links = [...el.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links).toContain('https://github.com/cedya77/anime-offline-database');
     expect(links).toContain('https://github.com/manami-project/anime-offline-database');
     expect(links).toContain('https://anilist.co');
     expect(links).toContain('https://github.com/Amiron49/aris-moe-anime-grid');

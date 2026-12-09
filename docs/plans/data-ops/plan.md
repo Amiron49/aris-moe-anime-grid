@@ -53,6 +53,8 @@ Nothing. This is the first thing to build; most other plans assume stable anime 
 ```json
 "OfflineAnime": {
   "FilePath": "data/anime-offline-database.jsonl",
+  "Repository": "cedya77/anime-offline-database", // manami-project's original was archived 2026-07-04
+  "StaleAfter": "21.00:00:00",                    // alert when the latest release is older than this
   "UpdateInterval": "1.00:00:00"
 },
 "ConnectionStrings": { "DefaultConnection": "..." }

@@ -1,3 +1,4 @@
+using Aris.Moe.Anime.Grid.Core.Alerts;
 using FluentResults;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -17,13 +18,19 @@ public class OfflineAnimeDatabaseUpdater : IOfflineAnimeDatabaseUpdater
     private readonly IOptionsMonitor<OfflineAnimeOptions> _options;
     private readonly OfflineAnimeRepository _repository;
     private readonly ILogger<OfflineAnimeDatabaseUpdater> _logger;
+    private readonly IAlerts? _alerts;
+    private readonly TimeProvider _time;
 
     public OfflineAnimeDatabaseUpdater(
         IServiceScopeFactory scopeFactory,
         IOptionsMonitor<OfflineAnimeOptions> options,
         OfflineAnimeRepository repository,
-        ILogger<OfflineAnimeDatabaseUpdater> logger)
+        ILogger<OfflineAnimeDatabaseUpdater> logger,
+        IAlerts? alerts = null,
+        TimeProvider? time = null)
     {
+        _alerts = alerts;
+        _time = time ?? TimeProvider.System;
         _scopeFactory = scopeFactory;
         _options = options;
         _repository = repository;
@@ -49,6 +56,7 @@ public class OfflineAnimeDatabaseUpdater : IOfflineAnimeDatabaseUpdater
                 return infoResult.ToResult();
 
             var info = infoResult.Value;
+            WarnIfStale(info);
             var currentTag = await ReadTag(filePath);
             if (info.TagName == currentTag && File.Exists(filePath))
             {
@@ -97,6 +105,27 @@ public class OfflineAnimeDatabaseUpdater : IOfflineAnimeDatabaseUpdater
             TryDelete(tempPath);
             return Result.Fail(new Error("An error occurred while updating the offline anime database.").CausedBy(ex));
         }
+    }
+
+    /// <summary>
+    /// The source repository may stop publishing without any error (manami-project did, in July 2026), so an old latest
+    /// release is worth an alert of its own.
+    /// </summary>
+    private void WarnIfStale(RemoteReleaseInfo info)
+    {
+        if (info.PublishedAt is not { } publishedAt)
+            return;
+
+        var options = _options.CurrentValue;
+        var age = _time.GetUtcNow() - publishedAt;
+        if (options.StaleAfter <= TimeSpan.Zero || age <= options.StaleAfter)
+            return;
+
+        _logger.LogWarning("The latest anime-offline-database release {TagName} from {Repository} is {Days} days old.",
+            info.TagName, options.Repository, (int)age.TotalDays);
+        _alerts?.Raise(AlertKind.AnimeDatabaseStale,
+            $"The latest anime-offline-database release ({info.TagName} from {options.Repository}) is {(int)age.TotalDays} days old. " +
+            "The source may have stopped publishing; the data in use stays.");
     }
 
     private static async Task<string?> ReadTag(string filePath)

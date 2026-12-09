@@ -50,6 +50,7 @@ public class DiscordAlerts(IOptionsMonitor<AlertOptions> options, TimeProvider t
     public static string Title(AlertKind kind) => kind switch
     {
         AlertKind.AnimeDatabaseUpdateFailed => "Anime database update failed",
+        AlertKind.AnimeDatabaseStale => "Anime database source looks abandoned",
         AlertKind.PopularityUpdateFailed => "AniList popularity update failed",
         AlertKind.ReplicationFailed => "Database backup (Litestream) problem",
         AlertKind.Error => "Error",

@@ -47,7 +47,8 @@ confession. Read the code with that in mind; it's been tested, not hand-polished
 - **Admin area**: puzzle management, players, and a live server dashboard (CPU, memory, I/O over server-sent events).
 - **Small footprint**: one container with SQLite, replicated to object storage by Litestream. Sized for a small VPS.
 
-Anime data comes from [manami-project/anime-offline-database](https://github.com/manami-project/anime-offline-database),
+Anime data comes from [anime-offline-database](https://github.com/cedya77/anime-offline-database) (ODbL), continued by
+cedya77 from [manami-project's original](https://github.com/manami-project/anime-offline-database),
 with popularity from AniList. Cover images load straight from MyAnimeList's and AniList's CDNs.
 
 ## Stack

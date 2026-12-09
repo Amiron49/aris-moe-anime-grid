@@ -1,9 +1,11 @@
 using System.Text;
+using Aris.Moe.Anime.Grid.Core.Alerts;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 using FluentResults;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 
 namespace Aris.Moe.Anime.Grid.Core.Tests;
@@ -153,6 +155,39 @@ public class OfflineAnimeDatabaseUpdaterTests : IDisposable
 
         await Assert.That(result.IsSuccess).IsTrue();
         await _downloader.Received(1).Download("https://example.com/v1");
+    }
+
+    [Test]
+    public async Task Update_OldLatestRelease_RaisesStaleAlert_AndStillInstalls()
+    {
+        var now = new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero);
+        var alerts = Substitute.For<IAlerts>();
+        var info = new RemoteReleaseInfo("2026-27", "https://example.com/2026-27", now.AddDays(-30));
+        _downloader.GetLatestReleaseInfo().Returns(Result.Ok(info));
+        _downloader.Download(info.DownloadUrl).Returns(_ => Result.Ok(ToStream(V1)));
+        var updater = new OfflineAnimeDatabaseUpdater(_scopeFactory, _options, _repository,
+            Substitute.For<ILogger<OfflineAnimeDatabaseUpdater>>(), alerts, new FakeTimeProvider(now));
+
+        var result = await updater.Update();
+
+        await Assert.That(result.IsSuccess).IsTrue();
+        alerts.Received(1).Raise(AlertKind.AnimeDatabaseStale, Arg.Is<string>(m => m.Contains("2026-27") && m.Contains("30 days")));
+    }
+
+    [Test]
+    public async Task Update_RecentLatestRelease_RaisesNoAlert()
+    {
+        var now = new DateTimeOffset(2026, 12, 9, 0, 0, 0, TimeSpan.Zero);
+        var alerts = Substitute.For<IAlerts>();
+        var info = new RemoteReleaseInfo("2026-49", "https://example.com/2026-49", now.AddDays(-3));
+        _downloader.GetLatestReleaseInfo().Returns(Result.Ok(info));
+        _downloader.Download(info.DownloadUrl).Returns(_ => Result.Ok(ToStream(V1)));
+        var updater = new OfflineAnimeDatabaseUpdater(_scopeFactory, _options, _repository,
+            Substitute.For<ILogger<OfflineAnimeDatabaseUpdater>>(), alerts, new FakeTimeProvider(now));
+
+        await updater.Update();
+
+        alerts.DidNotReceiveWithAnyArgs().Raise(default, default!);
     }
 
     [Test]
