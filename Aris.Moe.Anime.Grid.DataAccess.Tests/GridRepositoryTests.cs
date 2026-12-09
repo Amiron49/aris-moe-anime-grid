@@ -1,5 +1,6 @@
 using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Core.Grid.Restriction;
+using Aris.Moe.Anime.Grid.Core.Players;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Aris.Moe.Anime.Grid.DataAccess.Tests;
@@ -77,6 +78,35 @@ public class GridRepositoryTests
 
         await Assert.That(await repository.HasBeenPlayed(original.Id)).IsTrue();
         await Assert.That(() => repository.ReplaceForDate(Day, TestDatabase.SimpleGrid())).Throws<GridAlreadyPlayedException>();
+    }
+
+    [Test]
+    public async Task ReplaceForDate_Force_KeepsPlayedGridWithoutDate()
+    {
+        using var db = new TestDatabase();
+        using var scope = db.Scope();
+        var repository = scope.ServiceProvider.GetRequiredService<IGridRepository>();
+        var grids = scope.ServiceProvider.GetRequiredService<IAnimeGridRepository>();
+        var players = scope.ServiceProvider.GetRequiredService<IPlayerRepository>();
+        var original = TestDatabase.SimpleGrid();
+        await repository.Save(original);
+        await repository.AssignToDate(original.Id, Day);
+        var owner = Guid.NewGuid();
+        var play = new AnimeGrid(Guid.NewGuid(), original, []);
+        await grids.Insert(owner, play);
+
+        var replacement = TestDatabase.SimpleGrid();
+        var voided = await repository.ReplaceForDate(Day, replacement, force: true);
+
+        await Assert.That(voided).IsEqualTo(1);
+        await Assert.That((await repository.GetByDate(Day))!.Id).IsEqualTo(replacement.Id);
+        await Assert.That(await repository.Get(original.Id)).IsNotNull();
+        // The play is still there, but no longer belongs to a date, so stats, archive and leaderboards skip it.
+        var summary = (await players.GetGrids(owner)).Single();
+        await Assert.That(summary.GridId).IsEqualTo(play.Id);
+        await Assert.That(summary.Date).IsNull();
+        await Assert.That(await grids.GetShared(play.Id)).IsNull();
+        await Assert.That(await grids.Get(owner, replacement.Id)).IsEmpty();
     }
 
     [Test]

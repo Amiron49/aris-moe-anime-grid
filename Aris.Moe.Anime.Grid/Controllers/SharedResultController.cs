@@ -27,6 +27,7 @@ public partial class SharedResultController(
     PlayerIdentity player,
     IGridImageRenderer renderer,
     IPuzzleClock clock,
+    ILaunchCutoff cutoff,
     IMemoryCache cache,
     IWebHostEnvironment environment,
     IOptionsMonitor<DiscordOptions> site) : ControllerBase
@@ -111,8 +112,14 @@ public partial class SharedResultController(
     /// </summary>
     private string SiteUrl => site.CurrentValue.SiteUrl.TrimEnd('/');
 
-    private async Task<SharedGrid?> Load(string shareId) =>
-        ShareIds.Decode(shareId) is { } id ? await grids.GetShared(id) : null;
+    /// <summary>
+    /// The shared grid, unless it is from before the launch cutoff.
+    /// </summary>
+    private async Task<SharedGrid?> Load(string shareId)
+    {
+        var shared = ShareIds.Decode(shareId) is { } id ? await grids.GetShared(id) : null;
+        return shared == null || await cutoff.IsHidden(shared.Date) ? null : shared;
+    }
 
     public static string Title(GridStateDto grid, string? playerName) =>
         $"{playerName ?? "Someone"} {(grid.GaveUp ? "played" : "finished")} Anime Grid {grid.Date:yyyy-MM-dd}";

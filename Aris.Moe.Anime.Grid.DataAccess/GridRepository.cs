@@ -70,12 +70,16 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
     public Task<bool> HasBeenPlayed(Guid gridDefinitionId) =>
         db.AnimeGrids.AnyAsync(g => g.GridDefinitionId == gridDefinitionId);
 
-    public async Task ReplaceForDate(DateOnly date, GridDefinition grid)
+    public Task<int> CountPlays(Guid gridDefinitionId) =>
+        db.AnimeGrids.CountAsync(g => g.GridDefinitionId == gridDefinitionId);
+
+    public async Task<int> ReplaceForDate(DateOnly date, GridDefinition grid, bool force = false)
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         var challenge = await db.DailyChallenges.FirstOrDefaultAsync(x => x.Date == date);
-        if (challenge != null && await HasBeenPlayed(challenge.GridDefinitionId))
+        var plays = challenge == null ? 0 : await CountPlays(challenge.GridDefinitionId);
+        if (plays > 0 && !force)
             throw new GridAlreadyPlayedException(date);
 
         await Stage(grid);
@@ -92,14 +96,14 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
 
             db.DailyChallenges.Add(new DbDailyChallenge { Date = date, GridDefinitionId = grid.Id });
 
-            // The old grid was never played and is no longer scheduled.
-            var oldGrid = await db.GridDefinitions.FindAsync(oldGridId);
-            if (oldGrid != null)
+            // An unplayed old grid is no longer needed. A played one stays with its plays, just without a date.
+            if (plays == 0 && await db.GridDefinitions.FindAsync(oldGridId) is { } oldGrid)
                 db.GridDefinitions.Remove(oldGrid);
         }
 
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        return plays;
     }
 
     public async Task<IReadOnlyList<IAnimeRestriction>> GetRestrictionsUsedBetween(DateOnly from, DateOnly to, DateOnly? except = null)

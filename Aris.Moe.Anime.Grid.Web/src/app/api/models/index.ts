@@ -89,6 +89,15 @@ export interface AdminDayStatsDto extends AdditionalDataHolder, Parsable {
      */
     stats?: AdminPuzzleStatsDto | null;
 }
+/**
+ * The launch cutoff.
+ */
+export interface AdminLaunchCutoffDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The first puzzle date players can see; earlier grids are hidden from play, the    archive, leaderboards, stats and share links. Null shows every date.
+     */
+    firstVisibleDate?: DateOnly | null;
+}
 export interface AdminPlayerDto extends AdditionalDataHolder, Parsable {
     /**
      * The createdAt property
@@ -433,6 +442,15 @@ export function createAdminDailyPreviewDtoFromDiscriminatorValue(parseNode: Pars
 // @ts-ignore
 export function createAdminDayStatsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAdminDayStatsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminLaunchCutoffDto}
+ */
+// @ts-ignore
+export function createAdminLaunchCutoffDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminLaunchCutoffDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -930,6 +948,17 @@ export function deserializeIntoAdminDayStatsDto(adminDayStatsDto: Partial<AdminD
     return {
         "date": n => { adminDayStatsDto.date = n.getDateOnlyValue(); },
         "stats": n => { adminDayStatsDto.stats = n.getObjectValue<AdminPuzzleStatsDto>(createAdminPuzzleStatsDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminLaunchCutoffDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminLaunchCutoffDto(adminLaunchCutoffDto: Partial<AdminLaunchCutoffDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "firstVisibleDate": n => { adminLaunchCutoffDto.firstVisibleDate = n.getDateOnlyValue(); },
     }
 }
 /**
@@ -2225,6 +2254,18 @@ export function serializeAdminDayStatsDto(writer: SerializationWriter, adminDayS
     writer.writeDateOnlyValue("date", adminDayStatsDto.date);
     writer.writeObjectValue<AdminPuzzleStatsDto>("stats", adminDayStatsDto.stats, serializeAdminPuzzleStatsDto);
     writer.writeAdditionalData(adminDayStatsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminLaunchCutoffDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminLaunchCutoffDto(writer: SerializationWriter, adminLaunchCutoffDto: Partial<AdminLaunchCutoffDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminLaunchCutoffDto || isSerializingDerivedType) { return; }
+    writer.writeDateOnlyValue("firstVisibleDate", adminLaunchCutoffDto.firstVisibleDate);
+    writer.writeAdditionalData(adminLaunchCutoffDto.additionalData);
 }
 /**
  * Serializes information the current object

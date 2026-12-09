@@ -168,6 +168,9 @@ no access logs. Keep it true:
    limits see real client IPs.
 3. Set the Litestream variables above, and check the bucket fills up after a few minutes.
 4. Optional: Discord (`DISCORD_*`) and AniList/MyAnimeList logins (`ANILIST_*`, `MAL_*`).
+5. On launch day, set the launch cutoff in Admin > Puzzles to the first real day. Grids before it (test days) are
+   hidden from play, the archive, leaderboards, stats and share links, but stay in the database: moving the cutoff
+   back shows them again.
 
 The Litestream binary comes from the `litestream/litestream:0.5.19` image. Check that the image is published for your
 server's architecture before deploying on ARM.

@@ -16,13 +16,14 @@ public class ArchiveController(
     IDailyPuzzleService dailyPuzzle,
     IPlayerRepository players,
     PlayerIdentity identity,
+    ILaunchCutoff cutoff,
     IPuzzleClock clock) : ControllerBase
 {
     public const int MaxDays = 366;
 
     /// <summary>
     /// Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows future
-    /// puzzles.
+    /// puzzles or puzzles before the launch cutoff.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<ArchiveDto>(StatusCodes.Status200OK)]
@@ -41,7 +42,8 @@ public class ArchiveController(
         if (end == today)
             await dailyPuzzle.GetForDate(today);
 
-        var schedule = await gridRepository.GetSchedule(start, end);
+        // Grids before the launch cutoff stay in the database but aren't listed.
+        var schedule = await gridRepository.GetSchedule(await cutoff.ClampFrom(start), end);
         var mine = identity.CurrentPlayerId is { } id
             ? (await players.GetGrids(id)).Where(g => g.Date != null).GroupBy(g => g.Date!.Value)
                 .ToDictionary(g => g.Key, g => g.First())

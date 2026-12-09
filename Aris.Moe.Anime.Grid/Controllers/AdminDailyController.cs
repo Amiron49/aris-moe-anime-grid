@@ -19,6 +19,7 @@ public class AdminDailyController(
     IDailyPuzzleService dailyPuzzle,
     IGridRepository gridRepository,
     IPuzzleClock clock,
+    ILaunchCutoff cutoff,
     AdminService admin) : ControllerBase
 {
     /// <summary>
@@ -66,15 +67,17 @@ public class AdminDailyController(
     }
 
     /// <summary>
-    /// Replaces the grid of a date with a new one. 409 if it has already been played.
+    /// Replaces the grid of a date with a new one. 409 if it has already been played, unless <paramref name="force"/>
+    /// is set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,
+    /// leaderboards and share links, and players get the new grid fresh.
     /// </summary>
     [HttpPut("{date}/replace")]
     [ProducesResponseType<AdminDailyPreviewDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<AdminDailyPreviewDto>> Replace(DateOnly date, CancellationToken ct)
+    public async Task<ActionResult<AdminDailyPreviewDto>> Replace(DateOnly date, bool force, CancellationToken ct)
     {
-        var result = await dailyPuzzle.ReplaceForDate(date, ct);
+        var result = await dailyPuzzle.ReplaceForDate(date, force, ct);
         if (result.IsFailed)
         {
             var message = string.Join("; ", result.Errors.Select(e => e.Message));
@@ -83,7 +86,27 @@ public class AdminDailyController(
                 : StatusCode(StatusCodes.Status500InternalServerError, new ErrorDto(message));
         }
 
-        return Ok(await Preview(date, result.Value));
+        return Ok(await Preview(date, result.Value.Grid));
+    }
+
+    /// <summary>
+    /// The launch cutoff: the first puzzle date players can see. Earlier grids are hidden, not deleted.
+    /// </summary>
+    [HttpGet("/admin/launch-cutoff")]
+    [ProducesResponseType<AdminLaunchCutoffDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<AdminLaunchCutoffDto>> GetCutoff(CancellationToken ct) =>
+        Ok(new AdminLaunchCutoffDto(await cutoff.Get(ct)));
+
+    /// <summary>
+    /// Sets the launch cutoff. Null shows every date again.
+    /// </summary>
+    [HttpPut("/admin/launch-cutoff")]
+    [ProducesResponseType<AdminLaunchCutoffDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<AdminLaunchCutoffDto>> SetCutoff([FromBody] AdminLaunchCutoffDto request,
+        CancellationToken ct)
+    {
+        await cutoff.Set(request.FirstVisibleDate, ct);
+        return Ok(new AdminLaunchCutoffDto(await cutoff.Get(ct)));
     }
 
     private async Task<AdminDailyPreviewDto> Preview(DateOnly date, GridDefinition grid)

@@ -23,6 +23,13 @@ public record AdminDailyPreviewDto(
 public record AdminPuzzleStatsDto(int Players, int Finished, int GaveUp, double? AverageScore, double? AverageGuesses);
 
 /// <summary>
+/// The launch cutoff.
+/// </summary>
+/// <param name="FirstVisibleDate">The first puzzle date players can see; earlier grids are hidden from play, the
+/// archive, leaderboards, stats and share links. Null shows every date.</param>
+public record AdminLaunchCutoffDto(DateOnly? FirstVisibleDate);
+
+/// <summary>
 /// Numbers about the whole instance.
 /// </summary>
 /// <param name="Active7Days">Players seen in the last 7 days (to the day: last-seen is updated at most daily).</param>

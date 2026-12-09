@@ -196,10 +196,26 @@ export class ApiService {
     return puzzle;
   }
 
-  async replacePuzzle(date: string): Promise<AdminDailyPreviewDto> {
-    const puzzle = await this.client.admin.daily.byDate(DateOnly.parse(date)!).replace.put();
+  /** With force, a grid that has been played is replaced too, and its plays are voided. */
+  async replacePuzzle(date: string, force = false): Promise<AdminDailyPreviewDto> {
+    const puzzle = await this.client.admin.daily
+      .byDate(DateOnly.parse(date)!)
+      .replace.put({ queryParameters: { force: force || undefined } });
     if (!puzzle) throw new Error('The server sent no grid.');
     return puzzle;
+  }
+
+  /** The first puzzle date players can see (yyyy-mm-dd), or null when every date is visible. */
+  async launchCutoff(): Promise<string | null> {
+    const cutoff = await this.client.admin.launchCutoff.get();
+    return cutoff?.firstVisibleDate?.toString() ?? null;
+  }
+
+  async setLaunchCutoff(date: string | null): Promise<string | null> {
+    const cutoff = await this.client.admin.launchCutoff.put({
+      firstVisibleDate: date ? DateOnly.parse(date) : null,
+    });
+    return cutoff?.firstVisibleDate?.toString() ?? null;
   }
 
   /** Deletes the player and all their data; the server also removes the cookie. */

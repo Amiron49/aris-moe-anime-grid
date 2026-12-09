@@ -26,10 +26,19 @@ public interface IGridRepository
     Task<bool> HasBeenPlayed(Guid gridDefinitionId);
 
     /// <summary>
-    /// Saves <paramref name="grid"/> and makes it the grid of <paramref name="date"/>, replacing the previous one.
+    /// How many players have opened this grid.
     /// </summary>
-    /// <exception cref="GridAlreadyPlayedException">The current grid of the date has already been played.</exception>
-    Task ReplaceForDate(DateOnly date, GridDefinition grid);
+    Task<int> CountPlays(Guid gridDefinitionId);
+
+    /// <summary>
+    /// Saves <paramref name="grid"/> and makes it the grid of <paramref name="date"/>, replacing the previous one.
+    /// An unplayed previous grid is deleted. With <paramref name="force"/>, a played one is kept but no longer linked to
+    /// the date, which voids its plays: they drop out of the archive, stats, leaderboards and share links, and players
+    /// get the new grid fresh. Returns how many plays were voided.
+    /// </summary>
+    /// <exception cref="GridAlreadyPlayedException">The current grid of the date has already been played and
+    /// <paramref name="force"/> is false.</exception>
+    Task<int> ReplaceForDate(DateOnly date, GridDefinition grid, bool force = false);
 
     /// <summary>
     /// All restrictions of grids scheduled between <paramref name="from"/> and <paramref name="to"/> (inclusive).

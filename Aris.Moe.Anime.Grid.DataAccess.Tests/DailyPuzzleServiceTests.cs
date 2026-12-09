@@ -154,13 +154,33 @@ public class DailyPuzzleServiceTests
 
         var replaced = await service.ReplaceForDate(Today);
         await Assert.That(replaced.IsSuccess).IsTrue();
-        await Assert.That(replaced.Value.Id).IsNotEqualTo(grid.Id);
+        await Assert.That(replaced.Value.Grid.Id).IsNotEqualTo(grid.Id);
+        await Assert.That(replaced.Value.VoidedPlays).IsEqualTo(0);
 
         await scope.ServiceProvider.GetRequiredService<IAnimeGridRepository>()
-            .Insert(Guid.NewGuid(), new AnimeGrid(Guid.NewGuid(), replaced.Value, []));
+            .Insert(Guid.NewGuid(), new AnimeGrid(Guid.NewGuid(), replaced.Value.Grid, []));
 
         var blocked = await service.ReplaceForDate(Today);
         await Assert.That(blocked.HasError<GridAlreadyPlayedError>()).IsTrue();
+        await Assert.That(blocked.Errors.OfType<GridAlreadyPlayedError>().Single().Plays).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ReplaceForDate_Force_VoidsPlays()
+    {
+        using var setup = new Setup();
+        using var scope = setup.Db.Scope();
+        var service = setup.Create(scope);
+        var grid = (await service.GenerateForDate(Today)).Value;
+        var playerGrids = scope.ServiceProvider.GetRequiredService<IAnimeGridRepository>();
+        await playerGrids.Insert(Guid.NewGuid(), new AnimeGrid(Guid.NewGuid(), grid, []));
+        await playerGrids.Insert(Guid.NewGuid(), new AnimeGrid(Guid.NewGuid(), grid, []));
+
+        var replaced = await service.ReplaceForDate(Today, force: true);
+
+        await Assert.That(replaced.IsSuccess).IsTrue();
+        await Assert.That(replaced.Value.VoidedPlays).IsEqualTo(2);
+        await Assert.That((await service.GetForDate(Today))!.Id).IsEqualTo(replaced.Value.Grid.Id);
     }
 
     [Test]

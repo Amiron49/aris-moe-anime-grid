@@ -11,24 +11,30 @@ import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type Requ
  */
 export interface ReplaceRequestBuilder extends BaseRequestBuilder<ReplaceRequestBuilder> {
     /**
-     * Replaces the grid of a date with a new one. 409 if it has already been played.
+     * Replaces the grid of a date with a new one. 409 if it has already been played, unless forceis set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,leaderboards and share links, and players get the new grid fresh.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<AdminDailyPreviewDto>}
      * @throws {ErrorDto} error when the service returns a 409 status code
      * @throws {ErrorDto} error when the service returns a 500 status code
      */
-     put(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<AdminDailyPreviewDto | undefined>;
+     put(requestConfiguration?: RequestConfiguration<ReplaceRequestBuilderPutQueryParameters> | undefined) : Promise<AdminDailyPreviewDto | undefined>;
     /**
-     * Replaces the grid of a date with a new one. 409 if it has already been played.
+     * Replaces the grid of a date with a new one. 409 if it has already been played, unless forceis set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,leaderboards and share links, and players get the new grid fresh.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
-     toPutRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
+     toPutRequestInformation(requestConfiguration?: RequestConfiguration<ReplaceRequestBuilderPutQueryParameters> | undefined) : RequestInformation;
+}
+/**
+ * Replaces the grid of a date with a new one. 409 if it has already been played, unless forceis set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,leaderboards and share links, and players get the new grid fresh.
+ */
+export interface ReplaceRequestBuilderPutQueryParameters {
+    force?: boolean;
 }
 /**
  * Uri template for the request builder.
  */
-export const ReplaceRequestBuilderUriTemplate = "{+baseurl}/admin/daily/{date}/replace";
+export const ReplaceRequestBuilderUriTemplate = "{+baseurl}/admin/daily/{date}/replace{?force*}";
 /**
  * Metadata for all the requests in the request builder.
  */
