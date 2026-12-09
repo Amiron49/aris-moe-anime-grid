@@ -22,6 +22,8 @@ const example = (id: number, score: number, obscure: boolean): RevealExampleDto 
   score,
   tier: score >= 50 ? 'Rare' : 'Common',
   obscure,
+  malId: id,
+  aniListId: id + 100,
 });
 
 async function render(reveal: RevealDto) {
@@ -45,7 +47,7 @@ describe('ResultComponent reveal', () => {
     });
 
     const items = Array.from(el.querySelectorAll('.reveal ul > li'));
-    expect(items.map((li) => (li.classList.contains('divider') ? '|' : li.querySelector('.title')?.textContent?.trim()))).toEqual([
+    expect(items.map((li) => (li.classList.contains('divider') ? '|' : li.querySelector('.title a')?.textContent?.trim()))).toEqual([
       'Anime 1',
       'Anime 2',
       'Anime 3',
@@ -70,5 +72,24 @@ describe('ResultComponent reveal', () => {
     expect(el.querySelector('.divider')).toBeNull();
     expect(el.querySelectorAll('.reveal ul > li').length).toBe(2);
     expect(el.textContent).toContain('60 pts');
+  });
+
+  it('links each answer to its AniList page, with MAL beside it, or to MAL alone', async () => {
+    const el = await render({
+      cells: [
+        {
+          index: 0,
+          possibleMatches: 2,
+          examples: [example(1, 10, false), { ...example(2, 60, false), aniListId: null }],
+        },
+      ],
+    });
+
+    const items = el.querySelectorAll('.reveal ul > li');
+    const first = Array.from(items[0].querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(first).toEqual(['https://anilist.co/anime/101', 'https://myanimelist.net/anime/1']);
+    expect(items[0].querySelector('a')?.getAttribute('target')).toBe('_blank');
+    const second = Array.from(items[1].querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(second).toEqual(['https://myanimelist.net/anime/2']);
   });
 });

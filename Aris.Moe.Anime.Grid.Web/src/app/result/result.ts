@@ -18,7 +18,19 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
         @if (example.coverUrl) {
           <img [src]="example.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
         }
-        <span class="title">{{ example.title }}</span>
+        <span class="title">
+          @if (sourceUrl(example); as url) {
+            <a [href]="url" target="_blank" rel="noopener noreferrer">{{ example.title }}</a>
+          } @else {
+            {{ example.title }}
+          }
+          @if (example.malId && example.aniListId) {
+            <span class="sources">
+              <a [href]="malUrl(example.malId)" target="_blank" rel="noopener noreferrer"
+                [attr.aria-label]="example.title + ' on MyAnimeList'">MAL</a>
+            </span>
+          }
+        </span>
         <span class="tier">{{ emoji(example.tier) }} {{ label(example.tier) }} · {{ example.score }} {{ example.score === 1 ? 'pt' : 'pts' }}</span>
       </li>
     </ng-template>
@@ -123,6 +135,11 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .reveal ul li { display: flex; align-items: center; gap: 0.5rem; padding: 2px 0; }
     .reveal img { width: 28px; height: 40px; object-fit: cover; }
     .reveal ul li .title { flex: 1; }
+    .title a { color: inherit; }
+    .sources { font-size: 0.75rem; margin-left: 0.35rem; white-space: nowrap; }
+    .sources a { color: var(--muted); }
+    /* On phones the title alone opens the anime's page, no second choice. */
+    @media (max-width: 36rem), (pointer: coarse) { .sources { display: none; } }
     .tier { font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .only { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.25rem; }
     .reveal ul li.divider { gap: 0.5rem; padding: 0.3rem 0; font-size: 0.8rem; color: var(--muted); }
@@ -144,6 +161,17 @@ export class ResultComponent {
   protected readonly dummyCells = computed(() => Array.from({ length: (this.grid().size ?? 3) ** 2 }));
 
   protected emoji = emojiFor;
+
+  /** The anime's AniList page, or its MyAnimeList page if it has no AniList ID. */
+  protected sourceUrl(example: RevealExampleDto): string | null {
+    if (example.aniListId) return `https://anilist.co/anime/${example.aniListId}`;
+    if (example.malId) return this.malUrl(example.malId);
+    return null;
+  }
+
+  protected malUrl(id: number): string {
+    return `https://myanimelist.net/anime/${id}`;
+  }
 
   /** The best-known answers (the lowest scores), or every answer when the cell has only a few. */
   protected worst(examples: RevealExampleDto[] | null | undefined): RevealExampleDto[] {

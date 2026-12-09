@@ -1959,8 +1959,10 @@ export function deserializeIntoRevealDto(revealDto: Partial<RevealDto> | undefin
 // @ts-ignore
 export function deserializeIntoRevealExampleDto(revealExampleDto: Partial<RevealExampleDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+        "aniListId": n => { revealExampleDto.aniListId = n.getNumberValue(); },
         "coverUrl": n => { revealExampleDto.coverUrl = n.getStringValue(); },
         "id": n => { revealExampleDto.id = n.getNumberValue(); },
+        "malId": n => { revealExampleDto.malId = n.getNumberValue(); },
         "obscure": n => { revealExampleDto.obscure = n.getBooleanValue(); },
         "score": n => { revealExampleDto.score = n.getNumberValue(); },
         "tier": n => { revealExampleDto.tier = n.getEnumValue<RarityTier>(RarityTierObject); },
@@ -2615,6 +2617,10 @@ export interface RevealDto extends AdditionalDataHolder, Parsable {
  */
 export interface RevealExampleDto extends AdditionalDataHolder, Parsable {
     /**
+     * The anime's AniList ID, for a link to its page, or null if it has none.
+     */
+    aniListId?: number | null;
+    /**
      * The coverUrl property
      */
     coverUrl?: string | null;
@@ -2622,6 +2628,10 @@ export interface RevealExampleDto extends AdditionalDataHolder, Parsable {
      * The id property
      */
     id?: number | null;
+    /**
+     * The anime's MyAnimeList ID, for a link to its page, or null if it has none.
+     */
+    malId?: number | null;
     /**
      * Whether this is one of the most obscure answers (the best picks) rather than one of the best-known (the worst picks). Always false when the cell has 5 or fewer answers, as they are all shown.
      */
@@ -3444,8 +3454,10 @@ export function serializeRevealDto(writer: SerializationWriter, revealDto: Parti
 // @ts-ignore
 export function serializeRevealExampleDto(writer: SerializationWriter, revealExampleDto: Partial<RevealExampleDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!revealExampleDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("aniListId", revealExampleDto.aniListId);
     writer.writeStringValue("coverUrl", revealExampleDto.coverUrl);
     writer.writeNumberValue("id", revealExampleDto.id);
+    writer.writeNumberValue("malId", revealExampleDto.malId);
     writer.writeBooleanValue("obscure", revealExampleDto.obscure);
     writer.writeNumberValue("score", revealExampleDto.score);
     writer.writeEnumValue<RarityTier>("tier", revealExampleDto.tier);
