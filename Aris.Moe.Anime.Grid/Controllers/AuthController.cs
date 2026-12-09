@@ -89,9 +89,10 @@ public class AuthController(
     }
 
     /// <summary>
-    /// Starts an AniList or MyAnimeList login. The browser comes back to <c>/account</c>, or to
-    /// <paramref name="returnUrl"/> if it is a path on this site (such as the Discord link page).
+    /// Starts an AniList or MyAnimeList login. The browser comes back to <c>/account</c>, or to the return URL.
     /// </summary>
+    /// <param name="provider">AniList or MyAnimeList.</param>
+    /// <param name="returnUrl">Where to go after the login, if it is a path on this site (such as the Discord link page).</param>
     [HttpGet("external/{provider}")]
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
