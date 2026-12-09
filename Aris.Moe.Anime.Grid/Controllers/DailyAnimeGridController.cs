@@ -10,6 +10,7 @@ using Aris.Moe.Anime.Grid.RateLimiting;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace Aris.Moe.Anime.Grid.Controllers;
 
@@ -28,7 +29,8 @@ public class DailyAnimeGridController(
     PlayerIdentity player,
     GridFinishedNotifier finished,
     IPuzzleClock clock,
-    TimeProvider timeProvider) : ControllerBase
+    TimeProvider timeProvider,
+    IOptionsMonitor<LimitsOptions> limits) : ControllerBase
 {
     /// <summary>
     /// The player's grid for a date (today if none is given).
@@ -67,6 +69,13 @@ public class DailyAnimeGridController(
         // Search doesn't offer anime outside the pool, but a request can still name one. It isn't counted as a mistake.
         if (!PlayablePool.IsPlayable(anime, clock.Today))
             return Ok(new SetCellResponse(false, false, "That anime is too new to count yet.",
+                await playerGrids.ToDto(target, grid)));
+
+        // A cap on stored guesses, so no one grid can grow the database without end. Not counted either.
+        var maxGuesses = limits.CurrentValue.MaxGuessesPerGrid;
+        if (maxGuesses > 0 && grid.GuessCount >= maxGuesses && !grid.IsFinished)
+            return Ok(new SetCellResponse(false, false,
+                $"That's {maxGuesses} guesses, the most one grid takes. You can still give up to see the answers.",
                 await playerGrids.ToDto(target, grid)));
 
         // Only correct guesses are scored, so wrong guesses never cause an AniList lookup.

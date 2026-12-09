@@ -247,6 +247,9 @@ export function errorMessage(error: unknown): string {
   const e = error as { messageEscaped?: string; responseStatusCode?: number; message?: string; detail?: string | null };
   if (e?.detail) return e.detail;
   if (e?.messageEscaped) return e.messageEscaped;
+  // Rate limits and the new-player caps answer without a detail the generated client knows how to read.
+  if (e?.responseStatusCode === 429) return 'Too many requests from your network. Please try again later.';
+  if (e?.responseStatusCode === 503) return "The game isn't taking new players right now. Please try again later.";
   if (e?.responseStatusCode) return `The server answered with ${e.responseStatusCode}.`;
   return 'Could not reach the server.';
 }

@@ -101,4 +101,47 @@ public class PlayablePoolTests
             File.Delete(path);
         }
     }
+
+    private static string ScoredLine(int id, string status, string season, int year, double score) =>
+        Line(id, status, season, year).Replace("\"tags\":[]",
+            $"\"tags\":[],\"score\":{{\"arithmeticGeometricMean\":{score.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}");
+
+    [Test]
+    public async Task Repository_RanksOnlyPlayableAnimeByRating()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".jsonl");
+        await File.WriteAllLinesAsync(path, [
+            """{"$schema":"test","lastUpdate":"2027-02-01"}""",
+            ScoredLine(1, "FINISHED", "WINTER", 2020, 7.0),
+            ScoredLine(2, "UPCOMING", "SPRING", 2027, 9.5),
+            ScoredLine(3, "ONGOING", "FALL", 2026, 9.0),
+            ScoredLine(4, "FINISHED", "WINTER", 2010, 8.0)
+        ]);
+        try
+        {
+            var clock = new FixedClock { Today = Today };
+            var repository = new OfflineAnimeRepository(
+                Options.Create(new OfflineAnimeOptions { FilePath = path, MinimumEntries = 1, MinimumRatio = 0 }),
+                clock: clock);
+
+            await repository.GetAll();
+            await Assert.That((await repository.Get(4))!.Top).IsEqualTo(1);
+            await Assert.That((await repository.Get(1))!.Top).IsEqualTo(2);
+            // Unaired and brand-new shows don't take a rank while they can't be answers.
+            await Assert.That((await repository.Get(2))!.Top).IsNull();
+            await Assert.That((await repository.Get(3))!.Top).IsNull();
+
+            // Once the fall 2026 show is no longer fresh, it is ranked and pushes the others down.
+            clock.Today = new DateOnly(2027, 4, 1);
+            await repository.GetAll();
+            await Assert.That((await repository.Get(3))!.Top).IsEqualTo(1);
+            await Assert.That((await repository.Get(4))!.Top).IsEqualTo(2);
+            await Assert.That((await repository.Get(1))!.Top).IsEqualTo(3);
+            await Assert.That((await repository.Get(2))!.Top).IsNull();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

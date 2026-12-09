@@ -1,3 +1,4 @@
+using Aris.Moe.Anime.Grid.Core.Alerts;
 using FluentResults;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -8,7 +9,8 @@ namespace Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 public class OfflineAnimeDatabaseUpdateService(
     IOfflineAnimeDatabaseUpdater updater,
     IOptionsMonitor<OfflineAnimeOptions> options,
-    ILogger<OfflineAnimeDatabaseUpdateService> logger)
+    ILogger<OfflineAnimeDatabaseUpdateService> logger,
+    IAlerts? alerts = null)
     : BackgroundService
 {
     /// <summary>
@@ -36,13 +38,20 @@ public class OfflineAnimeDatabaseUpdateService(
                 {
                     var result = await updater.Update(stoppingToken);
                     if (result.IsFailed)
-                        logger.LogWarning(result.Errors.SelectMany(Causes).FirstOrDefault(),
-                            "Updating the offline anime database failed: {Errors}",
-                            string.Join("; ", result.Errors.Select(e => e.Message)));
+                    {
+                        var errors = string.Join("; ", result.Errors.Select(e => e.Message));
+                        var cause = result.Errors.SelectMany(Causes).FirstOrDefault();
+                        logger.LogWarning(cause, "Updating the offline anime database failed: {Errors}", errors);
+                        alerts?.Raise(AlertKind.AnimeDatabaseUpdateFailed,
+                            $"Updating the anime-offline-database failed; the data in use stays. {errors}" +
+                            (cause == null ? "" : $" ({cause.GetType().Name})"));
+                    }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogError(ex, "An error occurred in the Offline Anime Database Update Service.");
+                    alerts?.Raise(AlertKind.AnimeDatabaseUpdateFailed,
+                        $"The anime-offline-database update crashed ({ex.GetType().Name}); the data in use stays.");
                 }
 
                 var interval = options.CurrentValue.UpdateInterval;

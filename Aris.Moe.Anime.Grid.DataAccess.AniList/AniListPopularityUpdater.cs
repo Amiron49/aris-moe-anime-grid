@@ -1,3 +1,4 @@
+using Aris.Moe.Anime.Grid.Core.Alerts;
 using FluentResults;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -13,7 +14,8 @@ public class AniListPopularityUpdater(
     AniListPopularityStore store,
     IOptionsMonitor<AniListOptions> options,
     TimeProvider timeProvider,
-    ILogger<AniListPopularityUpdater> logger)
+    ILogger<AniListPopularityUpdater> logger,
+    IAlerts? alerts = null)
 {
     /// <summary>
     /// Loads a fresh-enough cache file into the store. Returns true if something was loaded.
@@ -38,8 +40,10 @@ public class AniListPopularityUpdater(
         var result = await fetcher.FetchTop(ct);
         if (result.IsFailed)
         {
-            logger.LogWarning("Refreshing AniList popularity failed: {Errors}",
-                string.Join("; ", result.Errors.Select(e => e.Message)));
+            var errors = string.Join("; ", result.Errors.Select(e => e.Message));
+            logger.LogWarning("Refreshing AniList popularity failed: {Errors}", errors);
+            alerts?.Raise(AlertKind.PopularityUpdateFailed,
+                $"Refreshing the AniList popularity list failed; the old list stays and it retries later. {errors}");
             return result.ToResult();
         }
 

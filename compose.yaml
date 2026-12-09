@@ -19,6 +19,8 @@
       OfflineAnime__FilePath: /app/data/anime-offline-database.jsonl
       # Set to enable the admin endpoints (X-Admin-Key header) and claiming the first admin account. Empty keeps them closed.
       Admin__ApiKey: "${ADMIN_API_KEY:-}"
+      # Discord webhook for operator alerts (failed updates, backup problems, errors, database size). Empty: no alerts.
+      Alerts__DiscordWebhookUrl: "${ALERT_DISCORD_WEBHOOK_URL:-}"
       # Discord bot: set DISCORD_ENABLED=true and the three values from the Discord developer portal.
       Discord__Enabled: "${DISCORD_ENABLED:-false}"
       Discord__ApplicationId: "${DISCORD_APPLICATION_ID:-}"
