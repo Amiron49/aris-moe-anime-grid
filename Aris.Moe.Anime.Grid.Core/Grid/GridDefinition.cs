@@ -39,10 +39,17 @@ public class GridDefinition
 
     /// <summary>
     /// Generates a solvable, square <see cref="GridDefinition"/> from the provided anime pool. Column and row restrictions
-    /// are chosen so that every column/row intersection is covered by a viable amount of anime (between
-    /// <see cref="GridGenerationOptions.MinMatchesPerCell"/> and <see cref="GridGenerationOptions.MaxMatchesPerCell"/>),
-    /// which keeps the puzzle both solvable and challenging. Restriction types with a higher weight are preferred, and a
-    /// grid never contains two restrictions of the same limited family (see <see cref="RestrictionFamily"/>).
+    /// are chosen so that every column/row intersection has a viable amount of anime, which keeps the puzzle both
+    /// solvable and challenging:
+    /// <list type="bullet">
+    /// <item>At most <see cref="GridGenerationOptions.MaxMatchesPerCell"/> anime.</item>
+    /// <item>At least the grid's minimum: <see cref="GridGenerationOptions.MinMatchesPerCell"/> minus a random amount
+    /// (see <see cref="DrawGridMinimum"/>), lowered further for clues whose answers are popular knowledge
+    /// (<see cref="GridGenerationOptions.PopularKnowledgeBoosts"/>).</item>
+    /// <item>At most <see cref="GridGenerationOptions.MaxLowCells"/> cells below <see cref="GridGenerationOptions.MinMatchesPerCell"/>.</item>
+    /// </list>
+    /// Restriction types with a higher weight are preferred (the weight is per type, split across its candidates), and a
+    /// grid never contains two conflicting restrictions (see <see cref="RestrictionFamilyExtensions.Conflicts"/>).
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown when no viable grid can be built from the provided anime.</exception>
     public static GridDefinition Generate(AnimeInfo[] anime, GridGenerationOptions options)
@@ -54,23 +61,38 @@ public class GridDefinition
         if (size <= 0)
             return new GridDefinition(null);
 
+        var random = options.Random;
         var recentlyUsed = options.RecentlyUsed.Select(r => r.Identity).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var noBoost = options.NoBoost.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var candidates = BuildCandidates(anime, options)
+        var context = new SelectionContext(options, DrawGridMinimum(options, random));
+
+        var viable = BuildCandidates(anime, options)
             .Where(r => !recentlyUsed.Contains(r.Identity))
-            .Select(r => (Restriction: r, Weight: WeightOf(r, options)))
-            .Where(c => c.Weight > 0)
-            .Select((c, index) => new Candidate(index, c.Restriction, c.Weight, anime.Where(c.Restriction.Matches).ToHashSet()))
-            .Where(c => c.Matches.Count >= options.MinMatchesPerCell)
-            .Select((c, index) => c with { Index = index })
+            .Select(r => (Restriction: r, TypeWeight: WeightOf(r, options)))
+            .Where(c => c.TypeWeight > 0)
+            .Select(c => (c.Restriction, c.TypeWeight, Matches: anime.Where(c.Restriction.Matches).ToHashSet()))
+            .Where(c => c.Matches.Count >= context.LowestCellMinimum)
+            .ToList();
+
+        // A type's weight is shared by its candidates, so a type with 300 candidates (tags) isn't 300 times as likely as
+        // one with a single candidate.
+        var perType = viable.GroupBy(c => c.Restriction.RestrictionDefinition.Name)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var candidates = viable
+            .Select((c, index) => new Candidate(
+                index,
+                c.Restriction,
+                c.TypeWeight / perType[c.Restriction.RestrictionDefinition.Name],
+                c.Matches,
+                BoostOf(c.Restriction, options),
+                noBoost.Contains(c.Restriction.RestrictionDefinition.Name) || noBoost.Contains(c.Restriction.Identity)))
             .ToList();
 
         if (candidates.Count < size * 2)
             throw new InvalidOperationException(
                 $"Not enough viable restrictions ({candidates.Count}) to build a {size}x{size} grid from the provided anime.");
-
-        var random = options.Random;
-        var viabilityCache = new Dictionary<(int, int), bool>();
 
         for (var attempt = 0; attempt < options.MaxAttempts; attempt++)
         {
@@ -82,8 +104,9 @@ public class GridDefinition
             var columns = new List<Candidate>(size);
             var rows = new List<Candidate>(size);
             var used = new HashSet<int>();
+            context.StepsLeft = options.MaxStepsPerAttempt;
 
-            if (!TrySelect(shuffled, size, columns, rows, used, viabilityCache, options))
+            if (!TrySelect(shuffled, size, columns, rows, used, context))
                 continue;
 
             var pairs = new (IAnimeRestriction Column, IAnimeRestriction Row)[size];
@@ -97,8 +120,45 @@ public class GridDefinition
             $"Could not generate a viable {size}x{size} grid from the provided anime within {options.MaxAttempts} attempts.");
     }
 
+    /// <summary>
+    /// The grid's cell minimum: <see cref="GridGenerationOptions.MinMatchesPerCell"/> minus an exponentially distributed
+    /// amount with mean <see cref="GridGenerationOptions.MinMatchesFuzzMean"/>, never below
+    /// <see cref="GridGenerationOptions.MinMatchesFloor"/>. Small drops are common, big ones rare. A mean of 0 turns it off.
+    /// </summary>
+    public static int DrawGridMinimum(GridGenerationOptions options, Random random)
+    {
+        var top = options.MinMatchesPerCell;
+        if (options.MinMatchesFuzzMean <= 0)
+            return top;
+
+        var floor = Math.Min(top, Math.Max(1, options.MinMatchesFloor));
+        var drop = -Math.Log(1 - random.NextDouble()) * options.MinMatchesFuzzMean;
+        return Math.Max(floor, top - (int)Math.Round(drop, MidpointRounding.AwayFromZero));
+    }
+
     private static double WeightOf(IAnimeRestriction restriction, GridGenerationOptions options) =>
         options.TypeWeights.TryGetValue(restriction.RestrictionDefinition.Name, out var weight) ? weight : options.DefaultTypeWeight;
+
+    /// <summary>
+    /// The Popular Knowledge Boost of a restriction: its exact identity ("Popular:100") first, then its type ("Popular"),
+    /// else 1 (no boost).
+    /// </summary>
+    public static double BoostOf(IAnimeRestriction restriction, GridGenerationOptions options)
+    {
+        var boosts = options.PopularKnowledgeBoosts;
+        if (boosts.Count == 0)
+            return 1;
+
+        foreach (var (key, value) in boosts)
+            if (string.Equals(key, restriction.Identity, StringComparison.OrdinalIgnoreCase))
+                return Math.Clamp(value, 0, 1);
+
+        foreach (var (key, value) in boosts)
+            if (string.Equals(key, restriction.RestrictionDefinition.Name, StringComparison.OrdinalIgnoreCase))
+                return Math.Clamp(value, 0, 1);
+
+        return 1;
+    }
 
     /// <summary>
     /// Fills the column and row selections one restriction at a time using backtracking, ensuring every already-chosen
@@ -110,8 +170,7 @@ public class GridDefinition
         List<Candidate> columns,
         List<Candidate> rows,
         HashSet<int> used,
-        Dictionary<(int, int), bool> viabilityCache,
-        GridGenerationOptions options)
+        SelectionContext context)
     {
         if (columns.Count == size && rows.Count == size)
             return true;
@@ -120,22 +179,30 @@ public class GridDefinition
         var addColumn = columns.Count <= rows.Count;
         var opposite = addColumn ? rows : columns;
         var target = addColumn ? columns : rows;
+        var lowCells = LowCells(columns, rows, context);
 
         foreach (var candidate in candidates)
         {
             if (used.Contains(candidate.Index))
                 continue;
 
-            if (!FitsComposition(candidate, columns, rows, options))
+            // An order that leads into a dead end can take ages to search exhaustively; a fresh order is cheaper.
+            if (--context.StepsLeft < 0)
+                return false;
+
+            if (!FitsComposition(candidate, columns, rows, context.Options))
                 continue;
 
-            if (!opposite.All(o => IsViable(candidate, o, viabilityCache, options)))
+            if (!opposite.All(o => context.IsViable(candidate, o)))
+                continue;
+
+            if (lowCells + opposite.Count(o => context.IsLow(candidate, o)) > context.Options.MaxLowCells)
                 continue;
 
             target.Add(candidate);
             used.Add(candidate.Index);
 
-            if (TrySelect(candidates, size, columns, rows, used, viabilityCache, options))
+            if (TrySelect(candidates, size, columns, rows, used, context))
                 return true;
 
             target.RemoveAt(target.Count - 1);
@@ -145,18 +212,28 @@ public class GridDefinition
         return false;
     }
 
+    private static int LowCells(List<Candidate> columns, List<Candidate> rows, SelectionContext context)
+    {
+        var count = 0;
+        foreach (var column in columns)
+        foreach (var row in rows)
+            if (context.IsLow(column, row))
+                count++;
+        return count;
+    }
+
     /// <summary>
-    /// At most one restriction per limited family, and at most <see cref="GridGenerationOptions.MaxTagsPerGrid"/> tags.
+    /// No two conflicting restrictions (see <see cref="RestrictionFamilyExtensions.Conflicts"/>), and at most
+    /// <see cref="GridGenerationOptions.MaxTagsPerGrid"/> tags.
     /// </summary>
     private static bool FitsComposition(Candidate candidate, List<Candidate> columns, List<Candidate> rows, GridGenerationOptions options)
     {
-        var family = candidate.Restriction.RestrictionDefinition.Family;
-        var chosen = columns.Concat(rows);
+        var chosen = columns.Concat(rows).ToList();
 
-        if (family.IsLimitedToOnePerGrid() && chosen.Any(c => c.Restriction.RestrictionDefinition.Family == family))
+        if (chosen.Any(c => RestrictionFamilyExtensions.Conflicts(candidate.Restriction, c.Restriction)))
             return false;
 
-        if (family == RestrictionFamily.Tag &&
+        if (candidate.Restriction.RestrictionDefinition.Family == RestrictionFamily.Tag &&
             chosen.Count(c => c.Restriction.RestrictionDefinition.Family == RestrictionFamily.Tag) >= options.MaxTagsPerGrid)
             return false;
 
@@ -164,34 +241,79 @@ public class GridDefinition
     }
 
     /// <summary>
-    /// A pair of restrictions is viable if the amount of anime matching both lies within the configured bounds.
+    /// Per-generation state: the grid's minimum and the cached cell sizes of candidate pairs.
     /// </summary>
-    private static bool IsViable(Candidate a, Candidate b, Dictionary<(int, int), bool> cache, GridGenerationOptions options)
+    private sealed class SelectionContext(GridGenerationOptions options, int gridMinimum)
     {
-        var key = a.Index < b.Index ? (a.Index, b.Index) : (b.Index, a.Index);
-        if (cache.TryGetValue(key, out var cached))
-            return cached;
+        private readonly Dictionary<(int, int), int> _cellSizes = new();
 
-        var (smaller, larger) = a.Matches.Count <= b.Matches.Count ? (a.Matches, b.Matches) : (b.Matches, a.Matches);
+        public GridGenerationOptions Options { get; } = options;
+        public int GridMinimum { get; } = gridMinimum;
 
-        var intersection = 0;
-        var viable = true;
-        foreach (var animeInfo in smaller)
+        /// <summary>
+        /// Candidates the current attempt may still look at.
+        /// </summary>
+        public int StepsLeft { get; set; }
+
+        /// <summary>
+        /// The smallest minimum any cell can have; candidates with fewer matches can't be in any cell.
+        /// </summary>
+        public int LowestCellMinimum => Options.PopularKnowledgeBoosts.Count > 0
+            ? Math.Min(GridMinimum, Math.Max(1, Options.AbsoluteMinMatches))
+            : GridMinimum;
+
+        /// <summary>
+        /// The grid minimum, scaled by the lower boost of the two clues, but never below
+        /// <see cref="GridGenerationOptions.AbsoluteMinMatches"/>. A no-boost clue cancels any boost.
+        /// </summary>
+        public int CellMinimum(Candidate a, Candidate b)
         {
-            if (!larger.Contains(animeInfo))
-                continue;
+            if (a.NoBoost || b.NoBoost)
+                return GridMinimum;
 
-            intersection++;
-            if (intersection > options.MaxMatchesPerCell)
-            {
-                viable = false;
-                break;
-            }
+            var factor = Math.Min(a.Boost, b.Boost);
+            if (factor >= 1)
+                return GridMinimum;
+
+            return Math.Min(GridMinimum, Math.Max(Math.Max(1, Options.AbsoluteMinMatches), (int)Math.Ceiling(GridMinimum * factor)));
         }
 
-        var result = viable && intersection >= options.MinMatchesPerCell;
-        cache[key] = result;
-        return result;
+        public bool IsViable(Candidate a, Candidate b)
+        {
+            var size = CellSize(a, b);
+            return size <= Options.MaxMatchesPerCell && size >= CellMinimum(a, b);
+        }
+
+        /// <summary>
+        /// A cell below <see cref="GridGenerationOptions.MinMatchesPerCell"/>, which only a fuzzed minimum or a boost allows.
+        /// </summary>
+        public bool IsLow(Candidate a, Candidate b) => CellSize(a, b) < Options.MinMatchesPerCell;
+
+        /// <summary>
+        /// The number of anime matching both, counted up to one past <see cref="GridGenerationOptions.MaxMatchesPerCell"/>.
+        /// </summary>
+        private int CellSize(Candidate a, Candidate b)
+        {
+            var key = a.Index < b.Index ? (a.Index, b.Index) : (b.Index, a.Index);
+            if (_cellSizes.TryGetValue(key, out var cached))
+                return cached;
+
+            var (smaller, larger) = a.Matches.Count <= b.Matches.Count ? (a.Matches, b.Matches) : (b.Matches, a.Matches);
+
+            var intersection = 0;
+            foreach (var animeInfo in smaller)
+            {
+                if (!larger.Contains(animeInfo))
+                    continue;
+
+                intersection++;
+                if (intersection > Options.MaxMatchesPerCell)
+                    break;
+            }
+
+            _cellSizes[key] = intersection;
+            return intersection;
+        }
     }
 
     /// <summary>
@@ -245,8 +367,22 @@ public class GridDefinition
         // No Season restrictions: players found them hard to recall and no fun. Grids that already have one still load
         // and grade (Season stays a known restriction); new grids just never get one.
 
-        foreach (var range in anime.Select(a => EpisodeCount.RangeOf(a.Episodes)).OfType<EpisodeRange>().Distinct())
-            yield return new EpisodeCount(range);
+        foreach (var range in EpisodeCount.Generated)
+            if (anime.Any(a => EpisodeCount.InRange(range, a)))
+                yield return new EpisodeCount(range);
+
+        foreach (var trait in TitleTrait.Generated)
+            if (anime.Any(a => a.TitleTraits.HasFlag(trait)))
+                yield return new TitleTrait(trait);
+
+        // Only letters enough well-known anime start with, like tags.
+        var wellKnownLetters = new Dictionary<char, int>();
+        foreach (var a in wellKnown)
+            if (TitleTraitsOf.FirstLetter(a.Title) is { } letter)
+                wellKnownLetters[letter] = wellKnownLetters.GetValueOrDefault(letter) + 1;
+        foreach (var letter in anime.Select(a => TitleTraitsOf.FirstLetter(a.Title)).OfType<char>().Distinct())
+            if (IsRecognizable(wellKnownLetters.GetValueOrDefault(letter)))
+                yield return new TitleStartsWith(letter.ToString());
 
         foreach (var format in anime.Select(a => a.Format).Where(f => f != AnimeFormat.Unknown).Distinct())
             yield return new FormatRestriction(format);
@@ -266,6 +402,9 @@ public class GridDefinition
         if (anime.Any(a => a.PopularityRank != null))
             foreach (var rank in options.PopularThresholds)
                 yield return new Popular(rank);
+
+        if (options.UnpopularThreshold > 0 && anime.Any(a => a.PopularityKnown))
+            yield return new Unpopular(options.UnpopularThreshold);
     }
 
     private static Dictionary<string, int> CountValues(IEnumerable<AnimeInfo> anime, Func<AnimeInfo, IEnumerable<string>> values)
@@ -277,5 +416,5 @@ public class GridDefinition
         return counts;
     }
 
-    private sealed record Candidate(int Index, IAnimeRestriction Restriction, double Weight, HashSet<AnimeInfo> Matches);
+    private sealed record Candidate(int Index, IAnimeRestriction Restriction, double Weight, HashSet<AnimeInfo> Matches, double Boost, bool NoBoost);
 }

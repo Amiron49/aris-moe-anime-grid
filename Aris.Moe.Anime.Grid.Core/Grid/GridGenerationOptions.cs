@@ -23,6 +23,52 @@ public class GridGenerationOptions
     public int MaxAttempts { get; set; } = 250;
 
     /// <summary>
+    /// How many candidates one attempt may look at before it gives up and reshuffles. Keeps a bad order from searching
+    /// for minutes.
+    /// </summary>
+    public int MaxStepsPerAttempt { get; set; } = 20_000;
+
+    /// <summary>
+    /// The grid minimum is <see cref="MinMatchesPerCell"/> minus a random amount with this mean (exponential, so small
+    /// drops are common and big ones rare). 0 keeps the minimum fixed.
+    /// </summary>
+    public double MinMatchesFuzzMean { get; set; }
+
+    /// <summary>
+    /// The random drop never takes the grid minimum below this.
+    /// </summary>
+    public int MinMatchesFloor { get; set; } = 30;
+
+    /// <summary>
+    /// At most this many cells per grid may have fewer than <see cref="MinMatchesPerCell"/> anime.
+    /// </summary>
+    public int MaxLowCells { get; set; } = 2;
+
+    /// <summary>
+    /// Popular Knowledge Boost per restriction, keyed by type ("Popular") or exact identity ("Popular:100", "Score:9").
+    /// A factor below 1 lowers the minimum of cells with that clue to <c>grid minimum × factor</c>, because its answers
+    /// are things most players know. Of two clues the lower factor counts.
+    /// </summary>
+    public IReadOnlyDictionary<string, double> PopularKnowledgeBoosts { get; set; } = new Dictionary<string, double>();
+
+    /// <summary>
+    /// Restrictions (by type or identity) that cancel any boost in their cells, such as "outside the top 500": the
+    /// opposite of popular knowledge.
+    /// </summary>
+    public IReadOnlyCollection<string> NoBoost { get; set; } = [];
+
+    /// <summary>
+    /// No boost takes a cell below this many anime.
+    /// </summary>
+    public int AbsoluteMinMatches { get; set; } = 5;
+
+    /// <summary>
+    /// Threshold of the "outside the top N most popular" restriction. Only used while popularity data is loaded.
+    /// 0 turns it off.
+    /// </summary>
+    public int UnpopularThreshold { get; set; } = 500;
+
+    /// <summary>
     /// Restrictions used recently (compared by <see cref="IAnimeRestriction.Identity"/>). They are not used again.
     /// </summary>
     public IReadOnlyCollection<IAnimeRestriction> RecentlyUsed { get; set; } = [];
