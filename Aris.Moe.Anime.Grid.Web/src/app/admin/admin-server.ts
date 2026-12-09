@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, InjectionToken, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 import { ChartSeries, MetricChart } from './metric-chart';
 
 /** One reading of the server, as /admin/metrics/stream sends it. Linux-only numbers are null elsewhere. */
@@ -78,7 +79,7 @@ export function duration(seconds: number): string {
 @Component({
   selector: 'app-admin-server',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MetricChart],
+  imports: [MetricChart, Skeleton, SkeletonRegion],
   template: `
     <p class="status" [class.down]="state() !== 'live'" role="status">
       @switch (state()) {
@@ -141,6 +142,23 @@ export function duration(seconds: number): string {
       </p>
     } @else if (state() !== 'connecting') {
       <p>No samples yet.</p>
+    } @else {
+      <app-skeleton-region label="Waiting for the first sample…">
+        <dl class="tiles">
+          @for (name of ['CPU, this app', 'Memory, this app', 'Data volume', 'Uptime']; track name) {
+            <div>
+              <dt>{{ name }}</dt>
+              <dd><app-skeleton width="4em" height="1em" /></dd>
+              <dd class="sub"><app-skeleton width="6em" /></dd>
+            </div>
+          }
+        </dl>
+        <div class="charts">
+          @for (name of ['CPU', 'Memory']; track name) {
+            <app-skeleton shape="block" height="10rem" />
+          }
+        </div>
+      </app-skeleton-region>
     }
   `,
   styles: `

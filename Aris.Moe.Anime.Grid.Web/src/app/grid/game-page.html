@@ -97,5 +97,42 @@
   <p role="alert">{{ loadError() }}</p>
   <button type="button" (click)="load(date())">Try again</button>
 } @else {
-  <p>Loading the grid…</p>
+  <app-skeleton-region label="Loading the grid…">
+    <header class="status">
+      <span><app-skeleton width="6.5em" /></span>
+      <span><app-skeleton width="9em" /></span>
+      <span><app-skeleton width="7em" /></span>
+    </header>
+
+    <table class="grid">
+      <thead>
+        <tr>
+          <th class="corner" scope="col"></th>
+          @for (column of skeletonLines; track $index) {
+            <th scope="col">
+              <app-skeleton [width]="column" />
+              <app-skeleton shape="circle" class="help-dot" />
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of skeletonLines; track $index) {
+          <tr>
+            <th scope="row">
+              <app-skeleton [width]="row" />
+              <app-skeleton shape="circle" class="help-dot" />
+            </th>
+            @for (cell of skeletonLines; track $index) {
+              <td><app-skeleton shape="block" class="cell-dummy" /></td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="actions">
+      <button type="button" disabled>Give up</button>
+    </div>
+  </app-skeleton-region>
 }

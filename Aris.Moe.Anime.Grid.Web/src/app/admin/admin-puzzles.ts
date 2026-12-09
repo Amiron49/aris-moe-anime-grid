@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, PendingTasks, computed, inj
 import { DatePipe } from '@angular/common';
 import { AdminDailyPreviewDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
+import { Loading, Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 const windowDays = 14;
 
@@ -21,7 +22,7 @@ interface PuzzleDay {
 @Component({
   selector: 'app-admin-puzzles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DatePipe, Loading, Skeleton, SkeletonRegion],
   template: `
     <section class="cutoff">
       <h3>Launch cutoff</h3>
@@ -32,14 +33,16 @@ interface PuzzleDay {
       <div class="bar">
         <label>
           First visible day
-          <input #cutoffInput type="date" [value]="cutoff() ?? ''" [disabled]="busy()" />
+          <input #cutoffInput type="date" [value]="cutoff() ?? ''" [disabled]="locked()" />
         </label>
-        <button type="button" (click)="saveCutoff(cutoffInput.value || null)" [disabled]="busy()">Save</button>
+        <button type="button" (click)="saveCutoff(cutoffInput.value || null)" [disabled]="locked()">Save</button>
         @if (cutoff()) {
-          <button type="button" (click)="saveCutoff(null)" [disabled]="busy()">Show every day</button>
+          <button type="button" (click)="saveCutoff(null)" [disabled]="locked()">Show every day</button>
         }
         <span class="note">
-          @if (cutoff(); as c) {
+          @if (!ready() && !problem()) {
+            <app-skeleton width="14em" />
+          } @else if (cutoff(); as c) {
             Players see {{ c | date: 'mediumDate' }} and later.
           } @else {
             No cutoff: every day is visible.
@@ -52,9 +55,9 @@ interface PuzzleDay {
     </section>
 
     <div class="bar">
-      <button type="button" (click)="shift(-windowDays)" [disabled]="!from()">← Earlier</button>
-      <button type="button" (click)="toToday()" [disabled]="!from()">Today</button>
-      <button type="button" (click)="shift(windowDays)" [disabled]="!from()">Later →</button>
+      <button type="button" (click)="shift(-windowDays)" [disabled]="!from() || loading()">← Earlier</button>
+      <button type="button" (click)="toToday()" [disabled]="!from() || loading()">Today</button>
+      <button type="button" (click)="shift(windowDays)" [disabled]="!from() || loading()">Later →</button>
       @if (from(); as f) {
         <span class="note">{{ f | date: 'mediumDate' }} to {{ to() | date: 'mediumDate' }}</span>
       }
@@ -67,7 +70,7 @@ interface PuzzleDay {
     }
 
     @for (day of days(); track day.date) {
-      <article [class.today]="day.date === today()" [class.hidden]="isHidden(day.date)">
+      <article [class.today]="day.date === today()" [class.hidden]="isHidden(day.date)" [appLoading]="loading()">
         <header>
           <h3>
             {{ day.date | date: 'EEEE, MMM d, y' }}
@@ -139,7 +142,37 @@ interface PuzzleDay {
       </article>
     } @empty {
       @if (!problem()) {
-        <p>Loading…</p>
+        <app-skeleton-region label="Loading puzzles…">
+          @for (day of [1, 2, 3]; track day) {
+            <article>
+              <header>
+                <h3><app-skeleton width="13em" /></h3>
+                <span class="note"><app-skeleton width="16em" /></span>
+              </header>
+              <table class="grid">
+                <thead>
+                  <tr>
+                    <th></th>
+                    @for (c of [1, 2, 3]; track c) {
+                      <th scope="col"><app-skeleton width="5em" /></th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of [1, 2, 3]; track r) {
+                    <tr>
+                      <th scope="row"><app-skeleton width="6em" /></th>
+                      @for (c of [1, 2, 3]; track c) {
+                        <td><app-skeleton width="1.5em" /></td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <button type="button" disabled>Replace</button>
+            </article>
+          }
+        </app-skeleton-region>
       }
     }
   `,
@@ -180,6 +213,11 @@ export class AdminPuzzles implements OnInit {
   readonly to = computed(() => (this.from() ? addDays(this.from(), windowDays - 1) : ''));
   readonly days = signal<PuzzleDay[]>([]);
   readonly busy = signal(false);
+  /** False until today and the cutoff are known; the cutoff editor waits for it. */
+  readonly ready = signal(false);
+  /** True while the days of the window load. */
+  readonly loading = signal(false);
+  readonly locked = computed(() => this.busy() || !this.ready());
   readonly confirming = signal<string | null>(null);
   /** First visible day (yyyy-mm-dd), or null when every day is visible. */
   readonly cutoff = signal<string | null>(null);
@@ -202,6 +240,7 @@ export class AdminPuzzles implements OnInit {
       const [stats, cutoff] = await Promise.all([this.api.adminStats(), this.api.launchCutoff()]);
       this.today.set(stats.today?.toString() ?? new Date().toISOString().slice(0, 10));
       this.cutoff.set(cutoff);
+      this.ready.set(true);
       await this.toToday();
     } catch (e) {
       this.problem.set(errorMessage(e));
@@ -258,6 +297,7 @@ export class AdminPuzzles implements OnInit {
 
   private async load(): Promise<void> {
     this.problem.set(null);
+    this.loading.set(true);
     try {
       const puzzles = await this.api.adminPuzzles(this.from(), this.to());
       const byDate = new Map(puzzles.map((p) => [p.date?.toString() ?? '', p]));
@@ -269,6 +309,8 @@ export class AdminPuzzles implements OnInit {
       );
     } catch (e) {
       this.problem.set(errorMessage(e));
+    } finally {
+      this.loading.set(false);
     }
   }
 

@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminPlayerDto, AdminPlayerFilter, AdminPlayerListDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
+import { Loading, Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 const filters: { value: AdminPlayerFilter; label: string }[] = [
   { value: 'Accounts', label: 'Accounts' },
@@ -15,18 +16,23 @@ const filters: { value: AdminPlayerFilter; label: string }[] = [
 @Component({
   selector: 'app-admin-players',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, Loading, Skeleton, SkeletonRegion],
   template: `
     <form class="bar" (ngSubmit)="search()">
       <label for="player-search" class="visually-hidden">Name or player ID</label>
-      <input id="player-search" name="q" [(ngModel)]="query" placeholder="Name or player ID" />
+      <input id="player-search" name="q" [(ngModel)]="query" [disabled]="loading() && !list()" placeholder="Name or player ID" />
       <label for="player-filter" class="visually-hidden">Show</label>
-      <select id="player-filter" name="filter" [(ngModel)]="filter" (ngModelChange)="search()">
+      <select
+        id="player-filter"
+        name="filter"
+        [(ngModel)]="filter"
+        [disabled]="loading()"
+        (ngModelChange)="search()">
         @for (f of filters; track f.value) {
           <option [value]="f.value">{{ f.label }}</option>
         }
       </select>
-      <button type="submit">Search</button>
+      <button type="submit" [disabled]="loading()">Search</button>
     </form>
     @if (message()) {
       <p class="message" role="status">{{ message() }}</p>
@@ -37,7 +43,7 @@ const filters: { value: AdminPlayerFilter; label: string }[] = [
 
     @if (list(); as l) {
       <p class="note">{{ l.total }} {{ l.total === 1 ? 'player' : 'players' }}, most recently seen first.</p>
-      <div class="scroll">
+      <div class="scroll" [appLoading]="loading()">
         <table>
           <thead>
             <tr>
@@ -86,13 +92,39 @@ const filters: { value: AdminPlayerFilter; label: string }[] = [
       </div>
       @if (pages() > 1) {
         <div class="bar">
-          <button type="button" (click)="go(page() - 1)" [disabled]="page() <= 1">← Previous</button>
+          <button type="button" (click)="go(page() - 1)" [disabled]="loading() || page() <= 1">← Previous</button>
           <span class="note">Page {{ page() }} of {{ pages() }}</span>
-          <button type="button" (click)="go(page() + 1)" [disabled]="page() >= pages()">Next →</button>
+          <button type="button" (click)="go(page() + 1)" [disabled]="loading() || page() >= pages()">Next →</button>
         </div>
       }
     } @else if (!problem()) {
-      <p>Loading…</p>
+      <app-skeleton-region label="Loading players…">
+        <p class="note"><app-skeleton width="16em" /></p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Player</th>
+              <th scope="col">Sign-in</th>
+              <th scope="col">Last seen</th>
+              <th scope="col">Joined</th>
+              <th scope="col" class="num">Grids</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (width of dummyNames; track $index) {
+              <tr>
+                <td><app-skeleton [width]="width" /><br /><app-skeleton width="4em" height="0.7em" /></td>
+                <td><app-skeleton width="5em" /></td>
+                <td><app-skeleton width="5.5em" /></td>
+                <td><app-skeleton width="5.5em" /></td>
+                <td class="num"><app-skeleton width="2em" /></td>
+                <td class="actions"><app-skeleton shape="block" width="4.5em" height="1.6em" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-skeleton-region>
     }
   `,
   styles: `
@@ -128,6 +160,9 @@ export class AdminPlayers implements OnInit {
   readonly list = signal<AdminPlayerListDto | null>(null);
   readonly pages = computed(() => Math.ceil((this.list()?.total ?? 0) / AdminPlayers.pageSize));
   readonly busy = signal(false);
+  /** True while a page of players loads; the list shown meanwhile can't be used. */
+  readonly loading = signal(false);
+  readonly dummyNames = ['7em', '5em', '8em', '6em', '4.5em', '7.5em'];
   readonly confirmingDelete = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly problem = signal<string | null>(null);
@@ -172,10 +207,13 @@ export class AdminPlayers implements OnInit {
 
   private async load(): Promise<void> {
     this.problem.set(null);
+    this.loading.set(true);
     try {
       this.list.set(await this.api.adminPlayers(this.query.trim(), this.filter, this.page(), AdminPlayers.pageSize));
     } catch (e) {
       this.problem.set(errorMessage(e));
+    } finally {
+      this.loading.set(false);
     }
   }
 

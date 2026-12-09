@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { AnimeSearchResultDto, RestrictionDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
+import { Skeleton } from '../shared/skeleton';
 
 export const searchDebounceMs = 250;
 export const minQueryLength = 2;
@@ -22,6 +23,7 @@ export const minQueryLength = 2;
   selector: 'app-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close.emit()' },
+  imports: [Skeleton],
   template: `
     <div class="backdrop" (click)="close.emit()"></div>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="picker-title">
@@ -51,7 +53,7 @@ export const minQueryLength = 2;
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
-      <ul id="picker-results" role="listbox">
+      <ul id="picker-results" role="listbox" [attr.aria-busy]="searching() ? 'true' : null">
         @for (result of results(); track result.id; let i = $index) {
           <li
             [id]="'result-' + i"
@@ -71,7 +73,15 @@ export const minQueryLength = 2;
             }
           </li>
         } @empty {
-          @if (searchError()) {
+          @if (searching()) {
+            @for (width of dummyWidths; track $index) {
+              <li class="dummy" aria-hidden="true" inert>
+                <app-skeleton shape="image" />
+                <span class="name"><app-skeleton [width]="width" /></span>
+                <app-skeleton width="2.2em" />
+              </li>
+            }
+          } @else if (searchError()) {
             <li class="none" role="alert">{{ searchError() }}</li>
           } @else if (searched() && query().trim().length >= minLength) {
             <li class="none">No anime found.</li>
@@ -98,6 +108,7 @@ export const minQueryLength = 2;
     li { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 2px 4px; cursor: pointer; border-bottom: 1px solid var(--line); }
     li.active { background: var(--fg); color: var(--bg); }
     li.none { cursor: default; color: var(--muted); }
+    li.dummy { cursor: default; pointer-events: none; }
     img, .noimg { width: 32px; height: 44px; object-fit: cover; flex: none; background: var(--surface); }
     .name { flex: 1; }
     .year { color: inherit; opacity: 0.7; font-size: 0.85rem; }
@@ -123,6 +134,9 @@ export class PickerComponent {
   protected readonly searched = signal(false);
   /** Why the last search failed (rate limited, offline), instead of pretending nothing matched. */
   protected readonly searchError = signal<string | null>(null);
+  /** From the keystroke until the results are in: stand-in rows show, and Enter waits for real ones. */
+  protected readonly searching = signal(false);
+  protected readonly dummyWidths = ['70%', '45%', '60%', '80%', '50%'];
 
   private readonly searchBox = viewChild.required<ElementRef<HTMLInputElement>>('search');
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -145,8 +159,13 @@ export class PickerComponent {
       this.results.set([]);
       this.active.set(-1);
       this.searched.set(false);
+      this.searching.set(false);
       return;
     }
+    // The old results don't match what's typed any more; don't let Enter or a click pick one of them.
+    this.results.set([]);
+    this.active.set(-1);
+    this.searching.set(true);
     this.timer = setTimeout(() => this.runSearch(value.trim()), searchDebounceMs);
   }
 
@@ -160,6 +179,7 @@ export class PickerComponent {
       this.active.update((i) => (i <= 0 ? count - 1 : i - 1));
     } else if (event.key === 'Enter') {
       event.preventDefault();
+      if (this.searching()) return;
       const index = this.active() >= 0 ? this.active() : count === 1 ? 0 : -1;
       if (index >= 0) this.choose(this.results()[index]);
     }
@@ -183,6 +203,7 @@ export class PickerComponent {
       this.results.set([]);
       this.active.set(-1);
     }
+    this.searching.set(false);
     this.searched.set(true);
   }
 }

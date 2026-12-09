@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { ArchiveDto, ArchiveEntryDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 @Component({
   selector: 'app-archive-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Skeleton, SkeletonRegion],
   template: `
     <h2>Archive</h2>
     <p class="note">Play any past puzzle. Archive plays count toward your stats and streaks.</p>
@@ -26,7 +27,18 @@ import { ApiService, errorMessage } from '../core/api.service';
     } @else if (error()) {
       <p role="alert">{{ error() }}</p>
     } @else {
-      <p>Loading…</p>
+      <app-skeleton-region label="Loading the archive…">
+        <ul class="days">
+          @for (width of dummyStatus; track $index) {
+            <li>
+              <a>
+                <span class="date"><app-skeleton width="6em" /></span>
+                <span class="status"><app-skeleton [width]="width" /></span>
+              </a>
+            </li>
+          }
+        </ul>
+      </app-skeleton-region>
     }
   `,
   styles: `
@@ -47,6 +59,8 @@ export class ArchivePage {
 
   protected readonly archive = signal<ArchiveDto | null>(null);
   protected readonly error = signal<string | null>(null);
+  /** Status widths of the stand-in rows while the list loads. */
+  protected readonly dummyStatus = ['5em', '7em', '4.5em', '7em', '6em', '5em', '4.5em', '7em'];
 
   constructor() {
     this.api.archive().then(

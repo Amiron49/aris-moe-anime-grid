@@ -9,7 +9,14 @@
     @if (isAdmin()) {
       <a routerLink="/admin" routerLinkActive="active">Admin</a>
     }
-    <a [routerLink]="accountLink()" routerLinkActive="active">{{ accountLabel() }}</a>
+    @if (accountKnown()) {
+      <a [routerLink]="accountLink()" routerLinkActive="active">{{ accountLabel() }}</a>
+    } @else {
+      <span class="account-dummy" aria-busy="true">
+        <span class="visually-hidden">Loading your account…</span>
+        <app-skeleton width="4em" />
+      </span>
+    }
   </nav>
 </header>
 <main>

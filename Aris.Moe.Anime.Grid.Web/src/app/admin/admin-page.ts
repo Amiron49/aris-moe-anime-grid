@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountStore } from '../core/account.store';
 import { ApiService, errorMessage } from '../core/api.service';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /**
  * The admin area: tabs for the overview, puzzles, players and the live server dashboard. An account that isn't an admin yet can claim the role
@@ -11,7 +12,7 @@ import { ApiService, errorMessage } from '../core/api.service';
 @Component({
   selector: 'app-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, Skeleton, SkeletonRegion],
   template: `
     <h2>Admin</h2>
     @if (account(); as a) {
@@ -40,7 +41,14 @@ import { ApiService, errorMessage } from '../core/api.service';
         <p>The admin area is for admin accounts. <a routerLink="/signin">Sign in</a> first.</p>
       }
     } @else {
-      <p>Loading…</p>
+      <app-skeleton-region label="Loading your account…">
+        <nav class="tabs">
+          @for (tab of ['Overview', 'Puzzles', 'Players', 'Server']; track tab) {
+            <a>{{ tab }}</a>
+          }
+        </nav>
+        <app-skeleton shape="block" height="12rem" />
+      </app-skeleton-region>
     }
   `,
   styles: `

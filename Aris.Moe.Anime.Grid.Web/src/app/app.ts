@@ -4,9 +4,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountStore } from './core/account.store';
 import { ThemeSwitch } from './core/theme-switch';
 import { HowToPlay, HowToPlayDialog } from './help/how-to-play';
+import { Skeleton } from './shared/skeleton';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, HowToPlayDialog],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch, HowToPlayDialog, Skeleton],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -25,6 +26,9 @@ export class App {
     const account = this.store.account();
     return account?.signedIn ? (account.displayName ?? 'Account') : 'Sign in';
   });
+
+  /** Until the account is known the header can't tell "Sign in" from a name, so it shows a stand-in. */
+  readonly accountKnown = computed(() => this.store.loaded());
 
   readonly isAdmin = computed(() => this.store.account()?.isAdmin === true);
 

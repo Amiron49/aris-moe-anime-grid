@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { AdminStatsDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
+import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /** Instance totals and how the last two weeks of daily grids were played. */
 @Component({
   selector: 'app-admin-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, Skeleton, SkeletonRegion],
   template: `
     @if (stats(); as s) {
       <p class="version">Running version <strong>{{ version() ?? '…' }}</strong></p>
@@ -85,7 +86,44 @@ import { ApiService, errorMessage } from '../core/api.service';
     } @else if (problem()) {
       <p role="alert">{{ problem() }}</p>
     } @else {
-      <p>Loading…</p>
+      <app-skeleton-region label="Loading the overview…">
+        <p class="version"><app-skeleton width="14em" /></p>
+        @for (section of dummySections; track section.title) {
+          <section>
+            <h3>{{ section.title }}</h3>
+            <dl class="tiles">
+              @for (name of section.tiles; track name) {
+                <div><dt>{{ name }}</dt><dd><app-skeleton width="3em" height="1.1em" /></dd></div>
+              }
+            </dl>
+          </section>
+        }
+        <section>
+          <h3>Daily puzzles, last 14 days</h3>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col" class="num">Players</th>
+                <th scope="col" class="num">Finished</th>
+                <th scope="col" class="num">Gave up</th>
+                <th scope="col" class="num">Avg score</th>
+                <th scope="col" class="num">Avg guesses</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of [1, 2, 3, 4, 5, 6, 7]; track row) {
+                <tr>
+                  <td><app-skeleton width="6em" /></td>
+                  @for (column of [1, 2, 3, 4, 5]; track column) {
+                    <td class="num"><app-skeleton width="2em" /></td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      </app-skeleton-region>
     }
   `,
   styles: `
@@ -108,6 +146,13 @@ export class AdminOverview implements OnInit {
   readonly stats = signal<AdminStatsDto | null>(null);
   readonly problem = signal<string | null>(null);
   readonly version = signal<string | null>(null);
+  /** The tiles' names, drawn while the numbers load. */
+  readonly dummySections = [
+    { title: 'Players', tiles: ['Players', 'Accounts', 'Guests', 'Admins', 'Active, 7 days', 'Active, 30 days',
+      'New players, 7 days', 'New accounts, 7 days'] },
+    { title: 'Games', tiles: ['Grids played', 'Grids finished', 'Guesses', 'Anime loaded', 'Puzzles scheduled until'] },
+    { title: 'Discord', tiles: ['Linked users', 'Servers with a channel', 'Posts waiting', 'Failed posts, 7 days'] },
+  ];
 
   async ngOnInit(): Promise<void> {
     this.api.version?.().then((v) => this.version.set(v), () => undefined);
