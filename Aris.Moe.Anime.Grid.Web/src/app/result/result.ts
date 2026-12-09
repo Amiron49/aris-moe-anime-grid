@@ -138,6 +138,8 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .title a { color: inherit; }
     .sources { font-size: 0.75rem; margin-left: 0.35rem; white-space: nowrap; }
     .sources a { color: var(--muted); }
+    /* On phones the title alone opens the anime's page, no second choice. */
+    @media (max-width: 36rem), (pointer: coarse) { .sources { display: none; } }
     .tier { font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .only { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.25rem; }
     .reveal ul li.divider { gap: 0.5rem; padding: 0.3rem 0; font-size: 0.8rem; color: var(--muted); }
