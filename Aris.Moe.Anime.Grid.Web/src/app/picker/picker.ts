@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { AnimeSearchResultDto, RestrictionDto } from '../api/models';
-import { ApiService } from '../core/api.service';
+import { ApiService, errorMessage } from '../core/api.service';
 
 export const searchDebounceMs = 250;
 export const minQueryLength = 2;
@@ -71,7 +71,9 @@ export const minQueryLength = 2;
             }
           </li>
         } @empty {
-          @if (searched() && query().trim().length >= minLength) {
+          @if (searchError()) {
+            <li class="none" role="alert">{{ searchError() }}</li>
+          } @else if (searched() && query().trim().length >= minLength) {
             <li class="none">No anime found.</li>
           }
         }
@@ -119,6 +121,8 @@ export class PickerComponent {
   protected readonly results = signal<AnimeSearchResultDto[]>([]);
   protected readonly active = signal(-1);
   protected readonly searched = signal(false);
+  /** Why the last search failed (rate limited, offline), instead of pretending nothing matched. */
+  protected readonly searchError = signal<string | null>(null);
 
   private readonly searchBox = viewChild.required<ElementRef<HTMLInputElement>>('search');
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -170,11 +174,14 @@ export class PickerComponent {
     try {
       const results = await this.api.search(query, this.date());
       if (request !== this.requestNumber) return;
+      this.searchError.set(null);
       this.results.set(results);
       this.active.set(results.length ? 0 : -1);
-    } catch {
+    } catch (e) {
       if (request !== this.requestNumber) return;
+      this.searchError.set(errorMessage(e));
       this.results.set([]);
+      this.active.set(-1);
     }
     this.searched.set(true);
   }
