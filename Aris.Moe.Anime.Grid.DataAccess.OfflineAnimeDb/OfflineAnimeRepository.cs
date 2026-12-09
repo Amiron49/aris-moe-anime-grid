@@ -79,6 +79,8 @@ public class OfflineAnimeRepository : IAnimeRepository
             return pool.Anime;
 
         pool = new Pool(snapshot, season, snapshot.All.Where(a => PlayablePool.IsPlayable(a, today)).ToArray());
+        // "Top N rated" ranks only playable anime, so every rank in it can actually be an answer.
+        PlayablePool.AssignRatingRanks(snapshot.All, pool.Anime);
         _pool = pool;
         return pool.Anime;
     }
@@ -416,15 +418,8 @@ public class OfflineAnimeRepository : IAnimeRepository
             _entries.Clear();
             _entries.Capacity = 0;
 
-            // Only anime with a score are ranked. Ties are broken by ID so ranks are stable between loads.
-            var ranked = all
-                .Where(c => c.Score != null)
-                .OrderByDescending(c => c.Score)
-                .ThenBy(c => c.Id)
-                .ToList();
-
-            for (var i = 0; i < ranked.Count; i++)
-                ranked[i].Top = i + 1;
+            // A first ranking without unaired anime. GetAll ranks again among the playable anime of the current season.
+            PlayablePool.AssignRatingRanks(all, all.Where(a => a.Status != AiringStatus.Upcoming));
 
             return all;
         }
