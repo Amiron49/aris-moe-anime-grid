@@ -43,7 +43,8 @@ public enum RestrictionFamily
     Tag,
     Season,
     Length,
-    Producer
+    Producer,
+    Title
 }
 
 public static class RestrictionFamilyExtensions
@@ -53,7 +54,28 @@ public static class RestrictionFamilyExtensions
     /// </summary>
     public static bool IsLimitedToOnePerGrid(this RestrictionFamily family) => family is
         RestrictionFamily.Rating or RestrictionFamily.Popularity or RestrictionFamily.Source or
-        RestrictionFamily.Time or RestrictionFamily.Format or RestrictionFamily.Season or RestrictionFamily.Length;
+        RestrictionFamily.Time or RestrictionFamily.Format or RestrictionFamily.Season or RestrictionFamily.Length or
+        RestrictionFamily.Title;
+
+    /// <summary>
+    /// Whether two restrictions may not share a grid: two of the same limited family, or a rating clue together with a
+    /// popularity clue ("Top 10 rated" with "Top 250 most popular" asks the same thing twice). The one exception is a
+    /// rating clue with <see cref="Restriction.Unpopular"/>: "great, but few watched it" pulls the other way.
+    /// </summary>
+    public static bool Conflicts(IAnimeRestriction a, IAnimeRestriction b)
+    {
+        var fa = a.RestrictionDefinition.Family;
+        var fb = b.RestrictionDefinition.Family;
+        if (fa == fb)
+            return fa.IsLimitedToOnePerGrid();
+
+        if (fa is RestrictionFamily.Rating && fb is RestrictionFamily.Popularity)
+            return b is not Restriction.Unpopular;
+        if (fb is RestrictionFamily.Rating && fa is RestrictionFamily.Popularity)
+            return a is not Restriction.Unpopular;
+
+        return false;
+    }
 }
 
 public interface IAnimeRestrictionDefinition

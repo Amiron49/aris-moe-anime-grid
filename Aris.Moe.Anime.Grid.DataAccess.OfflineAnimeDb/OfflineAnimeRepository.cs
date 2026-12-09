@@ -59,8 +59,12 @@ public class OfflineAnimeRepository : IAnimeRepository
         if (_popularity == null)
             return;
 
+        var known = _popularity.IsLoaded;
         foreach (var anime in all)
+        {
             anime.PopularityRank = _popularity.Rank(anime);
+            anime.PopularityKnown = known;
+        }
     }
 
     public bool IsLoaded => _snapshot is { All.Length: > 0 };

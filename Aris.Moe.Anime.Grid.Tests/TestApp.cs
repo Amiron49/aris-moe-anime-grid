@@ -41,6 +41,9 @@ public class TestApp : WebApplicationFactory<Program>
         builder.UseSetting("DailyPuzzle:MaxMatchesPerCell", "600");
         builder.UseSetting("DailyPuzzle:ScheduleDaysAhead", "2");
         builder.UseSetting("Restrictions:MinWellKnownMatches", "0");
+        // Every test title is "Test Anime N", so title clues would match all 600 anime and leave no wrong answer in a cell.
+        builder.UseSetting("Restrictions:TypeWeights:TitleTrait", "0");
+        builder.UseSetting("Restrictions:TypeWeights:TitleStartsWith", "0");
         // Tests send many requests from one client; RateLimitingTests turn this back on.
         builder.UseSetting("RateLimiting:Enabled", "false");
         builder.UseSetting("Rendering:CoverCacheDirectory", Path.Combine(Path.GetTempPath(), "anime-grid-test-covers"));

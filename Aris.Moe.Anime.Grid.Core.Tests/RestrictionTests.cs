@@ -172,7 +172,7 @@ public class RestrictionTests
         await Assert.That(new Top(100).Explain()).IsEqualTo("Top 100 rated");
         await Assert.That(new Top(100).Describe()).IsEqualTo("Among the 100 highest-rated anime.");
         await Assert.That(new Popular(100).Explain()).IsEqualTo("Top 100 most popular");
-        await Assert.That(new Popular(100).Describe()).IsEqualTo("Among the 100 most popular anime on AniList.");
+        await Assert.That(new Popular(100).Describe()).IsEqualTo("Among the 100 most popular anime on AniList, based on this week's ranking.");
         await Assert.That(new BasedOn(SourceMaterial.Original).Explain()).IsEqualTo("Original work");
         await Assert.That(new BasedOn(SourceMaterial.Manga).Explain()).IsEqualTo("Based on a manga");
         await Assert.That(new BasedOn(SourceMaterial.LightNovel).Explain()).IsEqualTo("Based on a light novel");
@@ -198,7 +198,11 @@ public class RestrictionTests
             new Format(Anime.Format.Movie),
             new Season(AiringSeason.Fall),
             new EpisodeCount(EpisodeRange.TwoCour),
-            new Producer("aniplex")
+            new EpisodeCount(EpisodeRange.FiftyPlus),
+            new Producer("aniplex"),
+            new TitleTrait(TitleTraits.Honorific),
+            new TitleStartsWith("K"),
+            new Unpopular(500)
         ];
 
         foreach (var restriction in restrictions)
@@ -277,22 +281,124 @@ public class RestrictionTests
     }
 
     [Test]
-    [Arguments(0, null)]
-    [Arguments(1, null)]
-    [Arguments(8, null)]
-    [Arguments(9, EpisodeRange.OneCour)]
-    [Arguments(14, EpisodeRange.OneCour)]
-    [Arguments(15, EpisodeRange.TwoCour)]
-    [Arguments(28, EpisodeRange.TwoCour)]
-    [Arguments(29, EpisodeRange.Long)]
-    [Arguments(99, EpisodeRange.Long)]
-    [Arguments(100, EpisodeRange.VeryLong)]
-    [Arguments(1100, EpisodeRange.VeryLong)]
-    public async Task EpisodeCount_Buckets(int episodes, EpisodeRange? expected)
+    [Arguments(0, new EpisodeRange[0])]
+    [Arguments(1, new EpisodeRange[0])]
+    [Arguments(8, new EpisodeRange[0])]
+    [Arguments(9, new[] { EpisodeRange.OneCour })]
+    [Arguments(14, new[] { EpisodeRange.OneCour })]
+    [Arguments(15, new[] { EpisodeRange.TwoCour })]
+    [Arguments(28, new[] { EpisodeRange.TwoCour })]
+    [Arguments(29, new[] { EpisodeRange.Long })]
+    [Arguments(50, new[] { EpisodeRange.Long, EpisodeRange.FiftyPlus })]
+    [Arguments(99, new[] { EpisodeRange.Long, EpisodeRange.FiftyPlus })]
+    [Arguments(100, new[] { EpisodeRange.VeryLong, EpisodeRange.FiftyPlus })]
+    [Arguments(1100, new[] { EpisodeRange.VeryLong, EpisodeRange.FiftyPlus })]
+    public async Task EpisodeCount_Ranges_ForFinishedAnime(int episodes, EpisodeRange[] expected)
     {
-        await Assert.That(EpisodeCount.RangeOf(episodes)).IsEqualTo(expected);
+        var anime = Make(episodes: episodes);
+        anime.Status = AiringStatus.Finished;
         foreach (var range in Enum.GetValues<EpisodeRange>())
-            await Assert.That(new EpisodeCount(range).Matches(Make(episodes: episodes))).IsEqualTo(range == expected);
+            await Assert.That(new EpisodeCount(range).Matches(anime)).IsEqualTo(expected.Contains(range));
+    }
+
+    [Test]
+    public async Task EpisodeCount_AiringShows_OnlyCountForOpenRanges()
+    {
+        var airing = Make(episodes: 12);
+        airing.Status = AiringStatus.Ongoing;
+        await Assert.That(new EpisodeCount(EpisodeRange.OneCour).Matches(airing)).IsFalse();
+
+        var onePiece = Make(episodes: 1168);
+        onePiece.Status = AiringStatus.Ongoing;
+        await Assert.That(new EpisodeCount(EpisodeRange.FiftyPlus).Matches(onePiece)).IsTrue();
+        await Assert.That(new EpisodeCount(EpisodeRange.VeryLong).Matches(onePiece)).IsTrue();
+
+        await Assert.That(EpisodeCount.Generated).DoesNotContain(EpisodeRange.Long);
+        await Assert.That(new EpisodeCount(EpisodeRange.FiftyPlus).Explain()).IsEqualTo("Long-runner (50+ episodes)");
+        await Assert.That(new EpisodeCount(EpisodeRange.OneCour).Describe()).Contains("each season is listed separately");
+    }
+
+    [Test]
+    [Arguments("Naruto", TitleTraits.OneWord)]
+    [Arguments("Toradora!", TitleTraits.OneWord)]
+    [Arguments("Steins;Gate", TitleTraits.OneWord)]
+    [Arguments("Mob Psycho 100", TitleTraits.HasNumber)]
+    [Arguments("Hunter x Hunter (2011)", TitleTraits.HasNumber)]
+    [Arguments("Sword Art Online II", TitleTraits.HasNumber)]
+    [Arguments("Overlord IV", TitleTraits.HasNumber)]
+    [Arguments("Hunter X Hunter", TitleTraits.None)]
+    [Arguments("Shingeki no Kyojin", TitleTraits.None)]
+    [Arguments("Komi-san wa, Comyushou desu.", TitleTraits.Honorific)]
+    [Arguments("Kaguya-sama wa Kokurasetai", TitleTraits.Honorific)]
+    [Arguments("Jibaku Shounen Hanako-kun", TitleTraits.Honorific)]
+    [Arguments("Sansha Sanyou", TitleTraits.None)]
+    [Arguments("K-On!", TitleTraits.OneWord)]
+    [Arguments("Mob Psycho 100 II", TitleTraits.HasNumber)]
+    public async Task TitleTraits_AreReadFromTheMainTitle(string title, TitleTraits expected)
+    {
+        await Assert.That(TitleTraitsOf.Compute(title)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task TitleTrait_IgnoresSynonyms_AndFollowsTitleChanges()
+    {
+        var anime = Make();
+        anime.Title = "Shingeki no Kyojin";
+        anime.Synonyms = ["Attack on Titan", "Shingeki"];
+        await Assert.That(new TitleTrait(TitleTraits.OneWord).Matches(anime)).IsFalse();
+
+        anime.Title = "Bleach";
+        await Assert.That(new TitleTrait(TitleTraits.OneWord).Matches(anime)).IsTrue();
+        await Assert.That(new TitleTrait(TitleTraits.None).Matches(anime)).IsFalse();
+    }
+
+    [Test]
+    [Arguments("Kimetsu no Yaiba", "K", true)]
+    [Arguments("kimetsu no Yaiba", "K", true)]
+    [Arguments("Ōkami Kodomo", "O", true)]
+    [Arguments("The Promised Neverland", "T", true)]
+    [Arguments("[Oshi no Ko]", "O", false)]
+    [Arguments("86", "E", false)]
+    [Arguments("Kimetsu no Yaiba", "S", false)]
+    public async Task TitleStartsWith_UsesTheFirstLetter(string title, string letter, bool expected)
+    {
+        var anime = Make();
+        anime.Title = title;
+        await Assert.That(new TitleStartsWith(letter).Matches(anime)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Unpopular_NeedsALoadedList()
+    {
+        var anime = Make();
+        anime.PopularityRank = null;
+        anime.PopularityKnown = false;
+        await Assert.That(new Unpopular(500).Matches(anime)).IsFalse();
+
+        anime.PopularityKnown = true;
+        await Assert.That(new Unpopular(500).Matches(anime)).IsTrue();
+
+        anime.PopularityRank = 499;
+        await Assert.That(new Unpopular(500).Matches(anime)).IsFalse();
+        anime.PopularityRank = 501;
+        await Assert.That(new Unpopular(500).Matches(anime)).IsTrue();
+        await Assert.That(new Unpopular(500).Explain()).IsEqualTo("Outside the top 500 most popular");
+    }
+
+    [Test]
+    public async Task Conflicts_RatingAndPopularity_ExceptUnpopular()
+    {
+        bool Conflicts(IAnimeRestriction a, IAnimeRestriction b) => RestrictionFamilyExtensions.Conflicts(a, b);
+
+        await Assert.That(Conflicts(new Top(10), new Popular(250))).IsTrue();
+        await Assert.That(Conflicts(new Score(8.5), new Popular(100))).IsTrue();
+        await Assert.That(Conflicts(new Top(10), new Score(8))).IsTrue();
+        await Assert.That(Conflicts(new Popular(100), new Unpopular(500))).IsTrue();
+        await Assert.That(Conflicts(new Top(100), new Unpopular(500))).IsFalse();
+        await Assert.That(Conflicts(new Unpopular(500), new Score(8))).IsFalse();
+        await Assert.That(Conflicts(new TitleTrait(TitleTraits.OneWord), new TitleStartsWith("K"))).IsTrue();
+        await Assert.That(Conflicts(new Tag("isekai"), new Tag("magic"))).IsFalse();
+        await Assert.That(Conflicts(new Tag("isekai"), new Popular(100))).IsFalse();
     }
 
     [Test]

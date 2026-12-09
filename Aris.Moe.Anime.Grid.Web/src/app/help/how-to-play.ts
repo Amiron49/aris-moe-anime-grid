@@ -41,8 +41,10 @@ export class HowToPlay {
       <ul>
         <li><strong>Tag</strong>, <strong>Studio</strong> or <strong>Producer</strong>: what the anime databases list for it.</li>
         <li><strong>Released in the 2000s</strong>: the decade it first aired.</li>
-        <li><strong>Based on a manga</strong>, <strong>Movie</strong>, <strong>9 to 14 episodes</strong>: where it comes from and its format.</li>
-        <li><strong>Top 1000 rated</strong>, <strong>Rated 8+</strong>, <strong>Top 500 most popular</strong>: ratings and popularity.</li>
+        <li><strong>Based on a manga</strong>, <strong>Movie</strong>: where it comes from and its format.</li>
+        <li><strong>One cour (9–14 episodes)</strong>, <strong>Long-runner (50+ episodes)</strong>: episodes of that entry. Each season counts on its own.</li>
+        <li><strong>Top 1000 rated</strong>, <strong>Rated 8+</strong>, <strong>Top 500 most popular</strong>, <strong>Outside the top 500 most popular</strong>: ratings, and popularity from this week's AniList ranking.</li>
+        <li><strong>One-word title</strong>, <strong>Title has a number</strong>, <strong>Title starts with K</strong>: the title as the search shows it.</li>
       </ul>
       <p class="note">Not sure what a clue means? Press the <span class="q">?</span> next to it.</p>
 
