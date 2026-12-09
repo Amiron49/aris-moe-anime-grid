@@ -2,7 +2,7 @@ using FluentResults;
 
 namespace Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 
-public record RemoteReleaseInfo(string TagName, string DownloadUrl);
+public record RemoteReleaseInfo(string TagName, string DownloadUrl, DateTimeOffset? PublishedAt = null);
 
 public interface IOfflineAnimeDatabaseDownloader
 {

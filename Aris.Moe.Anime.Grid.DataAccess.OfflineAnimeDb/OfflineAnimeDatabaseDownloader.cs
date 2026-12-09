@@ -1,20 +1,23 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentResults;
+using Microsoft.Extensions.Options;
 
 namespace Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
 
 public class OfflineAnimeDatabaseDownloader : IOfflineAnimeDatabaseDownloader
 {
     private readonly HttpClient _httpClient;
-    private const string LatestReleaseUrl = "https://api.github.com/repos/manami-project/anime-offline-database/releases/latest";
+    private readonly string _latestReleaseUrl;
     // The uncompressed file. The .zst one is ten times smaller, but it is compressed with a 128 MB window, which the
     // decompressor has to hold in memory: too much for a small server, and only a few seconds of download saved.
     private const string AssetName = "anime-offline-database.jsonl";
 
-    public OfflineAnimeDatabaseDownloader(HttpClient httpClient)
+    public OfflineAnimeDatabaseDownloader(HttpClient httpClient, IOptions<OfflineAnimeOptions>? options = null)
     {
         _httpClient = httpClient;
+        var repository = (options?.Value ?? new OfflineAnimeOptions()).Repository.Trim('/');
+        _latestReleaseUrl = $"https://api.github.com/repos/{repository}/releases/latest";
         if (_httpClient.DefaultRequestHeaders.UserAgent.Count == 0)
         {
             _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Aris.Moe.Anime.Grid");
@@ -34,7 +37,7 @@ public class OfflineAnimeDatabaseDownloader : IOfflineAnimeDatabaseDownloader
     {
         try
         {
-            var releaseResponse = await _httpClient.GetAsync(LatestReleaseUrl);
+            var releaseResponse = await _httpClient.GetAsync(_latestReleaseUrl);
 
             if (releaseResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
@@ -60,7 +63,7 @@ public class OfflineAnimeDatabaseDownloader : IOfflineAnimeDatabaseDownloader
                 return Result.Fail($"The file '{AssetName}' could not be found in the latest release.");
             }
 
-            return Result.Ok(new RemoteReleaseInfo(release.TagName, asset.BrowserDownloadUrl));
+            return Result.Ok(new RemoteReleaseInfo(release.TagName, asset.BrowserDownloadUrl, release.PublishedAt));
         }
         catch (Exception ex)
         {
@@ -94,6 +97,9 @@ internal class GithubRelease
 {
     [JsonPropertyName("tag_name")]
     public string TagName { get; set; } = string.Empty;
+
+    [JsonPropertyName("published_at")]
+    public DateTimeOffset? PublishedAt { get; set; }
 
     [JsonPropertyName("assets")]
     public List<GithubAsset> Assets { get; set; } = new();

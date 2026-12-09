@@ -70,8 +70,10 @@ import { RouterLink } from '@angular/router';
     <ul>
       <li>
         The anime data comes from
-        <a href="https://github.com/manami-project/anime-offline-database" rel="noopener">anime-offline-database</a>,
-        which a person maintains.
+        <a href="https://github.com/cedya77/anime-offline-database" rel="noopener">anime-offline-database</a>,
+        which people maintain: started by
+        <a href="https://github.com/manami-project/anime-offline-database" rel="noopener">manami-project</a> and
+        continued by cedya77.
       </li>
       <li>Popularity comes from <a href="https://anilist.co" rel="noopener">AniList</a>, whose users did the rating.</li>
       <li>

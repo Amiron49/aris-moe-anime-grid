@@ -6,6 +6,7 @@ namespace Aris.Moe.Anime.Grid.Core.Alerts;
 public enum AlertKind
 {
     AnimeDatabaseUpdateFailed,
+    AnimeDatabaseStale,
     PopularityUpdateFailed,
     ReplicationFailed,
     Error,

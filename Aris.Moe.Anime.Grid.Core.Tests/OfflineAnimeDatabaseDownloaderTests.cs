@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Aris.Moe.Anime.Grid.DataAccess.OfflineAnimeDb;
+using Microsoft.Extensions.Options;
 
 namespace Aris.Moe.Anime.Grid.Core.Tests;
 
@@ -50,6 +51,51 @@ public class OfflineAnimeDatabaseDownloaderTests
         using var reader = new StreamReader(stream);
         var content = await reader.ReadToEndAsync();
         await Assert.That(content).IsEqualTo("test content");
+    }
+
+    [Test]
+    public async Task GetLatestReleaseInfo_AsksTheConfiguredRepository_AndReadsThePublishDate()
+    {
+        var releaseJson = JsonSerializer.Serialize(new
+        {
+            tag_name = "2026-49",
+            published_at = "2026-12-06T10:00:00Z",
+            assets = new[]
+            {
+                new { name = "anime-offline-database.jsonl", browser_download_url = "https://example.com/download" }
+            }
+        });
+        var requested = new List<string>();
+        var handler = new TestHttpMessageHandler(request =>
+        {
+            requested.Add(request.RequestUri!.ToString());
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(releaseJson, Encoding.UTF8, "application/json")
+            });
+        });
+        var options = Options.Create(new OfflineAnimeOptions { Repository = "someone/some-fork" });
+
+        var result = await new OfflineAnimeDatabaseDownloader(new HttpClient(handler), options).GetLatestReleaseInfo();
+
+        await Assert.That(result.IsSuccess).IsTrue();
+        await Assert.That(requested.Single()).IsEqualTo("https://api.github.com/repos/someone/some-fork/releases/latest");
+        await Assert.That(result.Value.PublishedAt).IsEqualTo(new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.Zero));
+    }
+
+    [Test]
+    public async Task GetLatestReleaseInfo_DefaultsToTheMaintainedSuccessor()
+    {
+        var requested = new List<string>();
+        var handler = new TestHttpMessageHandler(request =>
+        {
+            requested.Add(request.RequestUri!.ToString());
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+
+        await new OfflineAnimeDatabaseDownloader(new HttpClient(handler)).GetLatestReleaseInfo();
+
+        await Assert.That(requested.Single()).IsEqualTo("https://api.github.com/repos/cedya77/anime-offline-database/releases/latest");
     }
 
     [Test]

@@ -5,6 +5,18 @@ public class OfflineAnimeOptions
     public string FilePath { get; set; } = "data/anime-offline-database.jsonl";
 
     /// <summary>
+    /// The GitHub repository (owner/name) whose latest release is downloaded. manami-project/anime-offline-database was
+    /// archived on 2026-07-04; cedya77 continues it with the same file, schema and license.
+    /// </summary>
+    public string Repository { get; set; } = "cedya77/anime-offline-database";
+
+    /// <summary>
+    /// When the latest release is older than this, the source has probably stopped publishing: an alert says so, and
+    /// the data stays in use.
+    /// </summary>
+    public TimeSpan StaleAfter { get; set; } = TimeSpan.FromDays(21);
+
+    /// <summary>
     /// How often to check for a new release of the anime-offline-database.
     /// </summary>
     public TimeSpan UpdateInterval { get; set; } = TimeSpan.FromDays(1);
