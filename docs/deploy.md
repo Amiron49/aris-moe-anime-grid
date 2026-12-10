@@ -146,7 +146,6 @@ Settings, Secrets and variables, Actions:
 | `DEPLOY_USER` | `deploy` |
 | `DEPLOY_SSH_KEY` | The private key `anime-grid-deploy` (the whole file) |
 | `DEPLOY_KNOWN_HOSTS` | The `ssh-keyscan` line from step 4 |
-| `ALERT_DISCORD_WEBHOOK_URL` | Optional: the same Discord webhook as in `.env`. Each deployment posts its version (or which job failed) there |
 
 The optional variable (not secret) `DEPLOY_PATH` is the folder on the server, `anime-grid` (in the user's home) by
 default. Pushing the image needs no secret; the workflow uses its own `GITHUB_TOKEN`.
@@ -155,6 +154,10 @@ Optional secret `DEPLOY_ENV`: the whole `.env` file. When it is set, every deplo
 by the deploy user only), so the server needs no hand-made `.env`. Keep the file locally as `deploy/.env` (ignored by
 git) and upload it with `gh secret set DEPLOY_ENV < deploy/.env`; GitHub cannot show it back to you. Without the secret,
 the server keeps whatever `.env` it has. Either way, a changed `.env` takes effect at the next deployment.
+
+Each deployment posts its version (or which job failed) to the alerts webhook, `ALERT_DISCORD_WEBHOOK_URL` from
+`DEPLOY_ENV`. With a hand-made `.env` on the server instead, set a secret `ALERT_DISCORD_WEBHOOK_URL` to the same URL;
+without either, nothing is posted.
 
 ## What the privacy page promises
 

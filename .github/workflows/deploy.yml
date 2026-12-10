@@ -165,8 +165,9 @@ jobs:
           printf '%s' "$REGISTRY_TOKEN" | ssh "$TARGET" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
           ssh "$TARGET" "cd '$DEPLOY_PATH' && docker compose pull app caddy && docker compose up -d --remove-orphans && docker image prune -f; status=\$?; docker logout ghcr.io; exit \$status"
 
-  # Posts the outcome to the alerts Discord channel: the deployed version, or which job failed. Needs the secret
-  # ALERT_DISCORD_WEBHOOK_URL (the same webhook as the app's alerts); without it this job does nothing.
+  # Posts the outcome to the alerts Discord channel: the deployed version, or which job failed. Uses the app's own
+  # alert webhook, ALERT_DISCORD_WEBHOOK_URL from the DEPLOY_ENV secret (or a secret of that name, which wins).
+  # Without either this job does nothing.
   notify:
     needs: [test, image, deploy]
     if: ${{ always() }}
@@ -174,6 +175,7 @@ jobs:
     permissions: {}
     env:
       WEBHOOK: ${{ secrets.ALERT_DISCORD_WEBHOOK_URL }}
+      ENV_FILE: ${{ secrets.DEPLOY_ENV }}
       VERSION: ${{ inputs.version || needs.image.outputs.version }}
       ROLLOUT: ${{ inputs.version && 'true' || 'false' }}
       TEST: ${{ needs.test.result }}
@@ -187,7 +189,15 @@ jobs:
       - name: Post to Discord
         run: |
           if [ -z "$WEBHOOK" ]; then
-            echo "No ALERT_DISCORD_WEBHOOK_URL secret; nothing to post."
+            # The last ALERT_DISCORD_WEBHOOK_URL= line of the .env, without CR, "export" or quotes.
+            WEBHOOK=$(printf '%s\n' "$ENV_FILE" | tr -d '\r' |
+              sed -n 's/^[[:space:]]*\(export[[:space:]]\+\)\?ALERT_DISCORD_WEBHOOK_URL[[:space:]]*=[[:space:]]*//p' | tail -n 1 |
+              sed 's/[[:space:]]*$//; s/^"\(.*\)"$/\1/; s/^'"'"'\(.*\)'"'"'$/\1/')
+            # GitHub only masks whole secrets, not a part cut out of one.
+            [ -n "$WEBHOOK" ] && echo "::add-mask::$WEBHOOK"
+          fi
+          if [ -z "$WEBHOOK" ]; then
+            echo "No ALERT_DISCORD_WEBHOOK_URL in DEPLOY_ENV or the secrets; nothing to post."
             exit 0
           fi
           sha="${GITHUB_SHA::7}"
