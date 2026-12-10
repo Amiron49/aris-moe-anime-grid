@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, PendingTasks, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { AdminDailyPreviewDto, GridGenerationMode } from '../api/models';
-import { ApiService, PuzzleGeneration, errorMessage } from '../core/api.service';
+import { AdminDailyPreviewDto, AdminGridDraftDto } from '../api/models';
+import { ApiService, errorMessage } from '../core/api.service';
 import { Loading, Skeleton, SkeletonRegion } from '../shared/skeleton';
+import { GridClues, GridDraftEditor } from './grid-draft-editor';
 
 const windowDays = 14;
 
@@ -11,11 +12,6 @@ export function addDays(date: string, days: number): string {
   const d = new Date(date + 'T00:00:00Z');
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
-}
-
-/** "hardest " or "", to put before "grid". */
-function describe(generation: PuzzleGeneration): string {
-  return generation.mode === 'Hardest' ? 'hardest ' : '';
 }
 
 function difficultyNote(puzzle: AdminDailyPreviewDto | undefined): string {
@@ -27,11 +23,14 @@ interface PuzzleDay {
   puzzle: AdminDailyPreviewDto | null;
 }
 
-/** The daily grids of two weeks: what each asks, how many anime fit each cell, how it was played. */
+/**
+ * The daily grids of two weeks: what each asks, how many anime fit each cell, how it was played. Generating or
+ * rerolling a day opens a preview first; only confirming it changes the day.
+ */
 @Component({
   selector: 'app-admin-puzzles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, Loading, Skeleton, SkeletonRegion],
+  imports: [DatePipe, GridClues, GridDraftEditor, Loading, Skeleton, SkeletonRegion],
   template: `
     <section class="cutoff">
       <h3>Launch cutoff</h3>
@@ -61,33 +60,6 @@ interface PuzzleDay {
       @if (cutoff() && cutoff()! > today()) {
         <p class="problem">The cutoff is after today, so players can't play today's grid.</p>
       }
-    </section>
-
-    <section class="generation">
-      <h3>New grids</h3>
-      <div class="bar">
-        <label>
-          Mode
-          <select #modeInput [value]="mode()" (change)="mode.set($any(modeInput.value))" [disabled]="busy()">
-            <option value="Normal">Normal</option>
-            <option value="Hardest">Hardest still valid</option>
-          </select>
-        </label>
-        <label>
-          Min answers per cell
-          <input #minInput type="number" min="1" step="1" placeholder="configured" [value]="minMatches() ?? ''"
-            (input)="setMinMatches(minInput.value)" [disabled]="busy()" />
-        </label>
-      </div>
-      <p class="note">
-        @if (mode() === 'Hardest') {
-          Generate and Replace pick the clues whose best-known answers are the most obscure, while every cell keeps at
-          least the minimum number of answers and the usual limits. This takes a few seconds.
-        } @else {
-          Generate and Replace make a normal random grid.
-        }
-        Leave the minimum empty to use the configured one.
-      </p>
     </section>
 
     <div class="bar">
@@ -123,61 +95,40 @@ interface PuzzleDay {
         </header>
 
         @if (day.puzzle; as p) {
-          <table class="grid">
-            <thead>
-              <tr>
-                <th></th>
-                @for (c of p.columns; track $index) {
-                  <th scope="col" [title]="c.description ?? ''">{{ c.label }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of p.rows; track $index; let row = $index) {
-                <tr>
-                  <th scope="row" [title]="r.description ?? ''">{{ r.label }}</th>
-                  @for (c of p.columns; track $index; let column = $index) {
-                    <td [class.thin]="matches(p, row, column) < 10" [title]="'Difficulty ' + difficulty(p, row, column) + '/100'">
-                      {{ matches(p, row, column) }}
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
+          <app-grid-clues [grid]="p" />
           <p class="note">Numbers are how many anime fit each cell; hover for its difficulty.</p>
-          @if (confirming() === day.date) {
-            @if (p.hasBeenPlayed) {
-              <div class="warning" role="alert">
-                <p>
-                  <strong>{{ plays(p) }} {{ plays(p) === 1 ? 'player has' : 'players have' }} played this grid</strong>
-                  ({{ p.stats?.finished ?? 0 }} finished).
-                </p>
-                <p>
-                  Replacing it voids those plays: they drop out of stats, streaks, leaderboards and share links, and
-                  everyone gets the new grid fresh. The old plays stay in the database but can't be restored from here.
-                </p>
-              </div>
-              <button type="button" class="danger" (click)="replace(day.date, true)" [disabled]="busy()">
-                Void {{ plays(p) }} {{ plays(p) === 1 ? 'play' : 'plays' }} and replace
-              </button>
-            } @else {
-              <p>Replace this grid with a newly generated{{ mode() === 'Hardest' ? ' hardest' : '' }} one?</p>
-              <button type="button" class="danger" (click)="replace(day.date)" [disabled]="busy()">Yes, replace it</button>
-            }
-            <button type="button" (click)="confirming.set(null)">Cancel</button>
-          } @else if (p.hasBeenPlayed) {
-            <button type="button" (click)="confirming.set(day.date)" [disabled]="busy()">Replace anyway…</button>
-            <span class="note">Already played; replacing voids those plays.</span>
+          @if (editing() === day.date) {
+            <app-grid-draft-editor [date]="day.date" [working]="busy()" [danger]="!!p.hasBeenPlayed"
+              [confirmLabel]="p.hasBeenPlayed ? 'Void ' + plays(p) + (plays(p) === 1 ? ' play' : ' plays') + ' and use this' : 'Use this instead'"
+              (confirmed)="replace(day.date, $event, !!p.hasBeenPlayed)" (cancelled)="editing.set(null)">
+              @if (p.hasBeenPlayed) {
+                <div class="warning" role="alert">
+                  <p>
+                    <strong>{{ plays(p) }} {{ plays(p) === 1 ? 'player has' : 'players have' }} played this grid</strong>
+                    ({{ p.stats?.finished ?? 0 }} finished).
+                  </p>
+                  <p>
+                    Replacing it voids those plays: they drop out of stats, streaks, leaderboards and share links, and
+                    everyone gets the new grid fresh. The old plays stay in the database but can't be restored from here.
+                  </p>
+                </div>
+              }
+            </app-grid-draft-editor>
           } @else {
-            <button type="button" (click)="confirming.set(day.date)" [disabled]="busy()">Replace</button>
+            <button type="button" (click)="edit(day.date)" [disabled]="busy()">Reroll…</button>
+            @if (p.hasBeenPlayed) {
+              <span class="note">Already played; rerolling voids those plays.</span>
+            }
           }
         } @else {
           <p class="note">No grid scheduled.</p>
           @if (day.date >= today()) {
-            <button type="button" (click)="generate(day.date)" [disabled]="busy()">
-              {{ mode() === 'Hardest' ? 'Generate hardest' : 'Generate' }}
-            </button>
+            @if (editing() === day.date) {
+              <app-grid-draft-editor [date]="day.date" [working]="busy()" confirmLabel="Use for this day"
+                (confirmed)="generate(day.date, $event)" (cancelled)="editing.set(null)" />
+            } @else {
+              <button type="button" (click)="edit(day.date)" [disabled]="busy()">Generate…</button>
+            }
           }
         }
       </article>
@@ -226,21 +177,13 @@ interface PuzzleDay {
     article { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 0.75rem; }
     article.today { border-width: 3px; }
     article.hidden { border-style: dashed; opacity: 0.75; }
-    .cutoff, .generation { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 1rem; }
-    .cutoff label, .generation label { display: flex; gap: 0.5rem; align-items: center; }
-    .cutoff input, .generation input, .generation select { font: inherit; padding: 0.2rem 0.4rem; }
-    .generation input { width: 7em; }
-    .generation .bar { margin-bottom: 0.5rem; }
+    .cutoff { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 1rem; }
+    .cutoff label { display: flex; gap: 0.5rem; align-items: center; }
+    .cutoff input { font: inherit; padding: 0.2rem 0.4rem; }
     .warning { border: 2px solid var(--danger); padding: 0 0.75rem; margin: 0.5rem 0; }
     header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }
     h3 { font-size: 1rem; margin: 0 0 0.5rem; }
     .tag { font-size: 0.75rem; border: 1px solid var(--fg); padding: 0 0.3rem; margin-left: 0.35rem; font-weight: normal; }
-    .grid { border-collapse: collapse; margin: 0.25rem 0; font-size: 0.85rem; }
-    .grid th, .grid td { border: 1px solid var(--line); padding: 0.3rem 0.45rem; }
-    .grid thead th { vertical-align: bottom; max-width: 9rem; }
-    .grid tbody th { text-align: left; max-width: 11rem; font-weight: normal; }
-    .grid td { text-align: center; min-width: 3rem; font-variant-numeric: tabular-nums; }
-    .grid td.thin { background: var(--danger-bg); }
     .note { font-size: 0.85rem; color: var(--muted); }
     .message { border: 1px solid var(--fg); padding: 0.5rem; }
     .problem { border: 2px solid var(--danger); padding: 0.5rem; }
@@ -261,15 +204,12 @@ export class AdminPuzzles implements OnInit {
   /** True while the days of the window load. */
   readonly loading = signal(false);
   readonly locked = computed(() => this.busy() || !this.ready());
-  readonly confirming = signal<string | null>(null);
+  /** The day whose new grid is being previewed. */
+  readonly editing = signal<string | null>(null);
   /** First visible day (yyyy-mm-dd), or null when every day is visible. */
   readonly cutoff = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly problem = signal<string | null>(null);
-  /** How Generate and Replace make the new grid. */
-  readonly mode = signal<GridGenerationMode>('Normal');
-  /** Cell minimum for new grids; null uses the configured one. */
-  readonly minMatches = signal<number | null>(null);
 
   async ngOnInit(): Promise<void> {
     // A pending task, so the app counts as busy (and tests wait) until the first load is done.
@@ -292,26 +232,6 @@ export class AdminPuzzles implements OnInit {
     } catch (e) {
       this.problem.set(errorMessage(e));
     }
-  }
-
-  matches(p: AdminDailyPreviewDto, row: number, column: number): number {
-    const size = p.columns?.length ?? 0;
-    return p.cells?.find((c) => c.index === row * size + column)?.possibleMatches ?? 0;
-  }
-
-  difficulty(p: AdminDailyPreviewDto, row: number, column: number): number {
-    const size = p.columns?.length ?? 0;
-    return p.cells?.find((c) => c.index === row * size + column)?.difficulty ?? 0;
-  }
-
-  setMinMatches(value: string): void {
-    const n = Number.parseInt(value, 10);
-    this.minMatches.set(Number.isFinite(n) && n > 0 ? n : null);
-  }
-
-  /** The current generation choice. */
-  generation(): PuzzleGeneration {
-    return { mode: this.mode(), minMatches: this.minMatches() ?? undefined };
   }
 
   /** Whether players can't see this day because it is before the launch cutoff. */
@@ -343,21 +263,27 @@ export class AdminPuzzles implements OnInit {
     return this.load();
   }
 
-  generate(date: string): Promise<void> {
+  /** Opens the preview editor for a day. */
+  edit(date: string): void {
+    this.message.set(null);
+    this.problem.set(null);
+    this.editing.set(date);
+  }
+
+  /** Makes the previewed draft the grid of an empty day. */
+  generate(date: string, draft: AdminGridDraftDto): Promise<void> {
     return this.run(async () => {
-      const generation = this.generation();
-      const puzzle = await this.api.generatePuzzle(date, generation);
-      this.message.set(`Generated the ${describe(generation)}grid for ${date}${difficultyNote(puzzle)}.`);
+      const puzzle = await this.api.generatePuzzle(date, draft.draftId ?? '');
+      this.message.set(`Generated the grid for ${date}${difficultyNote(puzzle)}.`);
     });
   }
 
-  replace(date: string, force = false): Promise<void> {
+  /** Replaces a day's grid with the previewed draft; force voids the plays of a played grid. */
+  replace(date: string, draft: AdminGridDraftDto, force = false): Promise<void> {
     return this.run(async () => {
-      const generation = this.generation();
-      const puzzle = await this.api.replacePuzzle(date, force, generation);
-      const hardest = generation.mode === 'Hardest' ? ' with the hardest grid found' : '';
+      const puzzle = await this.api.replacePuzzle(date, draft.draftId ?? '', force);
       const voided = force ? ' and voided its plays' : '';
-      this.message.set(`Replaced the grid for ${date}${hardest}${difficultyNote(puzzle)}${voided}.`);
+      this.message.set(`Replaced the grid for ${date}${difficultyNote(puzzle)}${voided}.`);
     });
   }
 
@@ -386,7 +312,7 @@ export class AdminPuzzles implements OnInit {
     this.problem.set(null);
     try {
       await action();
-      this.confirming.set(null);
+      this.editing.set(null);
       await this.load();
     } catch (e) {
       this.problem.set(errorMessage(e));

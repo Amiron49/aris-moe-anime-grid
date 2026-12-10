@@ -20,11 +20,11 @@ public class UnlistedGridApiTests
         return request;
     }
 
-    private static async Task<AdminUnlistedDraftDto> Draft(TestApp app)
+    private static async Task<AdminGridDraftDto> Draft(TestApp app)
     {
-        var response = await app.CreateClient().SendAsync(Admin(HttpMethod.Post, "/admin/unlisted/drafts"));
+        var response = await app.CreateClient().SendAsync(Admin(HttpMethod.Post, "/admin/drafts"));
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        return (await response.Content.ReadFromJsonAsync<AdminUnlistedDraftDto>(Json))!;
+        return (await response.Content.ReadFromJsonAsync<AdminGridDraftDto>(Json))!;
     }
 
     private static async Task<AdminUnlistedGridDto> Create(TestApp app, string? name = null)
@@ -49,7 +49,7 @@ public class UnlistedGridApiTests
     {
         await using var app = new TestApp();
 
-        var anonymous = await app.CreateClient().PostAsync("/admin/unlisted/drafts", null);
+        var anonymous = await app.CreateClient().PostAsync("/admin/drafts", null);
         await Assert.That(anonymous.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
 
         var created = await Create(app, "  For the Discord event  ");

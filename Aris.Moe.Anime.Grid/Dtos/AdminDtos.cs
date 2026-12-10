@@ -118,12 +118,12 @@ public record AdminUnlistedGridDto(
     int Difficulty);
 
 /// <summary>
-/// A generated special grid that isn't saved yet: no link, and it is forgotten after an hour or a restart unless an
-/// admin saves it.
+/// A generated grid that isn't stored yet. It is forgotten after an hour or a restart unless an admin keeps it, as a
+/// day's grid or a special grid.
 /// </summary>
-/// <param name="DraftId">What to pass to save it.</param>
+/// <param name="DraftId">What to pass to keep it.</param>
 /// <param name="Difficulty">How hard the whole grid is, 0 to 100, as for daily grids.</param>
-public record AdminUnlistedDraftDto(
+public record AdminGridDraftDto(
     Guid DraftId,
     AdminRestrictionDto[] Columns,
     AdminRestrictionDto[] Rows,

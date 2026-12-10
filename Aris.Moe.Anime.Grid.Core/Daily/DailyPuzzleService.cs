@@ -39,10 +39,22 @@ public interface IDailyPuzzleService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Generates a grid that isn't tied to any date, without saving it. An admin previews it and saves it as an unlisted
-    /// grid (see <see cref="IGridRepository.SaveUnlisted"/>) only if they want to keep it.
+    /// Generates a grid without saving it, so an admin can look at it first. It avoids the clues used around
+    /// <paramref name="date"/> (today if none is given) like a daily grid would. Keep it with
+    /// <see cref="ScheduleForDate"/>, <see cref="ReplaceForDate(DateOnly, bool, GridDefinition, CancellationToken)"/> or
+    /// <see cref="IGridRepository.SaveUnlisted"/>.
     /// </summary>
-    Task<Result<GridDefinition>> GenerateUnsaved(GridGenerationRequest? request, CancellationToken ct = default);
+    Task<Result<GridDefinition>> GenerateUnsaved(DateOnly? date, GridGenerationRequest? request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Assigns an already generated (unsaved) grid to <paramref name="date"/> if the date has none yet.
+    /// </summary>
+    Task<Result<GridDefinition>> ScheduleForDate(DateOnly date, GridDefinition grid, CancellationToken ct = default);
+
+    /// <summary>
+    /// <see cref="ReplaceForDate(DateOnly, bool, CancellationToken)"/> with an already generated (unsaved) grid.
+    /// </summary>
+    Task<Result<ReplacedGrid>> ReplaceForDate(DateOnly date, bool force, GridDefinition grid, CancellationToken ct = default);
 
     /// <summary>
     /// Makes sure today and the next <see cref="DailyPuzzleOptions.ScheduleDaysAhead"/> days have a grid.
@@ -114,8 +126,15 @@ public class DailyPuzzleService(
     public Task<Result<GridDefinition>> GenerateForDate(DateOnly date, CancellationToken ct = default) =>
         GenerateForDate(date, null, ct);
 
-    public async Task<Result<GridDefinition>> GenerateForDate(DateOnly date, GridGenerationRequest? request,
-        CancellationToken ct = default)
+    public Task<Result<GridDefinition>> GenerateForDate(DateOnly date, GridGenerationRequest? request,
+        CancellationToken ct = default) =>
+        Schedule(date, () => Generate(date, request), ct);
+
+    public Task<Result<GridDefinition>> ScheduleForDate(DateOnly date, GridDefinition grid, CancellationToken ct = default) =>
+        Schedule(date, () => Task.FromResult(Result.Ok(grid)), ct);
+
+    private async Task<Result<GridDefinition>> Schedule(DateOnly date, Func<Task<Result<GridDefinition>>> make,
+        CancellationToken ct)
     {
         await GenerationLock.WaitAsync(ct);
         try
@@ -123,7 +142,7 @@ public class DailyPuzzleService(
             if (await gridRepository.GetByDate(date) != null)
                 return Result.Fail($"{date:yyyy-MM-dd} already has a grid.");
 
-            var generated = await Generate(date, request);
+            var generated = await make();
             if (generated.IsFailed)
                 return generated;
 
@@ -142,10 +161,18 @@ public class DailyPuzzleService(
     }
 
     public Task<Result<ReplacedGrid>> ReplaceForDate(DateOnly date, bool force = false, CancellationToken ct = default) =>
-        ReplaceForDate(date, force, null, ct);
+        ReplaceForDate(date, force, (GridGenerationRequest?)null, ct);
 
-    public async Task<Result<ReplacedGrid>> ReplaceForDate(DateOnly date, bool force, GridGenerationRequest? request,
-        CancellationToken ct = default)
+    public Task<Result<ReplacedGrid>> ReplaceForDate(DateOnly date, bool force, GridGenerationRequest? request,
+        CancellationToken ct = default) =>
+        Replace(date, force, () => Generate(date, request), ct);
+
+    public Task<Result<ReplacedGrid>> ReplaceForDate(DateOnly date, bool force, GridDefinition grid,
+        CancellationToken ct = default) =>
+        Replace(date, force, () => Task.FromResult(Result.Ok(grid)), ct);
+
+    private async Task<Result<ReplacedGrid>> Replace(DateOnly date, bool force, Func<Task<Result<GridDefinition>>> make,
+        CancellationToken ct)
     {
         await GenerationLock.WaitAsync(ct);
         try
@@ -155,7 +182,7 @@ public class DailyPuzzleService(
             if (plays > 0 && !force)
                 return Result.Fail(new GridAlreadyPlayedError(date, plays));
 
-            var generated = await Generate(date, request);
+            var generated = await make();
             if (generated.IsFailed)
                 return generated.ToResult<ReplacedGrid>();
 
@@ -180,13 +207,13 @@ public class DailyPuzzleService(
         }
     }
 
-    public async Task<Result<GridDefinition>> GenerateUnsaved(GridGenerationRequest? request, CancellationToken ct = default)
+    public async Task<Result<GridDefinition>> GenerateUnsaved(DateOnly? date, GridGenerationRequest? request,
+        CancellationToken ct = default)
     {
         await GenerationLock.WaitAsync(ct);
         try
         {
-            // Generated as if for today, so it avoids the clues of the days around it like a daily grid would.
-            return await Generate(clock.Today, request);
+            return await Generate(date ?? clock.Today, request);
         }
         finally
         {
