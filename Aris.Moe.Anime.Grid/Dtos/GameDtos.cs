@@ -19,12 +19,16 @@ public record AnimeDto(int Id, string Title, string? CoverUrl);
 public record CellDto(int Index, AnimeDto? Anime, int? Score, RarityTier? Tier, bool IsPlaceholder, int PossibleMatches);
 
 /// <summary>
-/// The player's state of a day's grid.
+/// The player's state of a day's grid or of a custom grid.
 /// </summary>
+/// <param name="Date">The day of the grid; null for a custom grid.</param>
 /// <param name="GuessCount">Every counted guess, right or wrong.</param>
 /// <param name="MistakeCount">Wrong guesses: <paramref name="GuessCount"/> minus the filled cells.</param>
+/// <param name="ShareId">The result's share link id, once a daily grid is finished. Null for custom grids.</param>
+/// <param name="Link">A custom grid's link id (the grid is at /g/{Link}); null for a day's grid.</param>
+/// <param name="Name">A custom grid's name, if it has one.</param>
 public record GridStateDto(
-    DateOnly Date,
+    DateOnly? Date,
     int Size,
     RestrictionDto[] Columns,
     RestrictionDto[] Rows,
@@ -38,13 +42,19 @@ public record GridStateDto(
     bool IsDateRelated,
     DateOnly Today,
     DateTimeOffset NextGridAt,
-    string? ShareId = null);
+    string? ShareId = null,
+    string? Link = null,
+    string? Name = null);
 
-public record SetCellRequest(int Index, int AnimeId, DateOnly? Date);
+/// <param name="Date">The day's grid to play (today if null).</param>
+/// <param name="Link">A custom grid's link id instead of a day.</param>
+public record SetCellRequest(int Index, int AnimeId, DateOnly? Date, string? Link = null);
 
 public record SetCellResponse(bool Success, bool Counted, string? ErrorMessage, GridStateDto Grid);
 
-public record GiveUpRequest(DateOnly? Date);
+/// <param name="Date">The day's grid (today if null).</param>
+/// <param name="Link">A custom grid's link id instead of a day.</param>
+public record GiveUpRequest(DateOnly? Date, string? Link = null);
 
 /// <summary>
 /// One valid answer for a cell, with the score and tier it would have earned as a guess.
@@ -60,7 +70,8 @@ public record RevealCellDto(int Index, int PossibleMatches, RevealExampleDto[] E
 /// <summary>
 /// A few valid answers per cell, shown after the round.
 /// </summary>
-public record RevealDto(DateOnly Date, RevealCellDto[] Cells);
+/// <param name="Date">The day of the grid; null for a custom grid.</param>
+public record RevealDto(DateOnly? Date, RevealCellDto[] Cells);
 
 /// <summary>
 /// One search result. Year is null on grids with a date-related restriction.

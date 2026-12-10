@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { AdminAnime } from './admin/admin-anime';
+import { AdminCustomGrids } from './admin/admin-custom-grids';
 import { AdminPage } from './admin/admin-page';
 import { AdminPlayers } from './admin/admin-players';
 import { AdminPuzzles, addDays } from './admin/admin-puzzles';
@@ -437,5 +438,74 @@ describe('AdminScoreRecalculation', () => {
     const shown = text(fixture.nativeElement);
     expect(shown).toContain('120 cells changed across 40 anime.');
     expect(shown).toContain("2 anime were left as they were");
+  });
+});
+
+describe('AdminCustomGrids', () => {
+  const grid = {
+    gridId: 'g1',
+    link: 'abcdefghijklmnopqrstuv',
+    name: 'Friday night',
+    createdAt: new Date('2026-12-10T12:00:00Z'),
+    columns: [{ label: 'A' }, { label: 'B' }, { label: 'C' }],
+    rows: [{ label: 'D' }, { label: 'E' }, { label: 'F' }],
+    cells: Array.from({ length: 9 }, (_, index) => ({ index, possibleMatches: 50 + index, difficulty: 20 })),
+    stats: { players: 2, finished: 1, gaveUp: 1 },
+    difficulty: 21,
+  };
+
+  it('lists custom grids with their links and makes a hardest one with a name', async () => {
+    const customGrids = vi.fn().mockResolvedValueOnce([]).mockResolvedValue([grid]);
+    const createCustomGrid = vi.fn().mockResolvedValue(grid);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { customGrids, createCustomGrid } }],
+    });
+    const fixture = TestBed.createComponent(AdminCustomGrids);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(text(el)).toContain('No custom grids yet.');
+
+    const name = el.querySelector('input[type=text]') as HTMLInputElement;
+    name.value = 'Friday night';
+    name.dispatchEvent(new Event('input'));
+    const mode = el.querySelector('select') as HTMLSelectElement;
+    mode.value = 'Hardest';
+    mode.dispatchEvent(new Event('change'));
+    const min = el.querySelector('input[type=number]') as HTMLInputElement;
+    min.value = '20';
+    min.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button(el, 'Generate hardest').click();
+    await fixture.whenStable();
+
+    expect(createCustomGrid).toHaveBeenCalledWith({ mode: 'Hardest', minMatches: 20, name: 'Friday night' });
+    expect(text(el.querySelector('.message')!)).toContain('https://anime-grid.aris.moe/g/abcdefghijklmnopqrstuv');
+    const article = el.querySelector('article')!;
+    expect(text(article)).toContain('Friday night');
+    expect(text(article)).toContain('2 played · 1 finished · 1 gave up');
+    expect(text(article)).toContain('difficulty 21/100');
+    expect(article.querySelector('a code')?.textContent).toBe('https://anime-grid.aris.moe/g/abcdefghijklmnopqrstuv');
+    expect([...article.querySelectorAll('td')].map((td) => td.textContent?.trim())[0]).toBe('50');
+  });
+
+  it('takes a grid down only after confirming', async () => {
+    const customGrids = vi.fn().mockResolvedValueOnce([grid]).mockResolvedValue([]);
+    const deleteCustomGrid = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { customGrids, deleteCustomGrid } }],
+    });
+    const fixture = TestBed.createComponent(AdminCustomGrids);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    button(el, 'Take down…').click();
+    await fixture.whenStable();
+    expect(deleteCustomGrid).not.toHaveBeenCalled();
+    expect(text(el)).toContain('Existing plays are kept, still outside stats.');
+    button(el, 'Yes, take it down').click();
+    await fixture.whenStable();
+
+    expect(deleteCustomGrid).toHaveBeenCalledWith('g1');
+    expect(text(el)).toContain('No custom grids yet.');
   });
 });

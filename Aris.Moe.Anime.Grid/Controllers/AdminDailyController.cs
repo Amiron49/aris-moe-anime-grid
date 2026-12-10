@@ -126,7 +126,7 @@ public class AdminDailyController(
         return Ok(new AdminLaunchCutoffDto(await cutoff.Get(ct)));
     }
 
-    private static GridGenerationRequest Request(GridGenerationMode? mode, int? minMatches) =>
+    internal static GridGenerationRequest Request(GridGenerationMode? mode, int? minMatches) =>
         new(mode ?? GridGenerationMode.Normal, minMatches);
 
     private ActionResult? InvalidMinimum(int? minMatches)
@@ -153,8 +153,8 @@ public class AdminDailyController(
             Percent(difficulty.Grid));
     }
 
-    private static int Percent(double value) => (int)Math.Round(100 * value, MidpointRounding.AwayFromZero);
+    internal static int Percent(double value) => (int)Math.Round(100 * value, MidpointRounding.AwayFromZero);
 
-    private static AdminRestrictionDto ToDto(IAnimeRestriction r) =>
+    internal static AdminRestrictionDto ToDto(IAnimeRestriction r) =>
         new(r.RestrictionDefinition.Name, r.Identity, r.Explain(), r.Describe());
 }

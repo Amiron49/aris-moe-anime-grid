@@ -10,8 +10,20 @@ namespace Aris.Moe.Anime.Grid.Services;
 /// <summary>
 /// Loads (or creates) the current player's grid for a puzzle date and turns it into DTOs.
 /// </summary>
+/// <summary>
+/// Which grid a request is about: a day's grid, or a custom grid reached through its link.
+/// </summary>
+/// <param name="Date">The day; null for a custom grid.</param>
+/// <param name="Link">The custom grid's link id (see <see cref="ShareIds"/>); null for a day's grid.</param>
+/// <param name="Name">The custom grid's name, if it has one.</param>
+public record GridTarget(DateOnly? Date, string? Link = null, string? Name = null)
+{
+    public bool IsCustom => Link != null;
+}
+
 public class PlayerGridService(
     IDailyPuzzleService dailyPuzzle,
+    IGridRepository grids,
     IAnimeGridRepository playerGrids,
     IPuzzleClock clock,
     IAnimeRarity rarity,
@@ -23,7 +35,26 @@ public class PlayerGridService(
     {
         None,
         Future,
-        NoGrid
+        NoGrid,
+        NoCustomGrid
+    }
+
+    /// <summary>
+    /// A custom grid when <paramref name="link"/> is given, otherwise the day's grid as in
+    /// <see cref="ResolveGrid(DateOnly?)"/>.
+    /// </summary>
+    public async Task<(GridTarget Target, GridDefinition? Grid, DateError Error)> Resolve(DateOnly? date, string? link)
+    {
+        if (link == null)
+        {
+            var (day, definition, error) = await ResolveGrid(date);
+            return (new GridTarget(day), definition, error);
+        }
+
+        var custom = ShareIds.Decode(link) is { } id ? await grids.GetCustom(id) : null;
+        return custom == null
+            ? (new GridTarget(null, link), null, DateError.NoCustomGrid)
+            : (new GridTarget(null, ShareIds.Encode(custom.Grid.Id), custom.Name), custom.Grid, DateError.None);
     }
 
     /// <summary>
@@ -68,7 +99,9 @@ public class PlayerGridService(
         return (await playerGrids.Get(playerId, definition.Id)).FirstOrDefault();
     }
 
-    public async Task<GridStateDto> ToDto(DateOnly date, AnimeGrid grid)
+    public Task<GridStateDto> ToDto(DateOnly date, AnimeGrid grid) => ToDto(new GridTarget(date), grid);
+
+    public async Task<GridStateDto> ToDto(GridTarget target, AnimeGrid grid)
     {
         var definition = grid.GridDefinition;
         var score = grid.Grade();
@@ -85,7 +118,7 @@ public class PlayerGridService(
         }).ToArray();
 
         return new GridStateDto(
-            date,
+            target.Date,
             definition.Columns.Length,
             definition.Columns.Select(ToRestrictionDto).ToArray(),
             definition.Rows.Select(ToRestrictionDto).ToArray(),
@@ -99,7 +132,10 @@ public class PlayerGridService(
             definition.IsDateRelated,
             clock.Today,
             clock.NextRollover,
-            grid.IsFinished ? ShareIds.Encode(grid.Id) : null);
+            // Result share links (/r/) are for daily grids; a custom grid is shared by its own link.
+            grid.IsFinished && !target.IsCustom ? ShareIds.Encode(grid.Id) : null,
+            target.Link,
+            target.Name);
     }
 
     /// <summary>

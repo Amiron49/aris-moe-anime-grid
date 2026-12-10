@@ -32,6 +32,10 @@ export interface SearchRequestBuilderGetQueryParameters {
      */
     date?: DateOnly;
     /**
+     * The custom grid the search is for, instead of a date.
+     */
+    link?: string;
+    /**
      * 1 to 20, default 10.
      */
     max?: number;
@@ -43,7 +47,7 @@ export interface SearchRequestBuilderGetQueryParameters {
 /**
  * Uri template for the request builder.
  */
-export const SearchRequestBuilderUriTemplate = "{+baseurl}/anime/search{?date*,max*,q*}";
+export const SearchRequestBuilderUriTemplate = "{+baseurl}/anime/search{?date*,link*,max*,q*}";
 /**
  * Metadata for all the requests in the request builder.
  */

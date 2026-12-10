@@ -6,7 +6,7 @@ import { ApiService, errorMessage } from '../core/api.service';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 /**
- * The admin area: tabs for the overview, puzzles, anime, players and the live server dashboard. An account that isn't an admin yet can claim the role
+ * The admin area: tabs for the overview, puzzles, custom grids, anime, players and the live server dashboard. An account that isn't an admin yet can claim the role
  * with the server's admin key, which is how the first admin gets in.
  */
 @Component({
@@ -20,6 +20,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
         <nav class="tabs" aria-label="Admin">
           <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
           <a routerLink="/admin/puzzles" routerLinkActive="active">Puzzles</a>
+          <a routerLink="/admin/grids" routerLinkActive="active">Custom grids</a>
           <a routerLink="/admin/anime" routerLinkActive="active">Anime</a>
           <a routerLink="/admin/players" routerLinkActive="active">Players</a>
           <a routerLink="/admin/server" routerLinkActive="active">Server</a>
@@ -44,7 +45,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     } @else {
       <app-skeleton-region label="Loading your account…">
         <nav class="tabs">
-          @for (tab of ['Overview', 'Puzzles', 'Anime', 'Players', 'Server']; track tab) {
+          @for (tab of ['Overview', 'Puzzles', 'Custom grids', 'Anime', 'Players', 'Server']; track tab) {
             <a>{{ tab }}</a>
           }
         </nav>

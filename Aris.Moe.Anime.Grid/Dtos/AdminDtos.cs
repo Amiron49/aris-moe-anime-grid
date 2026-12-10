@@ -1,3 +1,5 @@
+using Aris.Moe.Anime.Grid.Core.Daily;
+
 namespace Aris.Moe.Anime.Grid.Dtos;
 
 public record AdminRestrictionDto(string Type, string Identity, string Label, string Description);
@@ -20,6 +22,32 @@ public record AdminDailyPreviewDto(
     AdminCellPreviewDto[] Cells,
     AdminPuzzleStatsDto Stats,
     int Difficulty);
+
+/// <summary>
+/// A custom grid: made by an admin outside the daily schedule, played through its link, never counted in stats,
+/// streaks or leaderboards.
+/// </summary>
+/// <param name="Link">The link id; players open the grid at /g/{Link}.</param>
+/// <param name="Name">Shown to players above the grid; optional.</param>
+/// <param name="Difficulty">How hard the whole grid is, 0 to 100, as for daily grids.</param>
+public record AdminCustomGridDto(
+    Guid GridId,
+    string Link,
+    string? Name,
+    DateTimeOffset CreatedAt,
+    AdminRestrictionDto[] Columns,
+    AdminRestrictionDto[] Rows,
+    AdminCellPreviewDto[] Cells,
+    AdminPuzzleStatsDto Stats,
+    int Difficulty);
+
+/// <summary>
+/// What custom grid to generate.
+/// </summary>
+/// <param name="Mode">Normal (default) or Hardest.</param>
+/// <param name="MinMatches">Hard cell minimum instead of the configured one, as for daily grids.</param>
+/// <param name="Name">Shown to players above the grid; optional, up to 80 characters.</param>
+public record AdminCreateCustomGridRequest(GridGenerationMode? Mode, int? MinMatches, string? Name);
 
 /// <summary>
 /// How a daily grid has been played so far.

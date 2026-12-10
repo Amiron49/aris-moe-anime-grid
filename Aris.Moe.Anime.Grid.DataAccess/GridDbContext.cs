@@ -21,6 +21,7 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
     public DbSet<DbAnimeInfo> Animes { get; set; } = null!;
     public DbSet<DbGridDefinition> GridDefinitions { get; set; } = null!;
     public DbSet<DbDailyChallenge> DailyChallenges { get; set; } = null!;
+    public DbSet<DbCustomGrid> CustomGrids { get; set; } = null!;
     public DbSet<DbAnimeGrid> AnimeGrids { get; set; } = null!;
     public DbSet<DbAnimeGridEntry> AnimeGridEntries { get; set; } = null!;
     public DbSet<DbAnimeGridOwner> AnimeGridOwners { get; set; } = null!;
@@ -72,6 +73,12 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
 
         modelBuilder.Entity<DbAnimeGrid>()
             .HasIndex(g => g.GridDefinitionId);
+
+        modelBuilder.Entity<DbCustomGrid>()
+            .HasOne(c => c.GridDefinition)
+            .WithMany()
+            .HasForeignKey(c => c.GridDefinitionId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<DbAnimeGridOwner>()
             .HasIndex(o => o.OwnerId);

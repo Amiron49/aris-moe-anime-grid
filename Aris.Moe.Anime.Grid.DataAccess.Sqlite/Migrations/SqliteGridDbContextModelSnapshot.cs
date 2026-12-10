@@ -166,6 +166,23 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.ToTable("Animes");
                 });
 
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbCustomGrid", b =>
+                {
+                    b.Property<Guid>("GridDefinitionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("GridDefinitionId");
+
+                    b.ToTable("CustomGrids");
+                });
+
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbDailyChallenge", b =>
                 {
                     b.Property<DateOnly>("Date")
@@ -531,6 +548,17 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                         .IsRequired();
 
                     b.Navigation("AnimeGrid");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbCustomGrid", b =>
+                {
+                    b.HasOne("Aris.Moe.Anime.Grid.DataAccess.Models.DbGridDefinition", "GridDefinition")
+                        .WithMany()
+                        .HasForeignKey("GridDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GridDefinition");
                 });
 
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbDailyChallenge", b =>

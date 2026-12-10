@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { GridStateDto, RevealDto, RevealExampleDto } from '../api/models';
-import { buildShareText, copyText, shareLink, shareText } from '../core/share';
+import { buildShareText, copyText, customGridLink, shareLink, shareText } from '../core/share';
 import { emojiFor, tierLabel } from '../core/tiers';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 
@@ -47,7 +47,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
       <pre class="emoji" aria-label="Your grid by rarity">{{ emojiRows() }}</pre>
       <div class="actions">
         <button type="button" class="share" (click)="share()">Share</button>
-        @if (grid().shareId) {
+        @if (grid().shareId || grid().link) {
           <button type="button" class="copy" (click)="copyLink()">Copy link</button>
         }
       </div>
@@ -202,9 +202,14 @@ export class ResultComponent {
   }
 
   protected async copyLink(): Promise<void> {
-    const id = this.grid().shareId;
-    if (!id) return;
-    const copied = await copyText(shareLink(id));
+    const { shareId, link } = this.grid();
+    if (link) {
+      const copied = await copyText(customGridLink(link));
+      this.shareStatus.set(copied ? 'Link copied. Anyone with it can play this grid.' : 'Could not copy');
+      return;
+    }
+    if (!shareId) return;
+    const copied = await copyText(shareLink(shareId));
     this.shareStatus.set(copied ? 'Link copied. It shows your result without spoilers.' : 'Could not copy');
   }
 }

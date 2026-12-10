@@ -41,29 +41,36 @@ export interface DailyAnimeGridRequestBuilder extends BaseRequestBuilder<DailyAn
      */
     get setCell(): SetCellRequestBuilder;
     /**
-     * The player's grid for a date (today if none is given).
+     * The player's grid for a date (today if none is given), or the custom grid of a link.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<GridStateDto>}
      * @throws {ErrorDto} error when the service returns a 404 status code
      */
      get(requestConfiguration?: RequestConfiguration<DailyAnimeGridRequestBuilderGetQueryParameters> | undefined) : Promise<GridStateDto | undefined>;
     /**
-     * The player's grid for a date (today if none is given).
+     * The player's grid for a date (today if none is given), or the custom grid of a link.
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
      */
      toGetRequestInformation(requestConfiguration?: RequestConfiguration<DailyAnimeGridRequestBuilderGetQueryParameters> | undefined) : RequestInformation;
 }
 /**
- * The player's grid for a date (today if none is given).
+ * The player's grid for a date (today if none is given), or the custom grid of a link.
  */
 export interface DailyAnimeGridRequestBuilderGetQueryParameters {
+    /**
+     * The day.
+     */
     date?: DateOnly;
+    /**
+     * A custom grid's link id; takes the place of the date.
+     */
+    link?: string;
 }
 /**
  * Uri template for the request builder.
  */
-export const DailyAnimeGridRequestBuilderUriTemplate = "{+baseurl}/DailyAnimeGrid{?date*}";
+export const DailyAnimeGridRequestBuilderUriTemplate = "{+baseurl}/DailyAnimeGrid{?date*,link*}";
 /**
  * Metadata for all the navigation properties in the request builder.
  */

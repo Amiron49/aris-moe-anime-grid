@@ -24,7 +24,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 const skeletonLines = ['80%', '60%', '70%'];
 
 /**
- * The daily puzzle: the grid, the picker and, once finished, the result.
+ * The daily puzzle (or a custom grid from a /g/ link): the grid, the picker and, once finished, the result.
  */
 @Component({
   selector: 'app-game-page',
@@ -40,6 +40,8 @@ export class GamePage {
 
   /** From the `?date=` query parameter, for archive plays. */
   readonly date = input<string | undefined>(undefined);
+  /** From the /g/:link route: a custom grid, not tied to a day. */
+  readonly link = input<string | undefined>(undefined);
 
   protected readonly grid = signal<GridStateDto | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -69,9 +71,10 @@ export class GamePage {
   protected readonly filled = computed(
     () => (this.grid()?.cells ?? []).filter((c) => animeOf(c) || c.isPlaceholder).length,
   );
+  protected readonly isCustom = computed(() => !!this.grid()?.link);
   protected readonly isArchive = computed(() => {
     const grid = this.grid();
-    return !!grid && grid.date?.toString() !== grid.today?.toString();
+    return !!grid && !grid.link && grid.date?.toString() !== grid.today?.toString();
   });
   protected readonly countdown = computed(() => {
     const next = this.grid()?.nextGridAt;
@@ -90,22 +93,23 @@ export class GamePage {
   constructor() {
     effect(() => {
       const date = this.date();
-      untracked(() => this.load(date));
+      const link = this.link();
+      untracked(() => this.load(date, link));
     });
 
     // A new puzzle appears at rollover: reload when the countdown runs out on today's grid.
     effect(() => {
       const grid = this.grid();
       const now = this.clock.now();
-      if (grid?.nextGridAt && !this.date() && now >= grid.nextGridAt.getTime() + 2000) {
+      if (grid?.nextGridAt && !this.date() && !this.link() && now >= grid.nextGridAt.getTime() + 2000) {
         untracked(() => {
-          if (!this.busy()) void this.load(undefined);
+          if (!this.busy()) void this.load(undefined, undefined);
         });
       }
     });
   }
 
-  protected async load(date: string | undefined): Promise<void> {
+  protected async load(date: string | undefined, link: string | undefined): Promise<void> {
     this.busy.set(true);
     this.loadError.set(null);
     this.reveal.set(null);
@@ -113,7 +117,7 @@ export class GamePage {
     this.closePicker();
     this.grid.set(null);
     try {
-      this.setGrid(await this.api.getGrid(date));
+      this.setGrid(await this.api.getGrid(date, link));
     } catch (e) {
       this.grid.set(null);
       this.loadError.set(errorMessage(e));
@@ -138,7 +142,7 @@ export class GamePage {
     if (index === null || this.busy() || anime.id == null) return;
     this.busy.set(true);
     try {
-      const response = await this.api.setCell(index, anime.id, this.date());
+      const response = await this.api.setCell(index, anime.id, this.date(), this.link());
       if (response.grid) this.setGrid(response.grid);
       if (response.success) {
         this.closePicker();
@@ -158,7 +162,7 @@ export class GamePage {
     this.confirmingGiveUp.set(false);
     this.busy.set(true);
     try {
-      this.setGrid(await this.api.giveUp(this.date()));
+      this.setGrid(await this.api.giveUp(this.date(), this.link()));
     } catch (e) {
       this.loadError.set(errorMessage(e));
     } finally {
@@ -186,7 +190,7 @@ export class GamePage {
   private async loadReveal(): Promise<void> {
     this.revealError.set(null);
     try {
-      this.reveal.set(await this.api.reveal(this.date()));
+      this.reveal.set(await this.api.reveal(this.date(), this.link()));
     } catch (e) {
       this.revealError.set(errorMessage(e));
     }

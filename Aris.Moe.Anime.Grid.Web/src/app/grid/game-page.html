@@ -1,7 +1,12 @@
 @if (grid(); as grid) {
   <header class="status">
-    <span>{{ isArchive() ? 'Archive · ' : '' }}<strong>{{ grid.date?.toString() }}</strong></span>
-    <span class="next">Next in {{ countdown() }}</span>
+    @if (isCustom()) {
+      <span>Custom grid<strong>{{ grid.name ? ' · ' + grid.name : '' }}</strong></span>
+      <span class="next">Not part of stats or rankings</span>
+    } @else {
+      <span>{{ isArchive() ? 'Archive · ' : '' }}<strong>{{ grid.date?.toString() }}</strong></span>
+      <span class="next">Next in {{ countdown() }}</span>
+    }
     <span class="progress">
       {{ grid.guessCount }} {{ grid.guessCount === 1 ? 'guess' : 'guesses' }} · {{ filled() }}/{{ size() * size() }}
     </span>
@@ -79,8 +84,8 @@
     <app-result [grid]="grid" [reveal]="reveal()" [revealError]="revealError()" />
   }
 
-  @if (isArchive()) {
-    <p><a routerLink="/">Back to today's grid</a></p>
+  @if (isArchive() || isCustom()) {
+    <p><a routerLink="/">{{ isCustom() ? "Play today's grid" : "Back to today's grid" }}</a></p>
   }
 
   @if (pickerIndex() !== null) {
@@ -89,13 +94,14 @@
       [row]="pickerRow()"
       [possible]="pickerPossible()"
       [date]="date()"
+      [link]="link()"
       [error]="pickerError()"
       (picked)="guess($event)"
       (close)="closePicker()" />
   }
 } @else if (loadError()) {
   <p role="alert">{{ loadError() }}</p>
-  <button type="button" (click)="load(date())">Try again</button>
+  <button type="button" (click)="load(date(), link())">Try again</button>
 } @else {
   <app-skeleton-region label="Loading the grid…">
     <header class="status">

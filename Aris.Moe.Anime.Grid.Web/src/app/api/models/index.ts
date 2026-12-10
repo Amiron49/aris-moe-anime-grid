@@ -297,6 +297,64 @@ export interface AdminCellPreviewDto extends AdditionalDataHolder, Parsable {
     possibleMatches?: number | null;
 }
 /**
+ * What custom grid to generate.
+ */
+export interface AdminCreateCustomGridRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * Hard cell minimum instead of the configured one, as for daily grids.
+     */
+    minMatches?: number | null;
+    /**
+     * The mode property
+     */
+    mode?: GridGenerationMode | null;
+    /**
+     * Shown to players above the grid; optional, up to 80 characters.
+     */
+    name?: string | null;
+}
+/**
+ * A custom grid: made by an admin outside the daily schedule, played through its link, never counted in stats,streaks or leaderboards.
+ */
+export interface AdminCustomGridDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The cells property
+     */
+    cells?: AdminCellPreviewDto[] | null;
+    /**
+     * The columns property
+     */
+    columns?: AdminRestrictionDto[] | null;
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * How hard the whole grid is, 0 to 100, as for daily grids.
+     */
+    difficulty?: number | null;
+    /**
+     * The gridId property
+     */
+    gridId?: Guid | null;
+    /**
+     * The link id; players open the grid at /g/{Link}.
+     */
+    link?: string | null;
+    /**
+     * Shown to players above the grid; optional.
+     */
+    name?: string | null;
+    /**
+     * The rows property
+     */
+    rows?: AdminRestrictionDto[] | null;
+    /**
+     * How a daily grid has been played so far.
+     */
+    stats?: AdminPuzzleStatsDto | null;
+}
+/**
  * A scheduled grid with how many anime match each cell.
  */
 export interface AdminDailyPreviewDto extends AdditionalDataHolder, Parsable {
@@ -744,6 +802,24 @@ export function createAdminAnimeValueDtoFromDiscriminatorValue(parseNode: ParseN
 // @ts-ignore
 export function createAdminCellPreviewDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAdminCellPreviewDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminCreateCustomGridRequest}
+ */
+// @ts-ignore
+export function createAdminCreateCustomGridRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminCreateCustomGridRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminCustomGridDto}
+ */
+// @ts-ignore
+export function createAdminCustomGridDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminCustomGridDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1378,6 +1454,38 @@ export function deserializeIntoAdminCellPreviewDto(adminCellPreviewDto: Partial<
 }
 /**
  * The deserialization information for the current model
+ * @param AdminCreateCustomGridRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminCreateCustomGridRequest(adminCreateCustomGridRequest: Partial<AdminCreateCustomGridRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "minMatches": n => { adminCreateCustomGridRequest.minMatches = n.getNumberValue(); },
+        "mode": n => { adminCreateCustomGridRequest.mode = n.getEnumValue<GridGenerationMode>(GridGenerationModeObject); },
+        "name": n => { adminCreateCustomGridRequest.name = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminCustomGridDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminCustomGridDto(adminCustomGridDto: Partial<AdminCustomGridDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "cells": n => { adminCustomGridDto.cells = n.getCollectionOfObjectValues<AdminCellPreviewDto>(createAdminCellPreviewDtoFromDiscriminatorValue); },
+        "columns": n => { adminCustomGridDto.columns = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
+        "createdAt": n => { adminCustomGridDto.createdAt = n.getDateValue(); },
+        "difficulty": n => { adminCustomGridDto.difficulty = n.getNumberValue(); },
+        "gridId": n => { adminCustomGridDto.gridId = n.getGuidValue(); },
+        "link": n => { adminCustomGridDto.link = n.getStringValue(); },
+        "name": n => { adminCustomGridDto.name = n.getStringValue(); },
+        "rows": n => { adminCustomGridDto.rows = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
+        "stats": n => { adminCustomGridDto.stats = n.getObjectValue<AdminPuzzleStatsDto>(createAdminPuzzleStatsDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param AdminDailyPreviewDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -1690,6 +1798,7 @@ export function deserializeIntoFileContentResult(fileContentResult: Partial<File
 export function deserializeIntoGiveUpRequest(giveUpRequest: Partial<GiveUpRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "date": n => { giveUpRequest.date = n.getDateOnlyValue(); },
+        "link": n => { giveUpRequest.link = n.getStringValue(); },
     }
 }
 /**
@@ -1722,8 +1831,10 @@ export function deserializeIntoGridStateDto(gridStateDto: Partial<GridStateDto> 
         "guessCount": n => { gridStateDto.guessCount = n.getNumberValue(); },
         "isDateRelated": n => { gridStateDto.isDateRelated = n.getBooleanValue(); },
         "isFinished": n => { gridStateDto.isFinished = n.getBooleanValue(); },
+        "link": n => { gridStateDto.link = n.getStringValue(); },
         "maxScore": n => { gridStateDto.maxScore = n.getNumberValue(); },
         "mistakeCount": n => { gridStateDto.mistakeCount = n.getNumberValue(); },
+        "name": n => { gridStateDto.name = n.getStringValue(); },
         "nextGridAt": n => { gridStateDto.nextGridAt = n.getDateValue(); },
         "rows": n => { gridStateDto.rows = n.getCollectionOfObjectValues<RestrictionDto>(createRestrictionDtoFromDiscriminatorValue); },
         "shareId": n => { gridStateDto.shareId = n.getStringValue(); },
@@ -2017,6 +2128,7 @@ export function deserializeIntoSetCellRequest(setCellRequest: Partial<SetCellReq
         "animeId": n => { setCellRequest.animeId = n.getNumberValue(); },
         "date": n => { setCellRequest.date = n.getDateOnlyValue(); },
         "index": n => { setCellRequest.index = n.getNumberValue(); },
+        "link": n => { setCellRequest.link = n.getStringValue(); },
     }
 }
 /**
@@ -2238,9 +2350,13 @@ export interface FileContentResult extends AdditionalDataHolder, Parsable {
 }
 export interface GiveUpRequest extends AdditionalDataHolder, Parsable {
     /**
-     * The date property
+     * The day's grid (today if null).
      */
     date?: DateOnly | null;
+    /**
+     * A custom grid's link id instead of a day.
+     */
+    link?: string | null;
 }
 export interface GridDefinitionDto extends AdditionalDataHolder, Parsable {
     /**
@@ -2266,7 +2382,7 @@ export interface GridDefinitionDto extends AdditionalDataHolder, Parsable {
 }
 export type GridGenerationMode = (typeof GridGenerationModeObject)[keyof typeof GridGenerationModeObject];
 /**
- * The player's state of a day's grid.
+ * The player's state of a day's grid or of a custom grid.
  */
 export interface GridStateDto extends AdditionalDataHolder, Parsable {
     /**
@@ -2278,7 +2394,7 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      */
     columns?: RestrictionDto[] | null;
     /**
-     * The date property
+     * The day of the grid; null for a custom grid.
      */
     date?: DateOnly | null;
     /**
@@ -2298,6 +2414,10 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      */
     isFinished?: boolean | null;
     /**
+     * A custom grid's link id (the grid is at /g/{Link}); null for a day's grid.
+     */
+    link?: string | null;
+    /**
      * The maxScore property
      */
     maxScore?: number | null;
@@ -2305,6 +2425,10 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      * Wrong guesses: GuessCount minus the filled cells.
      */
     mistakeCount?: number | null;
+    /**
+     * A custom grid's name, if it has one.
+     */
+    name?: string | null;
     /**
      * The nextGridAt property
      */
@@ -2314,7 +2438,7 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      */
     rows?: RestrictionDto[] | null;
     /**
-     * The shareId property
+     * The result's share link id, once a daily grid is finished. Null for custom grids.
      */
     shareId?: string | null;
     /**
@@ -2646,7 +2770,7 @@ export interface RevealDto extends AdditionalDataHolder, Parsable {
      */
     cells?: RevealCellDto[] | null;
     /**
-     * The date property
+     * The day of the grid; null for a custom grid.
      */
     date?: DateOnly | null;
 }
@@ -2887,6 +3011,40 @@ export function serializeAdminCellPreviewDto(writer: SerializationWriter, adminC
     writer.writeNumberValue("index", adminCellPreviewDto.index);
     writer.writeNumberValue("possibleMatches", adminCellPreviewDto.possibleMatches);
     writer.writeAdditionalData(adminCellPreviewDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminCreateCustomGridRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminCreateCustomGridRequest(writer: SerializationWriter, adminCreateCustomGridRequest: Partial<AdminCreateCustomGridRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminCreateCustomGridRequest || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("minMatches", adminCreateCustomGridRequest.minMatches);
+    writer.writeEnumValue<GridGenerationMode>("mode", adminCreateCustomGridRequest.mode);
+    writer.writeStringValue("name", adminCreateCustomGridRequest.name);
+    writer.writeAdditionalData(adminCreateCustomGridRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminCustomGridDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminCustomGridDto(writer: SerializationWriter, adminCustomGridDto: Partial<AdminCustomGridDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminCustomGridDto || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<AdminCellPreviewDto>("cells", adminCustomGridDto.cells, serializeAdminCellPreviewDto);
+    writer.writeCollectionOfObjectValues<AdminRestrictionDto>("columns", adminCustomGridDto.columns, serializeAdminRestrictionDto);
+    writer.writeDateValue("createdAt", adminCustomGridDto.createdAt);
+    writer.writeNumberValue("difficulty", adminCustomGridDto.difficulty);
+    writer.writeGuidValue("gridId", adminCustomGridDto.gridId);
+    writer.writeStringValue("link", adminCustomGridDto.link);
+    writer.writeStringValue("name", adminCustomGridDto.name);
+    writer.writeCollectionOfObjectValues<AdminRestrictionDto>("rows", adminCustomGridDto.rows, serializeAdminRestrictionDto);
+    writer.writeObjectValue<AdminPuzzleStatsDto>("stats", adminCustomGridDto.stats, serializeAdminPuzzleStatsDto);
+    writer.writeAdditionalData(adminCustomGridDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -3224,6 +3382,7 @@ export function serializeFileContentResult(writer: SerializationWriter, fileCont
 export function serializeGiveUpRequest(writer: SerializationWriter, giveUpRequest: Partial<GiveUpRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!giveUpRequest || isSerializingDerivedType) { return; }
     writer.writeDateOnlyValue("date", giveUpRequest.date);
+    writer.writeStringValue("link", giveUpRequest.link);
     writer.writeAdditionalData(giveUpRequest.additionalData);
 }
 /**
@@ -3258,8 +3417,10 @@ export function serializeGridStateDto(writer: SerializationWriter, gridStateDto:
     writer.writeNumberValue("guessCount", gridStateDto.guessCount);
     writer.writeBooleanValue("isDateRelated", gridStateDto.isDateRelated);
     writer.writeBooleanValue("isFinished", gridStateDto.isFinished);
+    writer.writeStringValue("link", gridStateDto.link);
     writer.writeNumberValue("maxScore", gridStateDto.maxScore);
     writer.writeNumberValue("mistakeCount", gridStateDto.mistakeCount);
+    writer.writeStringValue("name", gridStateDto.name);
     writer.writeDateValue("nextGridAt", gridStateDto.nextGridAt);
     writer.writeCollectionOfObjectValues<RestrictionDto>("rows", gridStateDto.rows, serializeRestrictionDto);
     writer.writeStringValue("shareId", gridStateDto.shareId);
@@ -3573,6 +3734,7 @@ export function serializeSetCellRequest(writer: SerializationWriter, setCellRequ
     writer.writeNumberValue("animeId", setCellRequest.animeId);
     writer.writeDateOnlyValue("date", setCellRequest.date);
     writer.writeNumberValue("index", setCellRequest.index);
+    writer.writeStringValue("link", setCellRequest.link);
     writer.writeAdditionalData(setCellRequest.additionalData);
 }
 /**
@@ -3721,13 +3883,17 @@ export interface SetCellRequest extends AdditionalDataHolder, Parsable {
      */
     animeId?: number | null;
     /**
-     * The date property
+     * The day's grid to play (today if null).
      */
     date?: DateOnly | null;
     /**
      * The index property
      */
     index?: number | null;
+    /**
+     * A custom grid's link id instead of a day.
+     */
+    link?: string | null;
 }
 export interface SetCellResponse extends AdditionalDataHolder, Parsable {
     /**
@@ -3739,7 +3905,7 @@ export interface SetCellResponse extends AdditionalDataHolder, Parsable {
      */
     errorMessage?: string | null;
     /**
-     * The player's state of a day's grid.
+     * The player's state of a day's grid or of a custom grid.
      */
     grid?: GridStateDto | null;
     /**

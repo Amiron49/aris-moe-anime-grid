@@ -412,6 +412,124 @@
         }
       }
     },
+    "/admin/grids": {
+      "get": {
+        "tags": [
+          "AdminCustomGrids"
+        ],
+        "summary": "All custom grids, newest first.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCustomGridDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminCustomGrids"
+        ],
+        "summary": "Generates a custom grid. 400 for a bad cell minimum or name, 409 if no grid could be generated.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateCustomGridRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateCustomGridRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateCustomGridRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomGridDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/grids/{id}": {
+      "delete": {
+        "tags": [
+          "AdminCustomGrids"
+        ],
+        "summary": "Takes a custom grid down: its link stops working. Plays of it are kept but stay out of stats.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/daily": {
       "get": {
         "tags": [
@@ -1067,6 +1185,14 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "link",
+            "in": "query",
+            "description": "The custom grid the search is for, instead of a date.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1366,14 +1492,23 @@
         "tags": [
           "DailyAnimeGrid"
         ],
-        "summary": "The player's grid for a date (today if none is given).",
+        "summary": "The player's grid for a date (today if none is given), or the custom grid of a link.",
         "parameters": [
           {
             "name": "date",
             "in": "query",
+            "description": "The day.",
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "link",
+            "in": "query",
+            "description": "A custom grid's link id; takes the place of the date.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -1514,6 +1649,13 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "link",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2297,6 +2439,105 @@
           }
         }
       },
+      "AdminCreateCustomGridRequest": {
+        "required": [
+          "mode",
+          "minMatches",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Normal (default) or Hardest.",
+                "$ref": "#/components/schemas/GridGenerationMode"
+              }
+            ]
+          },
+          "minMatches": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Hard cell minimum instead of the configured one, as for daily grids.",
+            "format": "int32"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Shown to players above the grid; optional, up to 80 characters."
+          }
+        },
+        "description": "What custom grid to generate."
+      },
+      "AdminCustomGridDto": {
+        "required": [
+          "gridId",
+          "link",
+          "name",
+          "createdAt",
+          "columns",
+          "rows",
+          "cells",
+          "stats",
+          "difficulty"
+        ],
+        "type": "object",
+        "properties": {
+          "gridId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "link": {
+            "type": "string",
+            "description": "The link id; players open the grid at /g/{Link}."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Shown to players above the grid; optional."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCellPreviewDto"
+            }
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AdminPuzzleStatsDto"
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "How hard the whole grid is, 0 to 100, as for daily grids.",
+            "format": "int32"
+          }
+        },
+        "description": "A custom grid: made by an admin outside the daily schedule, played through its link, never counted in stats,\r\nstreaks or leaderboards."
+      },
       "AdminDailyPreviewDto": {
         "required": [
           "date",
@@ -3008,7 +3249,15 @@
               "null",
               "string"
             ],
+            "description": "The day's grid (today if null).",
             "format": "date"
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A custom grid's link id instead of a day."
           }
         }
       },
@@ -3077,7 +3326,11 @@
         "type": "object",
         "properties": {
           "date": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The day of the grid; null for a custom grid.",
             "format": "date"
           },
           "size": {
@@ -3141,10 +3394,25 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The result's share link id, once a daily grid is finished. Null for custom grids."
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A custom grid's link id (the grid is at /g/{Link}); null for a day's grid."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A custom grid's name, if it has one."
           }
         },
-        "description": "The player's state of a day's grid."
+        "description": "The player's state of a day's grid or of a custom grid."
       },
       "LeaderboardDto": {
         "required": [
@@ -3645,7 +3913,11 @@
         "type": "object",
         "properties": {
           "date": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The day of the grid; null for a custom grid.",
             "format": "date"
           },
           "cells": {
@@ -3802,7 +4074,15 @@
               "null",
               "string"
             ],
+            "description": "The day's grid to play (today if null).",
             "format": "date"
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A custom grid's link id instead of a day."
           }
         }
       },
@@ -4106,6 +4386,9 @@
     },
     {
       "name": "AdminAnime"
+    },
+    {
+      "name": "AdminCustomGrids"
     },
     {
       "name": "AdminDaily"

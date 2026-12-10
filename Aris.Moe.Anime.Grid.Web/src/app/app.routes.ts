@@ -3,6 +3,7 @@ import { GamePage } from './grid/game-page';
 
 export const routes: Routes = [
   { path: '', component: GamePage, title: 'Anime Grid' },
+  { path: 'g/:link', component: GamePage, title: 'Custom grid · Anime Grid' },
   {
     path: 'stats',
     loadComponent: () => import('./stats/stats-page').then((m) => m.StatsPage),
@@ -45,6 +46,7 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./admin/admin-overview').then((m) => m.AdminOverview) },
       { path: 'puzzles', loadComponent: () => import('./admin/admin-puzzles').then((m) => m.AdminPuzzles) },
+      { path: 'grids', loadComponent: () => import('./admin/admin-custom-grids').then((m) => m.AdminCustomGrids) },
       { path: 'anime', loadComponent: () => import('./admin/admin-anime').then((m) => m.AdminAnime) },
       { path: 'players', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
       { path: 'server', loadComponent: () => import('./admin/admin-server').then((m) => m.AdminServer) },

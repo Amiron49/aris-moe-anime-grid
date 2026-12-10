@@ -126,6 +126,52 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
         return rows.Select(r => new ScheduledGrid(r.Date, Map(r.GridDefinition))).ToList();
     }
 
+    public async Task SaveCustom(GridDefinition grid, string? name)
+    {
+        await Stage(grid);
+        db.CustomGrids.Add(new DbCustomGrid
+        {
+            GridDefinitionId = grid.Id,
+            Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim(),
+            CreatedAt = timeProvider.GetUtcNow()
+        });
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<CustomGrid?> GetCustom(Guid id)
+    {
+        var row = await db.CustomGrids.AsNoTracking()
+            .Where(c => c.GridDefinitionId == id)
+            .Select(c => new { c.Name, c.CreatedAt, c.GridDefinition })
+            .FirstOrDefaultAsync();
+        return row == null ? null : new CustomGrid(Map(row.GridDefinition), row.Name, row.CreatedAt);
+    }
+
+    public async Task<IReadOnlyList<CustomGrid>> ListCustom()
+    {
+        var rows = await db.CustomGrids.AsNoTracking()
+            .Select(c => new { c.Name, c.CreatedAt, c.GridDefinition })
+            .ToListAsync();
+        // SQLite can't order by DateTimeOffset, so the (few) custom grids are sorted here.
+        return rows.OrderByDescending(r => r.CreatedAt)
+            .Select(r => new CustomGrid(Map(r.GridDefinition), r.Name, r.CreatedAt))
+            .ToList();
+    }
+
+    public async Task<bool> DeleteCustom(Guid id)
+    {
+        var custom = await db.CustomGrids.FindAsync(id);
+        if (custom == null)
+            return false;
+
+        db.CustomGrids.Remove(custom);
+        // An unplayed grid is no longer needed. A played one stays with its plays, just without a link.
+        if (!await HasBeenPlayed(id) && await db.GridDefinitions.FindAsync(id) is { } grid)
+            db.GridDefinitions.Remove(grid);
+        await db.SaveChangesAsync();
+        return true;
+    }
+
     private GridDefinition Map(DbGridDefinition dbGrid)
     {
         var columns = DeserializeRestrictions(dbGrid.ColumnsJson);

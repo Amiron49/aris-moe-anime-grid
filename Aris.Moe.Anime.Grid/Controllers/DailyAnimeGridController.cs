@@ -33,14 +33,16 @@ public class DailyAnimeGridController(
     IOptionsMonitor<LimitsOptions> limits) : ControllerBase
 {
     /// <summary>
-    /// The player's grid for a date (today if none is given).
+    /// The player's grid for a date (today if none is given), or the custom grid of a link.
     /// </summary>
+    /// <param name="date">The day.</param>
+    /// <param name="link">A custom grid's link id; takes the place of the date.</param>
     [HttpGet]
     [ProducesResponseType<GridStateDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<GridStateDto>> Get(DateOnly? date)
+    public async Task<ActionResult<GridStateDto>> Get(DateOnly? date, string? link)
     {
-        var (target, definition, error) = await playerGrids.ResolveGrid(date);
+        var (target, definition, error) = await playerGrids.Resolve(date, link);
         if (definition == null)
             return NotFound(DateErrorDto(error));
 
@@ -57,7 +59,7 @@ public class DailyAnimeGridController(
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SetCellResponse>> SetCell([FromBody] SetCellRequest request, CancellationToken ct)
     {
-        var (target, definition, error) = await playerGrids.ResolveGrid(request.Date);
+        var (target, definition, error) = await playerGrids.Resolve(request.Date, request.Link);
         if (definition == null)
             return NotFound(DateErrorDto(error));
 
@@ -89,8 +91,8 @@ public class DailyAnimeGridController(
         {
             await gridRepository.Update(grid);
             await gridRepository.AddGuess(grid.Id, outcome, now);
-            if (!wasFinished && grid.IsFinished && player.CurrentPlayerId is { } playerId)
-                await finished.Finished(playerId, target);
+            if (!wasFinished && grid.IsFinished && target.Date is { } day && player.CurrentPlayerId is { } playerId)
+                await finished.Finished(playerId, day);
         }
 
         return Ok(new SetCellResponse(
@@ -108,7 +110,7 @@ public class DailyAnimeGridController(
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GridStateDto>> GiveUp([FromBody] GiveUpRequest request)
     {
-        var (target, definition, error) = await playerGrids.ResolveGrid(request.Date);
+        var (target, definition, error) = await playerGrids.Resolve(request.Date, request.Link);
         if (definition == null)
             return NotFound(DateErrorDto(error));
 
@@ -116,8 +118,8 @@ public class DailyAnimeGridController(
         if (grid.GiveUp(timeProvider.GetUtcNow()).IsSuccess)
         {
             await gridRepository.Update(grid);
-            if (player.CurrentPlayerId is { } playerId)
-                await finished.Finished(playerId, target);
+            if (target.Date is { } day && player.CurrentPlayerId is { } playerId)
+                await finished.Finished(playerId, day);
         }
 
         return Ok(await playerGrids.ToDto(target, grid));
@@ -130,9 +132,9 @@ public class DailyAnimeGridController(
     [ProducesResponseType<RevealDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RevealDto>> Reveal(DateOnly? date, CancellationToken ct)
+    public async Task<ActionResult<RevealDto>> Reveal(DateOnly? date, string? link, CancellationToken ct)
     {
-        var (target, definition, error) = await playerGrids.ResolveGrid(date);
+        var (target, definition, error) = await playerGrids.Resolve(date, link);
         if (definition == null)
             return NotFound(DateErrorDto(error));
 
@@ -147,7 +149,7 @@ public class DailyAnimeGridController(
             cells[i] = RevealCell(i, await search.Matches(column, row), ct);
         }
 
-        return Ok(new RevealDto(target, await Task.WhenAll(cells)));
+        return Ok(new RevealDto(target.Date, await Task.WhenAll(cells)));
     }
 
     /// <summary>
@@ -181,6 +183,7 @@ public class DailyAnimeGridController(
     private static ErrorDto DateErrorDto(PlayerGridService.DateError error) => error switch
     {
         PlayerGridService.DateError.Future => new ErrorDto("That puzzle isn't out yet."),
+        PlayerGridService.DateError.NoCustomGrid => new ErrorDto("There is no grid at this link."),
         _ => new ErrorDto("There is no grid for this date.")
     };
 

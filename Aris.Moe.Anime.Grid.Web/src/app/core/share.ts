@@ -8,9 +8,20 @@ export function shareLink(shareId: string): string {
   return `${siteUrl}/r/${shareId}`;
 }
 
+/** Where anyone can play a custom grid. */
+export function customGridLink(link: string): string {
+  return `${siteUrl}/g/${link}`;
+}
+
+/** "Anime Grid 2026-12-08" for a day's grid, "Anime Grid · Name" (or "Anime Grid · Custom grid") for a custom one. */
+export function gridTitle(grid: GridStateDto): string {
+  if (grid.link) return `Anime Grid · ${grid.name || 'Custom grid'}`;
+  return `Anime Grid ${grid.date?.toString() ?? ''}`;
+}
+
 /**
- * A spoiler-free summary of a finished grid: the date, one emoji row per grid row, score, mistakes and guesses, and
- * the grid's share link once it has one.
+ * A spoiler-free summary of a finished grid: the date (or a custom grid's name), one emoji row per grid row, score,
+ * mistakes and guesses, and a link: the result's share link, or for a custom grid the link to play it.
  */
 export function buildShareText(grid: GridStateDto): string {
   const size = grid.size ?? 0;
@@ -32,7 +43,8 @@ export function buildShareText(grid: GridStateDto): string {
     ` · ${guesses} ${guesses === 1 ? 'guess' : 'guesses'}`;
   if (grid.gaveUp) summary += ' (gave up)';
 
-  return [`Anime Grid ${grid.date?.toString() ?? ''}`, ...rows, summary, grid.shareId ? shareLink(grid.shareId) : siteUrl].join('\n');
+  const link = grid.link ? customGridLink(grid.link) : grid.shareId ? shareLink(grid.shareId) : siteUrl;
+  return [gridTitle(grid), ...rows, summary, link].join('\n');
 }
 
 /** Copies text to the clipboard. */

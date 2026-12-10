@@ -6,6 +6,7 @@ import {
   AccountDto,
   AdminAnimeDto,
   AdminAnimeSearchResultDto,
+  AdminCustomGridDto,
   AdminDailyPreviewDto,
   AdminPlayerDto,
   AdminPlayerFilter,
@@ -42,6 +43,12 @@ function generationParameters(generation?: PuzzleGeneration): { mode?: GridGener
   };
 }
 
+/** What a custom grid should be like. */
+export interface CustomGridRequest extends PuzzleGeneration {
+  /** Shown to players above the grid. */
+  name?: string;
+}
+
 /**
  * The only way the app talks to the backend. Wraps the generated Kiota client.
  * Requests are same-origin, so the player cookie is sent automatically.
@@ -56,33 +63,38 @@ export class ApiService {
     this.client = createAnimeGridClient(adapter);
   }
 
-  async getGrid(date?: string): Promise<GridStateDto> {
+  /** A day's grid (today without a date), or the custom grid of a link. */
+  async getGrid(date?: string, link?: string): Promise<GridStateDto> {
     const grid = await this.client.dailyAnimeGrid.get({
-      queryParameters: { date: toDateOnly(date) },
+      queryParameters: link ? { link } : { date: toDateOnly(date) },
     });
     if (!grid) throw new Error('The server sent no grid.');
     return grid;
   }
 
-  async setCell(index: number, animeId: number, date?: string): Promise<SetCellResponse> {
+  async setCell(index: number, animeId: number, date?: string, link?: string): Promise<SetCellResponse> {
     const response = await this.client.dailyAnimeGrid.setCell.post({
       index,
       animeId,
-      date: toDateOnly(date) ?? null,
+      date: link ? null : (toDateOnly(date) ?? null),
+      link: link ?? null,
     });
     if (!response) throw new Error('The server sent no answer.');
     return response;
   }
 
-  async giveUp(date?: string): Promise<GridStateDto> {
-    const grid = await this.client.dailyAnimeGrid.giveUp.post({ date: toDateOnly(date) ?? null });
+  async giveUp(date?: string, link?: string): Promise<GridStateDto> {
+    const grid = await this.client.dailyAnimeGrid.giveUp.post({
+      date: link ? null : (toDateOnly(date) ?? null),
+      link: link ?? null,
+    });
     if (!grid) throw new Error('The server sent no grid.');
     return grid;
   }
 
-  async reveal(date?: string): Promise<RevealDto> {
+  async reveal(date?: string, link?: string): Promise<RevealDto> {
     const reveal = await this.client.dailyAnimeGrid.reveal.get({
-      queryParameters: { date: toDateOnly(date) },
+      queryParameters: link ? { link } : { date: toDateOnly(date) },
     });
     if (!reveal) throw new Error('The server sent no answers.');
     return reveal;
@@ -253,6 +265,26 @@ export class ApiService {
     return status;
   }
 
+  /** Custom grids (not tied to a day, shared by link), newest first. */
+  async customGrids(): Promise<AdminCustomGridDto[]> {
+    return (await this.client.admin.grids.get()) ?? [];
+  }
+
+  async createCustomGrid(request: CustomGridRequest): Promise<AdminCustomGridDto> {
+    const grid = await this.client.admin.grids.post({
+      mode: request.mode,
+      minMatches: request.minMatches ?? null,
+      name: request.name?.trim() || null,
+    });
+    if (!grid) throw new Error('The server sent no grid.');
+    return grid;
+  }
+
+  /** Takes a custom grid down; its link stops working. */
+  async deleteCustomGrid(id: string): Promise<void> {
+    await this.client.admin.grids.byId(id).delete();
+  }
+
   /** The first puzzle date players can see (yyyy-mm-dd), or null when every date is visible. */
   async launchCutoff(): Promise<string | null> {
     const cutoff = await this.client.admin.launchCutoff.get();
@@ -271,10 +303,10 @@ export class ApiService {
     await this.client.players.me.delete();
   }
 
-  async search(query: string, date?: string, max = 10): Promise<AnimeSearchResultDto[]> {
+  async search(query: string, date?: string, max = 10, link?: string): Promise<AnimeSearchResultDto[]> {
     return (
       (await this.client.anime.search.get({
-        queryParameters: { q: query, max, date: toDateOnly(date) },
+        queryParameters: link ? { q: query, max, link } : { q: query, max, date: toDateOnly(date) },
       })) ?? []
     );
   }

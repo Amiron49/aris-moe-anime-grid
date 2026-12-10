@@ -39,6 +39,12 @@ public interface IDailyPuzzleService
         CancellationToken ct = default);
 
     /// <summary>
+    /// Generates and saves a custom grid: no date, playable only through its link, never counted in stats. The daily
+    /// clue cooldown doesn't apply.
+    /// </summary>
+    Task<Result<CustomGrid>> GenerateCustom(GridGenerationRequest? request, string? name, CancellationToken ct = default);
+
+    /// <summary>
     /// Makes sure today and the next <see cref="DailyPuzzleOptions.ScheduleDaysAhead"/> days have a grid.
     /// Never touches dates that already have one. Returns how many grids were created.
     /// </summary>
@@ -175,6 +181,27 @@ public class DailyPuzzleService(
         }
     }
 
+    public async Task<Result<CustomGrid>> GenerateCustom(GridGenerationRequest? request, string? name,
+        CancellationToken ct = default)
+    {
+        await GenerationLock.WaitAsync(ct);
+        try
+        {
+            var generated = await Generate(null, request);
+            if (generated.IsFailed)
+                return generated.ToResult<CustomGrid>();
+
+            await gridRepository.SaveCustom(generated.Value, name);
+            logger.LogInformation("Created custom grid {GridId}: {Restrictions}", generated.Value.Id,
+                string.Join(", ", generated.Value.Restrictions.Select(r => r.Explain())));
+            return (await gridRepository.GetCustom(generated.Value.Id))!;
+        }
+        finally
+        {
+            GenerationLock.Release();
+        }
+    }
+
     public async Task<Result<int>> EnsureScheduled(CancellationToken ct = default)
     {
         if (!animeRepository.IsLoaded && (await animeRepository.GetAll()).Length == 0)
@@ -261,7 +288,8 @@ public class DailyPuzzleService(
         UnpopularThreshold = restrictions.UnpopularThreshold
     };
 
-    private async Task<Result<GridDefinition>> Generate(DateOnly date, GridGenerationRequest? request)
+    /// <param name="date">The day the grid is for; null for a custom grid, which skips the clue cooldown.</param>
+    private async Task<Result<GridDefinition>> Generate(DateOnly? date, GridGenerationRequest? request)
     {
         var anime = await animeRepository.GetAll();
         if (anime.Length == 0)
@@ -270,9 +298,10 @@ public class DailyPuzzleService(
         var daily = dailyOptions.CurrentValue;
         var restrictions = restrictionOptions.CurrentValue;
         var cooldown = daily.RestrictionCooldownDays;
-        var recentlyUsed = cooldown > 0
-            ? await gridRepository.GetRestrictionsUsedBetween(date.AddDays(-cooldown), date.AddDays(cooldown), except: date)
+        var recentlyUsed = cooldown > 0 && date is { } day
+            ? await gridRepository.GetRestrictionsUsedBetween(day.AddDays(-cooldown), day.AddDays(cooldown), except: day)
             : [];
+        var what = date is { } d ? $"{d:yyyy-MM-dd}" : "a custom grid";
 
         var options = GenerationOptions(daily, restrictions, recentlyUsed);
         if (request?.MinMatchesPerCell is { } minimum)
@@ -293,13 +322,13 @@ public class DailyPuzzleService(
 
             var obscurity = await ObscurityOf(anime);
             var (grid, difficulty) = GridDefinition.GenerateHardestWithDifficulty(anime, options, daily.Hardest, obscurity);
-            logger.LogInformation("Generated the hardest grid for {Date} with difficulty {Difficulty:0.00}.", date, difficulty);
+            logger.LogInformation("Generated the hardest grid for {Date} with difficulty {Difficulty:0.00}.", what, difficulty);
             return Result.Ok(grid);
         }
         catch (InvalidOperationException ex)
         {
-            logger.LogError(ex, "Could not generate a grid for {Date}.", date);
-            return Result.Fail(new Error($"Could not generate a grid for {date:yyyy-MM-dd}.").CausedBy(ex));
+            logger.LogError(ex, "Could not generate a grid for {Date}.", what);
+            return Result.Fail(new Error($"Could not generate a grid for {what}.").CausedBy(ex));
         }
     }
 

@@ -5,6 +5,13 @@ namespace Aris.Moe.Anime.Grid.Core.Grid;
 /// </summary>
 public record ScheduledGrid(DateOnly Date, GridDefinition Grid);
 
+/// <summary>
+/// A grid an admin made outside the daily schedule. Players reach it only through its link; plays of it never count
+/// toward stats, streaks or leaderboards.
+/// </summary>
+/// <param name="Name">Shown to players above the grid; optional.</param>
+public record CustomGrid(GridDefinition Grid, string? Name, DateTimeOffset CreatedAt);
+
 public class GridAlreadyPlayedException(DateOnly date)
     : InvalidOperationException($"The grid for {date:yyyy-MM-dd} has already been played and can't be replaced.");
 
@@ -49,4 +56,25 @@ public interface IGridRepository
     /// Scheduled grids between <paramref name="from"/> and <paramref name="to"/> (inclusive), ordered by date.
     /// </summary>
     Task<IReadOnlyList<ScheduledGrid>> GetSchedule(DateOnly from, DateOnly to);
+
+    /// <summary>
+    /// Saves <paramref name="grid"/> as a custom grid: no date, reachable only through its link.
+    /// </summary>
+    Task SaveCustom(GridDefinition grid, string? name);
+
+    /// <summary>
+    /// The custom grid with this id, or null if there is none (a daily grid is not a custom grid).
+    /// </summary>
+    Task<CustomGrid?> GetCustom(Guid id);
+
+    /// <summary>
+    /// All custom grids, newest first.
+    /// </summary>
+    Task<IReadOnlyList<CustomGrid>> ListCustom();
+
+    /// <summary>
+    /// Takes a custom grid down: its link stops working. An unplayed grid is deleted; a played one is kept with its
+    /// plays, which stay out of stats either way. Returns false if there is no such custom grid.
+    /// </summary>
+    Task<bool> DeleteCustom(Guid id);
 }
