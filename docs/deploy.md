@@ -146,6 +146,7 @@ Settings, Secrets and variables, Actions:
 | `DEPLOY_USER` | `deploy` |
 | `DEPLOY_SSH_KEY` | The private key `anime-grid-deploy` (the whole file) |
 | `DEPLOY_KNOWN_HOSTS` | The `ssh-keyscan` line from step 4 |
+| `ALERT_DISCORD_WEBHOOK_URL` | Optional: the same Discord webhook as in `.env`. Each deployment posts its version (or which job failed) there |
 
 The optional variable (not secret) `DEPLOY_PATH` is the folder on the server, `anime-grid` (in the user's home) by
 default. Pushing the image needs no secret; the workflow uses its own `GITHUB_TOKEN`.

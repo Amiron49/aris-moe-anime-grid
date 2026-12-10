@@ -164,3 +164,64 @@ jobs:
         run: |
           printf '%s' "$REGISTRY_TOKEN" | ssh "$TARGET" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
           ssh "$TARGET" "cd '$DEPLOY_PATH' && docker compose pull app caddy && docker compose up -d --remove-orphans && docker image prune -f; status=\$?; docker logout ghcr.io; exit \$status"
+
+  # Posts the outcome to the alerts Discord channel: the deployed version, or which job failed. Needs the secret
+  # ALERT_DISCORD_WEBHOOK_URL (the same webhook as the app's alerts); without it this job does nothing.
+  notify:
+    needs: [test, image, deploy]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      WEBHOOK: ${{ secrets.ALERT_DISCORD_WEBHOOK_URL }}
+      VERSION: ${{ inputs.version || needs.image.outputs.version }}
+      ROLLOUT: ${{ inputs.version && 'true' || 'false' }}
+      TEST: ${{ needs.test.result }}
+      IMAGE_RESULT: ${{ needs.image.result }}
+      DEPLOY: ${{ needs.deploy.result }}
+      COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+      ACTOR: ${{ github.actor }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag
+    steps:
+      - name: Post to Discord
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "No ALERT_DISCORD_WEBHOOK_URL secret; nothing to post."
+            exit 0
+          fi
+          sha="${GITHUB_SHA::7}"
+          # First line of the pushed commit; for a merged pull request its title and number. None for a manual rollout.
+          subject=$(printf '%s' "$COMMIT_MESSAGE" | head -n 1)
+          if [[ "$subject" =~ ^Merge\ pull\ request\ (#[0-9]+) ]]; then
+            title=$(printf '%s' "$COMMIT_MESSAGE" | tail -n +2 | grep -m 1 -v '^[[:space:]]*$' || true)
+            [ -n "$title" ] && subject="$title (${BASH_REMATCH[1]})"
+          fi
+          subject=$(printf '%s' "$subject" | cut -c 1-200)
+          if [ "$DEPLOY" = success ]; then
+            if [ "$ROLLOUT" = true ]; then
+              text="**Rolled out** · Anime Grid $VERSION (manual, by $ACTOR)"
+            else
+              text="**Deployed** · Anime Grid $VERSION ($sha)"
+              [ -n "$subject" ] && text+=$'\n'"$subject"
+            fi
+            text+=$'\n'"<$RELEASES_URL/v$VERSION>"
+          else
+            failed=""
+            for job in "tests:$TEST" "image:$IMAGE_RESULT" "deploy:$DEPLOY"; do
+              [ "${job#*:}" = failure ] && failed="${job%%:*}"
+            done
+            if [ -z "$failed" ]; then
+              # Cancelled: a newer push can't cancel this one (cancel-in-progress is off), so someone stopped it.
+              text="**Deployment cancelled** · Anime Grid ${VERSION:-$sha}"
+            else
+              text="**Deployment failed** ($failed) · Anime Grid ${VERSION:-$sha}, the server keeps the previous version"
+              [ "$failed" = deploy ] && text="**Deployment failed** (deploy) · Anime Grid $VERSION, the server may be half updated"
+            fi
+            [ -n "$subject" ] && text+=$'\n'"$subject"
+          fi
+          text+=$'\n'"<$RUN_URL>"
+          # No pings, like the app's own alerts.
+          jq -n --arg content "$text" '{content: $content, allowed_mentions: {parse: []}}' |
+            curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' --data-binary @- "$WEBHOOK" ||
+            echo "::warning::Could not post to the Discord webhook."
