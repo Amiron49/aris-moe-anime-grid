@@ -57,8 +57,8 @@ public class AdminDailyController(
     /// Generates and assigns a grid if the date has none. 409 if it already has one.
     /// </summary>
     /// <param name="mode">Normal (default) or Hardest: the hardest grid that still keeps every cell limit.</param>
-    /// <param name="minMatches">Cell minimum for this grid instead of the configured one (no random drop). 400 if it is
-    /// not between 1 and the cell maximum.</param>
+    /// <param name="minMatches">Hard cell minimum for this grid instead of the configured one (no random drop, no lower
+    /// minimum for popular clues). 400 if it is not between 1 and the cell maximum.</param>
     [HttpPost("{date}/generate")]
     [ProducesResponseType<AdminDailyPreviewDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status400BadRequest)]

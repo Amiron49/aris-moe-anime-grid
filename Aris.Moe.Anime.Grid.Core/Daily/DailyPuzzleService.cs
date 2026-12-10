@@ -73,7 +73,8 @@ public enum GridGenerationMode
 }
 
 /// <param name="Mode">Normal or hardest.</param>
-/// <param name="MinMatchesPerCell">Overrides the configured cell minimum and turns off its random drop. Null keeps the
+/// <param name="MinMatchesPerCell">Overrides the configured cell minimum and turns off its random drop and the
+/// popular-knowledge boosts, so every cell has at least this many matches. Null keeps the
 /// configured one.</param>
 public record GridGenerationRequest(GridGenerationMode Mode = GridGenerationMode.Normal, int? MinMatchesPerCell = null);
 
@@ -281,6 +282,8 @@ public class DailyPuzzleService(
 
             options.MinMatchesPerCell = minimum;
             options.MinMatchesFuzzMean = 0;
+            // A minimum the admin asked for is a hard floor: popular-knowledge boosts may not take a cell below it.
+            options.AbsoluteMinMatches = minimum;
         }
 
         try

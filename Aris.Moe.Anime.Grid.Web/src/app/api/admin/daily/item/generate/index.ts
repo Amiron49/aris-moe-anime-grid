@@ -30,7 +30,7 @@ export interface GenerateRequestBuilder extends BaseRequestBuilder<GenerateReque
  */
 export interface GenerateRequestBuilderPostQueryParameters {
     /**
-     * Cell minimum for this grid instead of the configured one (no random drop). 400 if it is    not between 1 and the cell maximum.
+     * Hard cell minimum for this grid instead of the configured one (no random drop, no lower    minimum for popular clues). 400 if it is not between 1 and the cell maximum.
      */
     minMatches?: number;
     /**
