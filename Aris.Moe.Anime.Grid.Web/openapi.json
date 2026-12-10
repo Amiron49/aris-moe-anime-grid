@@ -521,7 +521,7 @@
           {
             "name": "minMatches",
             "in": "query",
-            "description": "Cell minimum for this grid instead of the configured one (no random drop). 400 if it is\r\n    not between 1 and the cell maximum.",
+            "description": "Hard cell minimum for this grid instead of the configured one (no random drop, no lower\r\n    minimum for popular clues). 400 if it is not between 1 and the cell maximum.",
             "schema": {
               "type": "integer",
               "format": "int32"
