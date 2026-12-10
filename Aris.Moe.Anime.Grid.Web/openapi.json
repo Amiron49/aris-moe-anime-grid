@@ -509,6 +509,23 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "description": "Normal (default) or Hardest: the hardest grid that still keeps every cell limit.",
+            "schema": {
+              "$ref": "#/components/schemas/GridGenerationMode"
+            }
+          },
+          {
+            "name": "minMatches",
+            "in": "query",
+            "description": "Cell minimum for this grid instead of the configured one (no random drop). 400 if it is\r\n    not between 1 and the cell maximum.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -518,6 +535,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminDailyPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
                 }
               }
             }
@@ -557,6 +584,23 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "description": "Normal (default) or Hardest, as for generate.",
+            "schema": {
+              "$ref": "#/components/schemas/GridGenerationMode"
+            }
+          },
+          {
+            "name": "minMatches",
+            "in": "query",
+            "description": "Cell minimum for the new grid, as for generate.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -566,6 +610,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminDailyPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
                 }
               }
             }
@@ -2175,7 +2229,8 @@
       "AdminCellPreviewDto": {
         "required": [
           "index",
-          "possibleMatches"
+          "possibleMatches",
+          "difficulty"
         ],
         "type": "object",
         "properties": {
@@ -2185,6 +2240,11 @@
           },
           "possibleMatches": {
             "type": "integer",
+            "format": "int32"
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "How hard the cell is, 0 (trivial) to 100: how obscure its best-known answers are, and a little\r\n    how few answers it has.",
             "format": "int32"
           }
         }
@@ -2197,7 +2257,8 @@
           "columns",
           "rows",
           "cells",
-          "stats"
+          "stats",
+          "difficulty"
         ],
         "type": "object",
         "properties": {
@@ -2232,6 +2293,11 @@
           },
           "stats": {
             "$ref": "#/components/schemas/AdminPuzzleStatsDto"
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "How hard the whole grid is, 0 to 100: mostly the mean of its cells, partly its easiest\r\n    cell.",
+            "format": "int32"
           }
         },
         "description": "A scheduled grid with how many anime match each cell."
@@ -2935,6 +3001,13 @@
             "type": "boolean"
           }
         }
+      },
+      "GridGenerationMode": {
+        "enum": [
+          "Normal",
+          "Hardest",
+          null
+        ]
       },
       "GridStateDto": {
         "required": [
