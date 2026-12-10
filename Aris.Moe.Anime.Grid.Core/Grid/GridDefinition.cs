@@ -62,10 +62,89 @@ public class GridDefinition
             return new GridDefinition(null);
 
         var random = options.Random;
+        var context = new SelectionContext(options, DrawGridMinimum(options, random));
+        var candidates = PrepareCandidates(anime, options, context);
+
+        for (var attempt = 0; attempt < options.MaxAttempts; attempt++)
+        {
+            if (TryAttempt(candidates, context, random, c => c.Weight) is { } picked)
+                return ToGrid(picked.Columns, picked.Rows);
+        }
+
+        throw new InvalidOperationException(
+            $"Could not generate a viable {size}x{size} grid from the provided anime within {options.MaxAttempts} attempts.");
+    }
+
+    /// <summary>
+    /// Generates the hardest grid it can find that still follows every rule of
+    /// <see cref="Generate(AnimeInfo[], GridGenerationOptions)"/> (cell minimum and maximum, conflicts, tag limit, recently
+    /// used clues), with the minimum fixed at <see cref="GridGenerationOptions.MinMatchesPerCell"/> (no random drop).
+    /// Difficulty is <see cref="GridDifficulty"/>.
+    /// <para>
+    /// First it collects <see cref="HardestGridOptions.SampleGrids"/> valid grids, drawn with a bias toward clues whose
+    /// best-known answers are obscure. Then it takes the hardest <see cref="HardestGridOptions.Seeds"/> of them and keeps
+    /// swapping the one clue whose replacement makes the grid hardest, until no swap helps.
+    /// </para>
+    /// </summary>
+    /// <param name="obscurity">0 (everyone knows the anime) to 1 (almost nobody does).</param>
+    /// <exception cref="InvalidOperationException">Thrown when no viable grid can be built from the provided anime.</exception>
+    public static GridDefinition GenerateHardest(AnimeInfo[] anime, GridGenerationOptions options, HardestGridOptions hardest,
+        Func<AnimeInfo, double> obscurity) =>
+        GenerateHardestWithDifficulty(anime, options, hardest, obscurity).Grid;
+
+    /// <summary>
+    /// <see cref="GenerateHardest"/>, also returning the grid's <see cref="GridDifficulty.Grid"/>.
+    /// </summary>
+    public static (GridDefinition Grid, double Difficulty) GenerateHardestWithDifficulty(AnimeInfo[] anime,
+        GridGenerationOptions options, HardestGridOptions hardest, Func<AnimeInfo, double> obscurity)
+    {
+        ArgumentNullException.ThrowIfNull(anime);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(hardest);
+        ArgumentNullException.ThrowIfNull(obscurity);
+
+        var size = options.Size;
+        if (size <= 0)
+            return (new GridDefinition(null), 0);
+
+        var random = options.Random;
+        var context = new SelectionContext(options, options.MinMatchesPerCell);
+        var candidates = PrepareCandidates(anime, options, context);
+        var scorer = new DifficultyScorer(obscurity, hardest, options.MaxMatchesPerCell, context);
+
+        // Clues whose own best-known answers are obscure come first more often, so the samples already lean hard.
+        var bias = candidates.Select(c => c.Weight * (0.05 + Math.Pow(scorer.Alone(c), 2))).ToArray();
+
+        var samples = new List<(List<Candidate> Columns, List<Candidate> Rows, double Difficulty)>();
+        var wanted = Math.Max(1, hardest.SampleGrids);
+        for (var attempt = 0; attempt < options.MaxAttempts && samples.Count < wanted; attempt++)
+        {
+            if (TryAttempt(candidates, context, random, c => bias[c.Index]) is { } picked)
+                samples.Add((picked.Columns, picked.Rows, scorer.Grid(picked.Columns, picked.Rows)));
+        }
+
+        if (samples.Count == 0)
+            throw new InvalidOperationException(
+                $"Could not generate a viable {size}x{size} grid from the provided anime within {options.MaxAttempts} attempts.");
+
+        var best = samples
+            .OrderByDescending(s => s.Difficulty)
+            .Take(Math.Max(1, hardest.Seeds))
+            .ToList()
+            .Select(seed => (seed.Columns, seed.Rows, Difficulty: Improve(seed.Columns, seed.Rows, seed.Difficulty,
+                candidates, context, scorer, hardest.MaxImprovementRounds)))
+            .MaxBy(s => s.Difficulty);
+
+        return (ToGrid(best.Columns, best.Rows), best.Difficulty);
+    }
+
+    /// <summary>
+    /// The clues that can be in some cell, with their weights. Throws when there are too few for a grid.
+    /// </summary>
+    private static List<Candidate> PrepareCandidates(AnimeInfo[] anime, GridGenerationOptions options, SelectionContext context)
+    {
         var recentlyUsed = options.RecentlyUsed.Select(r => r.Identity).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var noBoost = options.NoBoost.ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var context = new SelectionContext(options, DrawGridMinimum(options, random));
 
         var viable = BuildCandidates(anime, options)
             .Where(r => !recentlyUsed.Contains(r.Identity))
@@ -90,34 +169,91 @@ public class GridDefinition
                 noBoost.Contains(c.Restriction.RestrictionDefinition.Name) || noBoost.Contains(c.Restriction.Identity)))
             .ToList();
 
+        var size = options.Size;
         if (candidates.Count < size * 2)
             throw new InvalidOperationException(
                 $"Not enough viable restrictions ({candidates.Count}) to build a {size}x{size} grid from the provided anime.");
 
-        for (var attempt = 0; attempt < options.MaxAttempts; attempt++)
+        return candidates;
+    }
+
+    /// <summary>
+    /// One attempt: a weighted random order of the candidates, then a backtracking search. Null if it hit a dead end.
+    /// </summary>
+    private static (List<Candidate> Columns, List<Candidate> Rows)? TryAttempt(IReadOnlyList<Candidate> candidates,
+        SelectionContext context, Random random, Func<Candidate, double> weight)
+    {
+        var size = context.Options.Size;
+
+        // Weighted random order (Efraimidis-Spirakis): preferred types come first more often, others still appear.
+        var shuffled = candidates
+            .OrderBy(c => -Math.Log(1 - random.NextDouble()) / weight(c))
+            .ToList();
+
+        var columns = new List<Candidate>(size);
+        var rows = new List<Candidate>(size);
+        var used = new HashSet<int>();
+        context.StepsLeft = context.Options.MaxStepsPerAttempt;
+
+        return TrySelect(shuffled, size, columns, rows, used, context) ? (columns, rows) : null;
+    }
+
+    private static GridDefinition ToGrid(List<Candidate> columns, List<Candidate> rows)
+    {
+        var pairs = new (IAnimeRestriction Column, IAnimeRestriction Row)[columns.Count];
+        for (var i = 0; i < columns.Count; i++)
+            pairs[i] = (columns[i].Restriction, rows[i].Restriction);
+
+        return new GridDefinition(null, pairs);
+    }
+
+    /// <summary>
+    /// Hill climbing: each round makes the single clue swap that raises the grid's difficulty most, keeping every rule.
+    /// Changes <paramref name="columns"/> and <paramref name="rows"/> in place and returns the final difficulty.
+    /// </summary>
+    private static double Improve(List<Candidate> columns, List<Candidate> rows, double difficulty,
+        IReadOnlyList<Candidate> candidates, SelectionContext context, DifficultyScorer scorer, int maxRounds)
+    {
+        for (var round = 0; round < maxRounds; round++)
         {
-            // Weighted random order (Efraimidis-Spirakis): preferred types come first more often, others still appear.
-            var shuffled = candidates
-                .OrderBy(c => -Math.Log(1 - random.NextDouble()) / c.Weight)
-                .ToList();
+            var inGrid = columns.Concat(rows).Select(c => c.Index).ToHashSet();
+            (List<Candidate> Target, int Slot, Candidate Replacement, double Difficulty)? bestMove = null;
 
-            var columns = new List<Candidate>(size);
-            var rows = new List<Candidate>(size);
-            var used = new HashSet<int>();
-            context.StepsLeft = options.MaxStepsPerAttempt;
+            foreach (var (target, opposite) in new[] { (columns, rows), (rows, columns) })
+            {
+                for (var slot = 0; slot < target.Count; slot++)
+                {
+                    var old = target[slot];
+                    var others = columns.Concat(rows).Where(c => c.Index != old.Index).ToList();
 
-            if (!TrySelect(shuffled, size, columns, rows, used, context))
-                continue;
+                    foreach (var candidate in candidates)
+                    {
+                        if (inGrid.Contains(candidate.Index))
+                            continue;
+                        if (!FitsComposition(candidate, others, context.Options))
+                            continue;
+                        if (!opposite.All(o => context.IsViable(candidate, o)))
+                            continue;
 
-            var pairs = new (IAnimeRestriction Column, IAnimeRestriction Row)[size];
-            for (var i = 0; i < size; i++)
-                pairs[i] = (columns[i].Restriction, rows[i].Restriction);
+                        target[slot] = candidate;
+                        var valid = LowCells(columns, rows, context) <= context.Options.MaxLowCells;
+                        var score = valid ? scorer.Grid(columns, rows) : double.MinValue;
+                        target[slot] = old;
 
-            return new GridDefinition(null, pairs);
+                        if (score > (bestMove?.Difficulty ?? difficulty) + 1e-9)
+                            bestMove = (target, slot, candidate, score);
+                    }
+                }
+            }
+
+            if (bestMove is not { } move)
+                break;
+
+            move.Target[move.Slot] = move.Replacement;
+            difficulty = move.Difficulty;
         }
 
-        throw new InvalidOperationException(
-            $"Could not generate a viable {size}x{size} grid from the provided anime within {options.MaxAttempts} attempts.");
+        return difficulty;
     }
 
     /// <summary>
@@ -200,7 +336,7 @@ public class GridDefinition
             if (--context.StepsLeft < 0)
                 return false;
 
-            if (!FitsComposition(candidate, columns, rows, context.Options))
+            if (!FitsComposition(candidate, columns.Concat(rows).ToList(), context.Options))
                 continue;
 
             if (!opposite.All(o => context.IsViable(candidate, o)))
@@ -236,10 +372,8 @@ public class GridDefinition
     /// No two conflicting restrictions (see <see cref="RestrictionFamilyExtensions.Conflicts"/>), and at most
     /// <see cref="GridGenerationOptions.MaxTagsPerGrid"/> tags.
     /// </summary>
-    private static bool FitsComposition(Candidate candidate, List<Candidate> columns, List<Candidate> rows, GridGenerationOptions options)
+    private static bool FitsComposition(Candidate candidate, IReadOnlyCollection<Candidate> chosen, GridGenerationOptions options)
     {
-        var chosen = columns.Concat(rows).ToList();
-
         if (chosen.Any(c => RestrictionFamilyExtensions.Conflicts(candidate.Restriction, c.Restriction)))
             return false;
 
@@ -298,6 +432,15 @@ public class GridDefinition
         /// A cell below <see cref="GridGenerationOptions.MinMatchesPerCell"/>, which only a fuzzed minimum or a boost allows.
         /// </summary>
         public bool IsLow(Candidate a, Candidate b) => CellSize(a, b) < Options.MinMatchesPerCell;
+
+        /// <summary>
+        /// The anime matching both.
+        /// </summary>
+        public List<AnimeInfo> Intersection(Candidate a, Candidate b)
+        {
+            var (smaller, larger) = a.Matches.Count <= b.Matches.Count ? (a.Matches, b.Matches) : (b.Matches, a.Matches);
+            return smaller.Where(larger.Contains).ToList();
+        }
 
         /// <summary>
         /// The number of anime matching both, counted up to one past <see cref="GridGenerationOptions.MaxMatchesPerCell"/>.
@@ -424,6 +567,46 @@ public class GridDefinition
         foreach (var value in values(a).Distinct(StringComparer.OrdinalIgnoreCase))
             counts[value] = counts.GetValueOrDefault(value) + 1;
         return counts;
+    }
+
+    /// <summary>
+    /// <see cref="GridDifficulty"/> of cells and grids made of candidates, cached per pair.
+    /// </summary>
+    private sealed class DifficultyScorer(Func<AnimeInfo, double> obscurity, HardestGridOptions options, int maxMatches,
+        SelectionContext context)
+    {
+        private readonly Dictionary<AnimeInfo, double> _obscurity = new();
+        private readonly Dictionary<(int, int), double> _cells = new();
+
+        private double Obscurity(AnimeInfo anime)
+        {
+            if (!_obscurity.TryGetValue(anime, out var value))
+                _obscurity[anime] = value = Math.Clamp(obscurity(anime), 0, 1);
+            return value;
+        }
+
+        /// <summary>
+        /// The difficulty of a cell with only this clue: how obscure its best-known answers are.
+        /// </summary>
+        public double Alone(Candidate candidate) =>
+            GridDifficulty.Cell(candidate.Matches, Obscurity, options, maxMatches);
+
+        public double Cell(Candidate a, Candidate b)
+        {
+            var key = a.Index < b.Index ? (a.Index, b.Index) : (b.Index, a.Index);
+            if (!_cells.TryGetValue(key, out var value))
+                _cells[key] = value = GridDifficulty.Cell(context.Intersection(a, b), Obscurity, options, maxMatches);
+            return value;
+        }
+
+        public double Grid(List<Candidate> columns, List<Candidate> rows)
+        {
+            var cells = new List<double>(columns.Count * rows.Count);
+            foreach (var column in columns)
+            foreach (var row in rows)
+                cells.Add(Cell(column, row));
+            return GridDifficulty.Grid(cells, options);
+        }
     }
 
     private sealed record Candidate(int Index, IAnimeRestriction Restriction, double Weight, HashSet<AnimeInfo> Matches, double Boost, bool NoBoost);

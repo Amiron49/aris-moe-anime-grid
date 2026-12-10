@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, PendingTasks, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { AdminDailyPreviewDto } from '../api/models';
-import { ApiService, errorMessage } from '../core/api.service';
+import { AdminDailyPreviewDto, GridGenerationMode } from '../api/models';
+import { ApiService, PuzzleGeneration, errorMessage } from '../core/api.service';
 import { Loading, Skeleton, SkeletonRegion } from '../shared/skeleton';
 
 const windowDays = 14;
@@ -11,6 +11,15 @@ export function addDays(date: string, days: number): string {
   const d = new Date(date + 'T00:00:00Z');
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+/** "hardest " or "", to put before "grid". */
+function describe(generation: PuzzleGeneration): string {
+  return generation.mode === 'Hardest' ? 'hardest ' : '';
+}
+
+function difficultyNote(puzzle: AdminDailyPreviewDto | undefined): string {
+  return puzzle?.difficulty != null ? ` (difficulty ${puzzle.difficulty}/100)` : '';
 }
 
 interface PuzzleDay {
@@ -54,6 +63,33 @@ interface PuzzleDay {
       }
     </section>
 
+    <section class="generation">
+      <h3>New grids</h3>
+      <div class="bar">
+        <label>
+          Mode
+          <select #modeInput [value]="mode()" (change)="mode.set($any(modeInput.value))" [disabled]="busy()">
+            <option value="Normal">Normal</option>
+            <option value="Hardest">Hardest still valid</option>
+          </select>
+        </label>
+        <label>
+          Min answers per cell
+          <input #minInput type="number" min="1" step="1" placeholder="configured" [value]="minMatches() ?? ''"
+            (input)="setMinMatches(minInput.value)" [disabled]="busy()" />
+        </label>
+      </div>
+      <p class="note">
+        @if (mode() === 'Hardest') {
+          Generate and Replace pick the clues whose best-known answers are the most obscure, while every cell keeps at
+          least the minimum number of answers and the usual limits. This takes a few seconds.
+        } @else {
+          Generate and Replace make a normal random grid.
+        }
+        Leave the minimum empty to use the configured one.
+      </p>
+    </section>
+
     <div class="bar">
       <button type="button" (click)="shift(-windowDays)" [disabled]="!from() || loading()">← Earlier</button>
       <button type="button" (click)="toToday()" [disabled]="!from() || loading()">Today</button>
@@ -81,6 +117,7 @@ interface PuzzleDay {
             <span class="note">
               {{ p.stats?.players }} played · {{ p.stats?.finished }} finished · {{ p.stats?.gaveUp }} gave up
               @if (p.stats?.averageScore != null) { · avg score {{ p.stats?.averageScore }} }
+              @if (p.difficulty != null) { · difficulty {{ p.difficulty }}/100 }
             </span>
           }
         </header>
@@ -100,13 +137,15 @@ interface PuzzleDay {
                 <tr>
                   <th scope="row" [title]="r.description ?? ''">{{ r.label }}</th>
                   @for (c of p.columns; track $index; let column = $index) {
-                    <td [class.thin]="matches(p, row, column) < 10">{{ matches(p, row, column) }}</td>
+                    <td [class.thin]="matches(p, row, column) < 10" [title]="'Difficulty ' + difficulty(p, row, column) + '/100'">
+                      {{ matches(p, row, column) }}
+                    </td>
                   }
                 </tr>
               }
             </tbody>
           </table>
-          <p class="note">Numbers are how many anime fit each cell.</p>
+          <p class="note">Numbers are how many anime fit each cell; hover for its difficulty.</p>
           @if (confirming() === day.date) {
             @if (p.hasBeenPlayed) {
               <div class="warning" role="alert">
@@ -123,7 +162,7 @@ interface PuzzleDay {
                 Void {{ plays(p) }} {{ plays(p) === 1 ? 'play' : 'plays' }} and replace
               </button>
             } @else {
-              <p>Replace this grid with a newly generated one?</p>
+              <p>Replace this grid with a newly generated{{ mode() === 'Hardest' ? ' hardest' : '' }} one?</p>
               <button type="button" class="danger" (click)="replace(day.date)" [disabled]="busy()">Yes, replace it</button>
             }
             <button type="button" (click)="confirming.set(null)">Cancel</button>
@@ -136,7 +175,9 @@ interface PuzzleDay {
         } @else {
           <p class="note">No grid scheduled.</p>
           @if (day.date >= today()) {
-            <button type="button" (click)="generate(day.date)" [disabled]="busy()">Generate</button>
+            <button type="button" (click)="generate(day.date)" [disabled]="busy()">
+              {{ mode() === 'Hardest' ? 'Generate hardest' : 'Generate' }}
+            </button>
           }
         }
       </article>
@@ -185,9 +226,11 @@ interface PuzzleDay {
     article { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 0.75rem; }
     article.today { border-width: 3px; }
     article.hidden { border-style: dashed; opacity: 0.75; }
-    .cutoff { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 1rem; }
-    .cutoff label { display: flex; gap: 0.5rem; align-items: center; }
-    .cutoff input { font: inherit; padding: 0.2rem 0.4rem; }
+    .cutoff, .generation { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 1rem; }
+    .cutoff label, .generation label { display: flex; gap: 0.5rem; align-items: center; }
+    .cutoff input, .generation input, .generation select { font: inherit; padding: 0.2rem 0.4rem; }
+    .generation input { width: 7em; }
+    .generation .bar { margin-bottom: 0.5rem; }
     .warning { border: 2px solid var(--danger); padding: 0 0.75rem; margin: 0.5rem 0; }
     header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }
     h3 { font-size: 1rem; margin: 0 0 0.5rem; }
@@ -223,6 +266,10 @@ export class AdminPuzzles implements OnInit {
   readonly cutoff = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly problem = signal<string | null>(null);
+  /** How Generate and Replace make the new grid. */
+  readonly mode = signal<GridGenerationMode>('Normal');
+  /** Cell minimum for new grids; null uses the configured one. */
+  readonly minMatches = signal<number | null>(null);
 
   async ngOnInit(): Promise<void> {
     // A pending task, so the app counts as busy (and tests wait) until the first load is done.
@@ -250,6 +297,21 @@ export class AdminPuzzles implements OnInit {
   matches(p: AdminDailyPreviewDto, row: number, column: number): number {
     const size = p.columns?.length ?? 0;
     return p.cells?.find((c) => c.index === row * size + column)?.possibleMatches ?? 0;
+  }
+
+  difficulty(p: AdminDailyPreviewDto, row: number, column: number): number {
+    const size = p.columns?.length ?? 0;
+    return p.cells?.find((c) => c.index === row * size + column)?.difficulty ?? 0;
+  }
+
+  setMinMatches(value: string): void {
+    const n = Number.parseInt(value, 10);
+    this.minMatches.set(Number.isFinite(n) && n > 0 ? n : null);
+  }
+
+  /** The current generation choice. */
+  generation(): PuzzleGeneration {
+    return { mode: this.mode(), minMatches: this.minMatches() ?? undefined };
   }
 
   /** Whether players can't see this day because it is before the launch cutoff. */
@@ -283,15 +345,19 @@ export class AdminPuzzles implements OnInit {
 
   generate(date: string): Promise<void> {
     return this.run(async () => {
-      await this.api.generatePuzzle(date);
-      this.message.set(`Generated the grid for ${date}.`);
+      const generation = this.generation();
+      const puzzle = await this.api.generatePuzzle(date, generation);
+      this.message.set(`Generated the ${describe(generation)}grid for ${date}${difficultyNote(puzzle)}.`);
     });
   }
 
   replace(date: string, force = false): Promise<void> {
     return this.run(async () => {
-      await this.api.replacePuzzle(date, force);
-      this.message.set(force ? `Replaced the grid for ${date} and voided its plays.` : `Replaced the grid for ${date}.`);
+      const generation = this.generation();
+      const puzzle = await this.api.replacePuzzle(date, force, generation);
+      const hardest = generation.mode === 'Hardest' ? ' with the hardest grid found' : '';
+      const voided = force ? ' and voided its plays' : '';
+      this.message.set(`Replaced the grid for ${date}${hardest}${difficultyNote(puzzle)}${voided}.`);
     });
   }
 

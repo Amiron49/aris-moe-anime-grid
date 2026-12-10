@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Aris.Moe.Anime.Grid.Core.Grid;
 
 namespace Aris.Moe.Anime.Grid.Core.Daily;
 
@@ -63,6 +64,11 @@ public class DailyPuzzleOptions : IValidatableObject
     /// downloading on a fresh deploy).
     /// </summary>
     public TimeSpan RetryInterval { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// The "hardest" generation mode admins can pick, and how difficulty is measured.
+    /// </summary>
+    public HardestGridOptions Hardest { get; set; } = new();
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
