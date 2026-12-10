@@ -12,6 +12,8 @@ import { LaunchCutoffRequestBuilderRequestsMetadata, type LaunchCutoffRequestBui
 // @ts-ignore
 import { PlayersRequestBuilderNavigationMetadata, PlayersRequestBuilderRequestsMetadata, type PlayersRequestBuilder } from './players/index.js';
 // @ts-ignore
+import { ScoresRequestBuilderNavigationMetadata, type ScoresRequestBuilder } from './scores/index.js';
+// @ts-ignore
 import { StatsRequestBuilderRequestsMetadata, type StatsRequestBuilder } from './stats/index.js';
 // @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata } from '@microsoft/kiota-abstractions';
@@ -40,6 +42,10 @@ export interface AdminRequestBuilder extends BaseRequestBuilder<AdminRequestBuil
      * The players property
      */
     get players(): PlayersRequestBuilder;
+    /**
+     * The scores property
+     */
+    get scores(): ScoresRequestBuilder;
     /**
      * The stats property
      */
@@ -70,6 +76,9 @@ export const AdminRequestBuilderNavigationMetadata: Record<Exclude<keyof AdminRe
     players: {
         requestsMetadata: PlayersRequestBuilderRequestsMetadata,
         navigationMetadata: PlayersRequestBuilderNavigationMetadata,
+    },
+    scores: {
+        navigationMetadata: ScoresRequestBuilderNavigationMetadata,
     },
     stats: {
         requestsMetadata: StatsRequestBuilderRequestsMetadata,

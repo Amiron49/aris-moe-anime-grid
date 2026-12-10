@@ -43,7 +43,7 @@ export const RECALCULATION_POLL_MS = 2000;
             </p>
           }
           @case ('Failed') {
-            <p role="alert">Failed {{ s.finishedAt | date: 'medium' }}: {{ s.error }}</p>
+            <p role="alert">Failed {{ s.finishedAt | date: 'medium' }}: {{ s.errorEscaped }}</p>
           }
         }
       }
