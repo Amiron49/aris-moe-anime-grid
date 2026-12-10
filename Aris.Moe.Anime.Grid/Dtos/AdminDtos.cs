@@ -98,3 +98,27 @@ public record AdminPlayerDto(
     string? DiscordUsername);
 
 public record AdminSetAdminRequest(bool IsAdmin);
+
+/// <summary>
+/// A grid made outside the daily schedule, playable by anyone with its link. Its plays never count for the archive,
+/// stats, streaks or leaderboards.
+/// </summary>
+/// <param name="LinkId">The secret part of the grid's link: /g/{LinkId}.</param>
+/// <param name="Name">An optional name, shown to players as the grid's title.</param>
+/// <param name="Difficulty">How hard the whole grid is, 0 to 100, as for daily grids.</param>
+public record AdminUnlistedGridDto(
+    Guid GridId,
+    string LinkId,
+    DateTimeOffset CreatedAt,
+    string? Name,
+    AdminRestrictionDto[] Columns,
+    AdminRestrictionDto[] Rows,
+    AdminCellPreviewDto[] Cells,
+    AdminPuzzleStatsDto Stats,
+    int Difficulty);
+
+/// <param name="Name">An optional name, at most 100 characters, shown to players as the grid's title.</param>
+public record AdminCreateUnlistedGridRequest(string? Name);
+
+/// <param name="Name">The new name, at most 100 characters; empty removes it.</param>
+public record AdminRenameUnlistedGridRequest(string? Name);

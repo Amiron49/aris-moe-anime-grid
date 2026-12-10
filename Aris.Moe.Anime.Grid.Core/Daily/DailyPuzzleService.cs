@@ -39,6 +39,12 @@ public interface IDailyPuzzleService
         CancellationToken ct = default);
 
     /// <summary>
+    /// Generates a grid that isn't tied to any date and saves it as an unlisted grid, playable only through its link.
+    /// </summary>
+    /// <param name="name">An optional name, shown to players as the grid's title.</param>
+    Task<Result<UnlistedGrid>> GenerateUnlisted(GridGenerationRequest? request, string? name, CancellationToken ct = default);
+
+    /// <summary>
     /// Makes sure today and the next <see cref="DailyPuzzleOptions.ScheduleDaysAhead"/> days have a grid.
     /// Never touches dates that already have one. Returns how many grids were created.
     /// </summary>
@@ -167,6 +173,28 @@ public class DailyPuzzleService(
                 logger.LogWarning("Replaced the played grid {OldGridId} of {Date} with {GridId}; voided {Plays} plays.",
                     existing!.Id, date, generated.Value.Id, voided);
             return Result.Ok(new ReplacedGrid(generated.Value, voided));
+        }
+        finally
+        {
+            GenerationLock.Release();
+        }
+    }
+
+    public async Task<Result<UnlistedGrid>> GenerateUnlisted(GridGenerationRequest? request, string? name,
+        CancellationToken ct = default)
+    {
+        await GenerationLock.WaitAsync(ct);
+        try
+        {
+            // Generated as if for today, so it avoids the clues of the days around it like a daily grid would.
+            var generated = await Generate(clock.Today, request);
+            if (generated.IsFailed)
+                return generated.ToResult<UnlistedGrid>();
+
+            var unlisted = await gridRepository.SaveUnlisted(generated.Value, name);
+            logger.LogInformation("Created unlisted grid {GridId}: {Restrictions}", generated.Value.Id,
+                string.Join(", ", generated.Value.Restrictions.Select(r => r.Explain())));
+            return Result.Ok(unlisted);
         }
         finally
         {

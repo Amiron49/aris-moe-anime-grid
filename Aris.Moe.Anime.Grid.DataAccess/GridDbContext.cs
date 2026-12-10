@@ -21,6 +21,7 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
     public DbSet<DbAnimeInfo> Animes { get; set; } = null!;
     public DbSet<DbGridDefinition> GridDefinitions { get; set; } = null!;
     public DbSet<DbDailyChallenge> DailyChallenges { get; set; } = null!;
+    public DbSet<DbUnlistedGrid> UnlistedGrids { get; set; } = null!;
     public DbSet<DbAnimeGrid> AnimeGrids { get; set; } = null!;
     public DbSet<DbAnimeGridEntry> AnimeGridEntries { get; set; } = null!;
     public DbSet<DbAnimeGridOwner> AnimeGridOwners { get; set; } = null!;
@@ -68,6 +69,10 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
 
         modelBuilder.Entity<DbDailyChallenge>()
             .HasIndex(c => c.GridDefinitionId)
+            .IsUnique();
+
+        modelBuilder.Entity<DbUnlistedGrid>()
+            .HasIndex(u => u.Token)
             .IsUnique();
 
         modelBuilder.Entity<DbAnimeGrid>()

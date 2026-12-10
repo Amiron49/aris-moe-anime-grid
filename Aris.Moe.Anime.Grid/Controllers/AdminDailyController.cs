@@ -66,7 +66,7 @@ public class AdminDailyController(
     public async Task<ActionResult<AdminDailyPreviewDto>> Generate(DateOnly date, GridGenerationMode? mode,
         int? minMatches, CancellationToken ct)
     {
-        if (InvalidMinimum(minMatches) is { } invalid)
+        if (InvalidMinimum(minMatches, dailyOptions.CurrentValue) is { } invalid)
             return invalid;
 
         var result = await dailyPuzzle.GenerateForDate(date, Request(mode, minMatches), ct);
@@ -91,7 +91,7 @@ public class AdminDailyController(
     public async Task<ActionResult<AdminDailyPreviewDto>> Replace(DateOnly date, bool force, GridGenerationMode? mode,
         int? minMatches, CancellationToken ct)
     {
-        if (InvalidMinimum(minMatches) is { } invalid)
+        if (InvalidMinimum(minMatches, dailyOptions.CurrentValue) is { } invalid)
             return invalid;
 
         var result = await dailyPuzzle.ReplaceForDate(date, force, Request(mode, minMatches), ct);
@@ -126,14 +126,14 @@ public class AdminDailyController(
         return Ok(new AdminLaunchCutoffDto(await cutoff.Get(ct)));
     }
 
-    private static GridGenerationRequest Request(GridGenerationMode? mode, int? minMatches) =>
+    internal static GridGenerationRequest Request(GridGenerationMode? mode, int? minMatches) =>
         new(mode ?? GridGenerationMode.Normal, minMatches);
 
-    private ActionResult? InvalidMinimum(int? minMatches)
+    internal static ActionResult? InvalidMinimum(int? minMatches, DailyPuzzleOptions options)
     {
-        var max = dailyOptions.CurrentValue.MaxMatchesPerCell;
+        var max = options.MaxMatchesPerCell;
         return minMatches is { } m && (m < 1 || m >= max)
-            ? BadRequest(new ErrorDto($"The cell minimum must be between 1 and {max - 1}."))
+            ? new BadRequestObjectResult(new ErrorDto($"The cell minimum must be between 1 and {max - 1}."))
             : null;
     }
 
@@ -153,8 +153,8 @@ public class AdminDailyController(
             Percent(difficulty.Grid));
     }
 
-    private static int Percent(double value) => (int)Math.Round(100 * value, MidpointRounding.AwayFromZero);
+    internal static int Percent(double value) => (int)Math.Round(100 * value, MidpointRounding.AwayFromZero);
 
-    private static AdminRestrictionDto ToDto(IAnimeRestriction r) =>
+    internal static AdminRestrictionDto ToDto(IAnimeRestriction r) =>
         new(r.RestrictionDefinition.Name, r.Identity, r.Explain(), r.Describe());
 }

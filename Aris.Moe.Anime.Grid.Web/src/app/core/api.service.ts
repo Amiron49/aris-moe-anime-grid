@@ -11,6 +11,7 @@ import {
   AdminPlayerFilter,
   AdminPlayerListDto,
   AdminStatsDto,
+  AdminUnlistedGridDto,
   AnimeSearchResultDto,
   GridGenerationMode,
   DiscordLinkPreviewDto,
@@ -32,6 +33,17 @@ export interface PuzzleGeneration {
   mode: GridGenerationMode;
   /** Cell minimum for this grid instead of the configured one. */
   minMatches?: number;
+}
+
+/**
+ * Which grid a game request is about: a day's grid (today when no date is given), or an unlisted grid by the ID from
+ * its link (/g/:id). An unlisted grid wins when both are given.
+ */
+export interface GridRef {
+  /** yyyy-mm-dd, for archive plays. */
+  date?: string;
+  /** The ID from an unlisted grid's link. */
+  unlisted?: string;
 }
 
 /** Query parameters for generate and replace; the defaults are left out. */
@@ -56,33 +68,37 @@ export class ApiService {
     this.client = createAnimeGridClient(adapter);
   }
 
-  async getGrid(date?: string): Promise<GridStateDto> {
+  async getGrid(ref: GridRef = {}): Promise<GridStateDto> {
     const grid = await this.client.dailyAnimeGrid.get({
-      queryParameters: { date: toDateOnly(date) },
+      queryParameters: { date: toDateOnly(ref.date), unlisted: ref.unlisted },
     });
     if (!grid) throw new Error('The server sent no grid.');
     return grid;
   }
 
-  async setCell(index: number, animeId: number, date?: string): Promise<SetCellResponse> {
+  async setCell(index: number, animeId: number, ref: GridRef = {}): Promise<SetCellResponse> {
     const response = await this.client.dailyAnimeGrid.setCell.post({
       index,
       animeId,
-      date: toDateOnly(date) ?? null,
+      date: toDateOnly(ref.date) ?? null,
+      unlisted: ref.unlisted ?? null,
     });
     if (!response) throw new Error('The server sent no answer.');
     return response;
   }
 
-  async giveUp(date?: string): Promise<GridStateDto> {
-    const grid = await this.client.dailyAnimeGrid.giveUp.post({ date: toDateOnly(date) ?? null });
+  async giveUp(ref: GridRef = {}): Promise<GridStateDto> {
+    const grid = await this.client.dailyAnimeGrid.giveUp.post({
+      date: toDateOnly(ref.date) ?? null,
+      unlisted: ref.unlisted ?? null,
+    });
     if (!grid) throw new Error('The server sent no grid.');
     return grid;
   }
 
-  async reveal(date?: string): Promise<RevealDto> {
+  async reveal(ref: GridRef = {}): Promise<RevealDto> {
     const reveal = await this.client.dailyAnimeGrid.reveal.get({
-      queryParameters: { date: toDateOnly(date) },
+      queryParameters: { date: toDateOnly(ref.date), unlisted: ref.unlisted },
     });
     if (!reveal) throw new Error('The server sent no answers.');
     return reveal;
@@ -239,6 +255,31 @@ export class ApiService {
     return puzzle;
   }
 
+  /** Unlisted grids (played only through their link), newest first. */
+  async unlistedGrids(): Promise<AdminUnlistedGridDto[]> {
+    return (await this.client.admin.unlisted.get()) ?? [];
+  }
+
+  /** Generates a new unlisted grid; its link is /g/{linkId}. */
+  async createUnlistedGrid(name: string | null, generation?: PuzzleGeneration): Promise<AdminUnlistedGridDto> {
+    const grid = await this.client.admin.unlisted.post(
+      { name: name || null },
+      { queryParameters: generationParameters(generation) },
+    );
+    if (!grid) throw new Error('The server sent no grid.');
+    return grid;
+  }
+
+  /** Renames an unlisted grid; players see the name as its title. An empty name removes it. */
+  async renameUnlistedGrid(gridId: string, name: string | null): Promise<void> {
+    await this.client.admin.unlisted.byGridId(gridId).name.put({ name: name || null });
+  }
+
+  /** Turns off an unlisted grid's link. */
+  async deleteUnlistedGrid(gridId: string): Promise<void> {
+    await this.client.admin.unlisted.byGridId(gridId).delete();
+  }
+
   /** The running or last recalculation of stored cell scores. */
   async scoreRecalculation(): Promise<ScoreRecalculationStatusDto> {
     const status = await this.client.admin.scores.recalculation.get();
@@ -271,10 +312,10 @@ export class ApiService {
     await this.client.players.me.delete();
   }
 
-  async search(query: string, date?: string, max = 10): Promise<AnimeSearchResultDto[]> {
+  async search(query: string, ref: GridRef = {}, max = 10): Promise<AnimeSearchResultDto[]> {
     return (
       (await this.client.anime.search.get({
-        queryParameters: { q: query, max, date: toDateOnly(date) },
+        queryParameters: { q: query, max, date: toDateOnly(ref.date), unlisted: ref.unlisted },
       })) ?? []
     );
   }

@@ -12,6 +12,7 @@ namespace Aris.Moe.Anime.Grid.Services;
 /// </summary>
 public class PlayerGridService(
     IDailyPuzzleService dailyPuzzle,
+    IGridRepository grids,
     IAnimeGridRepository playerGrids,
     IPuzzleClock clock,
     IAnimeRarity rarity,
@@ -23,7 +24,35 @@ public class PlayerGridService(
     {
         None,
         Future,
-        NoGrid
+        NoGrid,
+        NoUnlistedGrid
+    }
+
+    /// <summary>
+    /// The grid a request is about: a day's grid (<paramref name="Date"/> set) or an unlisted grid
+    /// (<paramref name="UnlistedId"/> set, the ID from its link, with its optional <paramref name="UnlistedName"/>).
+    /// </summary>
+    public record PlayTarget(DateOnly? Date, string? UnlistedId, GridDefinition Grid, string? UnlistedName = null)
+    {
+        public bool IsUnlisted => UnlistedId != null;
+    }
+
+    /// <summary>
+    /// The unlisted grid named by <paramref name="unlisted"/> (the ID from its link) if one is given, otherwise the grid
+    /// of <paramref name="date"/> as in <see cref="ResolveGrid"/>.
+    /// </summary>
+    public async Task<(PlayTarget? Target, DateError Error)> Resolve(DateOnly? date, string? unlisted)
+    {
+        if (unlisted != null)
+        {
+            var found = ShareIds.Decode(unlisted) is { } token ? await grids.GetUnlisted(token) : null;
+            return found == null
+                ? (null, DateError.NoUnlistedGrid)
+                : (new PlayTarget(null, ShareIds.Encode(found.Token), found.Grid, found.Name), DateError.None);
+        }
+
+        var (target, grid, error) = await ResolveGrid(date);
+        return grid == null ? (null, error) : (new PlayTarget(target, null, grid), DateError.None);
     }
 
     /// <summary>
@@ -68,7 +97,13 @@ public class PlayerGridService(
         return (await playerGrids.Get(playerId, definition.Id)).FirstOrDefault();
     }
 
-    public async Task<GridStateDto> ToDto(DateOnly date, AnimeGrid grid)
+    public Task<GridStateDto> ToDto(PlayTarget target, AnimeGrid grid) =>
+        ToDto(target.Date, grid, target.UnlistedId, target.UnlistedName);
+
+    /// <param name="unlistedId">The ID from the link of an unlisted grid; null for a day's grid.</param>
+    /// <param name="unlistedName">The unlisted grid's name, if it has one.</param>
+    public async Task<GridStateDto> ToDto(DateOnly? date, AnimeGrid grid, string? unlistedId = null,
+        string? unlistedName = null)
     {
         var definition = grid.GridDefinition;
         var score = grid.Grade();
@@ -99,7 +134,10 @@ public class PlayerGridService(
             definition.IsDateRelated,
             clock.Today,
             clock.NextRollover,
-            grid.IsFinished ? ShareIds.Encode(grid.Id) : null);
+            // Result links (/r/...) only exist for a day's grid.
+            grid.IsFinished && unlistedId == null ? ShareIds.Encode(grid.Id) : null,
+            unlistedId,
+            unlistedName);
     }
 
     /// <summary>
