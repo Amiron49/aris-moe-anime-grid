@@ -70,7 +70,7 @@ public class AdminAnimeApiTests
         await Assert.That(anime.TitleTraits).Contains("HasNumber");
         await Assert.That(anime.TitleFirstLetter).IsEqualTo("T");
         await Assert.That(anime.Rarity.Source).IsEqualTo("Local estimate");
-        await Assert.That(anime.Rarity.CellScore).IsBetween(0, 100);
+        await Assert.That(anime.Rarity.CellScore).IsBetween(25, 75);
 
         // "drama" is a usable tag clue; "based on a manga" is excluded from tags but makes the BasedOn clue.
         await Assert.That(anime.Tags.Single(t => t.Name == "drama").IsClue).IsTrue();

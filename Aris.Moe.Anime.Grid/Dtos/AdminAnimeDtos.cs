@@ -66,7 +66,7 @@ public record AdminAnimePopularityDto(bool Loaded, int? Rank, int ListSize, int?
 /// How the rarity score of a correct answer with this anime is worked out.
 /// </summary>
 /// <param name="Obscurity">0 (everyone knows it) to 1 (almost nobody does).</param>
-/// <param name="CellScore">Points for a cell answered with it: round(100 × obscurity).</param>
+/// <param name="CellScore">Points for a cell answered with it: round(min + (max − min) × obscurity), see ScoringOptions.</param>
 /// <param name="Tier">Common, Uncommon, Rare or VeryRare.</param>
 /// <param name="Source">Where the obscurity comes from: "AniList top list", "AniList lookup" or "Local estimate".</param>
 /// <param name="LocalEstimate">The fallback estimate from score rank and source count, used when AniList can't help.</param>

@@ -3,12 +3,13 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { AdminStatsDto } from '../api/models';
 import { ApiService, errorMessage } from '../core/api.service';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
+import { AdminScoreRecalculation } from './admin-score-recalculation';
 
 /** Instance totals and how the last two weeks of daily grids were played. */
 @Component({
   selector: 'app-admin-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, Skeleton, SkeletonRegion],
+  imports: [DatePipe, DecimalPipe, Skeleton, SkeletonRegion, AdminScoreRecalculation],
   template: `
     @if (stats(); as s) {
       <p class="version">Running version <strong>{{ version() ?? '…' }}</strong></p>
@@ -83,6 +84,8 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
           <p class="note">No daily puzzles yet.</p>
         }
       </section>
+
+      <app-admin-score-recalculation />
     } @else if (problem()) {
       <p role="alert">{{ problem() }}</p>
     } @else {

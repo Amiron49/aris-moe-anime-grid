@@ -25,7 +25,7 @@ public class DbAnimeGridEntry
     public virtual DbAnimeInfo AnimeInfo { get; set; } = null!;
 
     /// <summary>
-    /// Our own rarity score (0 to 100), fixed when the guess was accepted.
+    /// Our own rarity score (see ScoringOptions), fixed when the guess was accepted. Admins can recalculate it.
     /// </summary>
     public int CellScore { get; set; }
 }

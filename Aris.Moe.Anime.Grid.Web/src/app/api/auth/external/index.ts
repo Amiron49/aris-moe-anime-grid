@@ -12,7 +12,7 @@ import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type 
 export interface ExternalRequestBuilder extends BaseRequestBuilder<ExternalRequestBuilder> {
     /**
      * Gets an item from the ApiSdk.auth.external.item collection
-     * @param provider Unique identifier of the item
+     * @param provider AniList or MyAnimeList.
      * @returns {WithProviderItemRequestBuilder}
      */
      byProvider(provider: string) : WithProviderItemRequestBuilder;

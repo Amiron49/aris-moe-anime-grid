@@ -194,7 +194,7 @@ export interface AdminAnimePopularityDto extends AdditionalDataHolder, Parsable 
  */
 export interface AdminAnimeRarityDto extends AdditionalDataHolder, Parsable {
     /**
-     * Points for a cell answered with it: round(100 × obscurity).
+     * Points for a cell answered with it: round(min + (max − min) × obscurity), see ScoringOptions.
      */
     cellScore?: number | null;
     /**
@@ -1118,6 +1118,15 @@ export function createRevealExampleDtoFromDiscriminatorValue(parseNode: ParseNod
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ScoreRecalculationStatusDto}
+ */
+// @ts-ignore
+export function createScoreRecalculationStatusDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoScoreRecalculationStatusDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {SetCellRequest}
  */
 // @ts-ignore
@@ -1971,6 +1980,24 @@ export function deserializeIntoRevealExampleDto(revealExampleDto: Partial<Reveal
 }
 /**
  * The deserialization information for the current model
+ * @param ScoreRecalculationStatusDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoScoreRecalculationStatusDto(scoreRecalculationStatusDto: Partial<ScoreRecalculationStatusDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "animeDone": n => { scoreRecalculationStatusDto.animeDone = n.getNumberValue(); },
+        "animeSkipped": n => { scoreRecalculationStatusDto.animeSkipped = n.getNumberValue(); },
+        "animeTotal": n => { scoreRecalculationStatusDto.animeTotal = n.getNumberValue(); },
+        "entriesChanged": n => { scoreRecalculationStatusDto.entriesChanged = n.getNumberValue(); },
+        "error": n => { scoreRecalculationStatusDto.errorEscaped = n.getStringValue(); },
+        "finishedAt": n => { scoreRecalculationStatusDto.finishedAt = n.getDateValue(); },
+        "startedAt": n => { scoreRecalculationStatusDto.startedAt = n.getDateValue(); },
+        "state": n => { scoreRecalculationStatusDto.state = n.getEnumValue<ScoreRecalculationState>(ScoreRecalculationStateObject); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param SetCellRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -2648,6 +2675,44 @@ export interface RevealExampleDto extends AdditionalDataHolder, Parsable {
      * The title property
      */
     title?: string | null;
+}
+export type ScoreRecalculationState = (typeof ScoreRecalculationStateObject)[keyof typeof ScoreRecalculationStateObject];
+/**
+ * Progress of the admin score recalculation.
+ */
+export interface ScoreRecalculationStatusDto extends AdditionalDataHolder, ApiError, Parsable {
+    /**
+     * Distinct anime handled so far, skipped ones included.
+     */
+    animeDone?: number | null;
+    /**
+     * Anime left unchanged: missing from the data, or AniList couldn't answer for them.
+     */
+    animeSkipped?: number | null;
+    /**
+     * Distinct anime used in any grid.
+     */
+    animeTotal?: number | null;
+    /**
+     * Filled cells whose stored score changed.
+     */
+    entriesChanged?: number | null;
+    /**
+     * Why the last run failed.
+     */
+    errorEscaped?: string | null;
+    /**
+     * The finishedAt property
+     */
+    finishedAt?: Date | null;
+    /**
+     * The startedAt property
+     */
+    startedAt?: Date | null;
+    /**
+     * The state property
+     */
+    state?: ScoreRecalculationState | null;
 }
 /**
  * Serializes information the current object
@@ -3467,6 +3532,25 @@ export function serializeRevealExampleDto(writer: SerializationWriter, revealExa
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ScoreRecalculationStatusDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeScoreRecalculationStatusDto(writer: SerializationWriter, scoreRecalculationStatusDto: Partial<ScoreRecalculationStatusDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!scoreRecalculationStatusDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("animeDone", scoreRecalculationStatusDto.animeDone);
+    writer.writeNumberValue("animeSkipped", scoreRecalculationStatusDto.animeSkipped);
+    writer.writeNumberValue("animeTotal", scoreRecalculationStatusDto.animeTotal);
+    writer.writeNumberValue("entriesChanged", scoreRecalculationStatusDto.entriesChanged);
+    writer.writeStringValue("error", scoreRecalculationStatusDto.errorEscaped);
+    writer.writeDateValue("finishedAt", scoreRecalculationStatusDto.finishedAt);
+    writer.writeDateValue("startedAt", scoreRecalculationStatusDto.startedAt);
+    writer.writeEnumValue<ScoreRecalculationState>("state", scoreRecalculationStatusDto.state);
+    writer.writeAdditionalData(scoreRecalculationStatusDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param SetCellRequest The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -3846,6 +3930,12 @@ export const RarityTierObject = {
     Rare: "Rare",
     VeryRare: "VeryRare",
     OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464: "openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464",
+} as const;
+export const ScoreRecalculationStateObject = {
+    Idle: "Idle",
+    Running: "Running",
+    Finished: "Finished",
+    Failed: "Failed",
 } as const;
 /* tslint:enable */
 /* eslint-enable */

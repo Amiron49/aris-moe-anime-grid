@@ -93,7 +93,7 @@ public class PlayersApiTests
         var entry = after!.Entries.Single(e => e.Date == today);
         await Assert.That(entry.Status).IsEqualTo(ArchiveStatus.Finished);
         await Assert.That(entry.GaveUp).IsTrue();
-        await Assert.That(entry.MaxScore).IsEqualTo(900);
+        await Assert.That(entry.MaxScore).IsEqualTo(675);
 
         var bad = await client.GetAsync($"/DailyAnimeGrid/Archive?from={today:yyyy-MM-dd}&to={today.AddDays(-1):yyyy-MM-dd}");
         await Assert.That(bad.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);

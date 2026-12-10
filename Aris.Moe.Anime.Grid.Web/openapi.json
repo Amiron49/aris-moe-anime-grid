@@ -933,6 +933,54 @@
         }
       }
     },
+    "/admin/scores/recalculation": {
+      "get": {
+        "tags": [
+          "AdminScores"
+        ],
+        "summary": "The running or last recalculation.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreRecalculationStatusDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminScores"
+        ],
+        "summary": "Starts recalculating every stored cell score with the current formula and popularity, in the background and in\r\nbatches. 409 while one is already running.",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreRecalculationStatusDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreRecalculationStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/anime/search": {
       "get": {
         "tags": [
@@ -2059,7 +2107,7 @@
           },
           "cellScore": {
             "type": "integer",
-            "description": "Points for a cell answered with it: round(100 × obscurity).",
+            "description": "Points for a cell answered with it: round(min + (max − min) × obscurity), see ScoringOptions.",
             "format": "int32"
           },
           "tier": {
@@ -3592,6 +3640,74 @@
         },
         "description": "One valid answer for a cell, with the score and tier it would have earned as a guess."
       },
+      "ScoreRecalculationState": {
+        "enum": [
+          "Idle",
+          "Running",
+          "Finished",
+          "Failed"
+        ]
+      },
+      "ScoreRecalculationStatusDto": {
+        "required": [
+          "state",
+          "startedAt",
+          "finishedAt",
+          "animeTotal",
+          "animeDone",
+          "animeSkipped",
+          "entriesChanged",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ScoreRecalculationState"
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "animeTotal": {
+            "type": "integer",
+            "description": "Distinct anime used in any grid.",
+            "format": "int32"
+          },
+          "animeDone": {
+            "type": "integer",
+            "description": "Distinct anime handled so far, skipped ones included.",
+            "format": "int32"
+          },
+          "animeSkipped": {
+            "type": "integer",
+            "description": "Anime left unchanged: missing from the data, or AniList couldn't answer for them.",
+            "format": "int32"
+          },
+          "entriesChanged": {
+            "type": "integer",
+            "description": "Filled cells whose stored score changed.",
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the last run failed."
+          }
+        },
+        "description": "Progress of the admin score recalculation."
+      },
       "SetCellRequest": {
         "required": [
           "index",
@@ -3926,6 +4042,9 @@
     },
     {
       "name": "AdminClaim"
+    },
+    {
+      "name": "AdminScores"
     },
     {
       "name": "Anime"
