@@ -1061,7 +1061,67 @@
         "tags": [
           "AdminUnlisted"
         ],
-        "summary": "Generates a new unlisted grid and returns it with its link ID.",
+        "summary": "Saves a draft as a permanent unlisted grid and returns it with its link ID. 404 if the draft is unknown, expired\r\nor already saved.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUnlistedGridDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/unlisted/drafts": {
+      "post": {
+        "tags": [
+          "AdminUnlisted"
+        ],
+        "summary": "Generates a draft grid to look at. Nothing is stored and there is no link until it is saved.",
         "parameters": [
           {
             "name": "mode",
@@ -1081,53 +1141,13 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
-                  }
-                ]
-              }
-            },
-            "text/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
-                  }
-                ]
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
         "responses": {
-          "201": {
-            "description": "Created",
+          "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminUnlistedGridDto"
+                  "$ref": "#/components/schemas/AdminUnlistedDraftDto"
                 }
               }
             }
@@ -2074,6 +2094,46 @@
         }
       }
     },
+    "/unlisted/{linkId}/image.png": {
+      "get": {
+        "tags": [
+          "UnlistedPage"
+        ],
+        "summary": "The picture for the link preview: the grid's clues with empty cells.",
+        "parameters": [
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileContentResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/meta/version": {
       "get": {
         "tags": [
@@ -2547,10 +2607,16 @@
       },
       "AdminCreateUnlistedGridRequest": {
         "required": [
+          "draftId",
           "name"
         ],
         "type": "object",
         "properties": {
+          "draftId": {
+            "type": "string",
+            "description": "The draft to save, from generating one.",
+            "format": "uuid"
+          },
           "name": {
             "type": [
               "null",
@@ -2959,6 +3025,47 @@
           }
         },
         "description": "Numbers about the whole instance."
+      },
+      "AdminUnlistedDraftDto": {
+        "required": [
+          "draftId",
+          "columns",
+          "rows",
+          "cells",
+          "difficulty"
+        ],
+        "type": "object",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "description": "What to pass to save it.",
+            "format": "uuid"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCellPreviewDto"
+            }
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "How hard the whole grid is, 0 to 100, as for daily grids.",
+            "format": "int32"
+          }
+        },
+        "description": "A generated special grid that isn't saved yet: no link, and it is forgotten after an hour or a restart unless an\r\nadmin saves it."
       },
       "AdminUnlistedGridDto": {
         "required": [
@@ -4524,6 +4631,9 @@
     },
     {
       "name": "SharedResult"
+    },
+    {
+      "name": "UnlistedPage"
     },
     {
       "name": "Version"
