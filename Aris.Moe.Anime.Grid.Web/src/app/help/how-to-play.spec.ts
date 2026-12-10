@@ -13,8 +13,8 @@ describe('HowToPlayDialog', () => {
     const text = el.textContent ?? '';
     expect(text).toContain('fits both');
     expect(text).toContain('counts as a mistake');
-    expect(text).toContain('0 to 100 points');
-    expect(text).toContain('90+');
+    expect(text).toContain('25 to 75 points');
+    expect(text).toContain('70+');
     expect(text).toContain('midnight UTC');
     expect([...el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/leaderboard', '/archive']);
   });

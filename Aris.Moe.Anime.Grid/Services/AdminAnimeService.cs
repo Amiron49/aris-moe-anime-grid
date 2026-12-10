@@ -218,7 +218,7 @@ public class AdminAnimeService(
             source = "Local estimate";
 
         var obscurity = await rarity.Obscurity(anime, ct);
-        var cellScore = (int)Math.Round(100 * obscurity, MidpointRounding.AwayFromZero);
+        var cellScore = rarity.ToCellScore(obscurity);
         var local = (await proxyProvider.Get()).Get(anime);
         return new AdminAnimeRarityDto(obscurity, cellScore, rarity.Tier(cellScore).ToString(), source, local);
     }

@@ -19,11 +19,25 @@ public interface IAnimeRarity
     Task<double> EstimateObscurity(AnimeInfo anime);
 
     /// <summary>
-    /// round(100 * obscurity).
+    /// Points for a cell answered with this anime: <see cref="ToCellScore"/> of its obscurity. The placeholder for a
+    /// missing anime scores 0.
     /// </summary>
     async Task<int> CellScore(AnimeInfo anime, CancellationToken ct = default) =>
-        (int)Math.Round(100 * await Obscurity(anime, ct), MidpointRounding.AwayFromZero);
+        anime.Id == AnimeInfo.UnresolveAbleAnime.Id ? 0 : ToCellScore(await Obscurity(anime, ct));
 
+    /// <summary>
+    /// round(min + (max - min) * obscurity), with min and max from <see cref="ScoringOptions"/>.
+    /// </summary>
+    int ToCellScore(double obscurity);
+
+    /// <summary>
+    /// The most points a single cell can score.
+    /// </summary>
+    int MaxCellScore { get; }
+
+    /// <summary>
+    /// The tier of a stored cell score: the score is turned back into rarity (0 to 100) and compared with the cut-offs.
+    /// </summary>
     RarityTier Tier(int cellScore);
 }
 
@@ -79,12 +93,23 @@ public class AnimeRarity(
         return FromTopList(anime) ?? await FromProxy(anime);
     }
 
+    public int ToCellScore(double obscurity)
+    {
+        var o = options.CurrentValue;
+        return (int)Math.Round(o.MinCellScore + (o.MaxCellScore - o.MinCellScore) * Math.Clamp(obscurity, 0, 1),
+            MidpointRounding.AwayFromZero);
+    }
+
+    public int MaxCellScore => options.CurrentValue.MaxCellScore;
+
     public RarityTier Tier(int cellScore)
     {
         var o = options.CurrentValue;
-        if (cellScore >= o.VeryRareFrom) return RarityTier.VeryRare;
-        if (cellScore >= o.RareFrom) return RarityTier.Rare;
-        if (cellScore >= o.UncommonFrom) return RarityTier.Uncommon;
+        var span = Math.Max(1, o.MaxCellScore - o.MinCellScore);
+        var rarity = 100.0 * (cellScore - o.MinCellScore) / span;
+        if (rarity >= o.VeryRareFrom) return RarityTier.VeryRare;
+        if (rarity >= o.RareFrom) return RarityTier.Rare;
+        if (rarity >= o.UncommonFrom) return RarityTier.Uncommon;
         return RarityTier.Common;
     }
 

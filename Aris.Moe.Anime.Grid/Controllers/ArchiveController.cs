@@ -1,6 +1,7 @@
 using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Core.Players;
+using Aris.Moe.Anime.Grid.Core.Scoring;
 using Aris.Moe.Anime.Grid.Dtos;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +18,8 @@ public class ArchiveController(
     IPlayerRepository players,
     PlayerIdentity identity,
     ILaunchCutoff cutoff,
-    IPuzzleClock clock) : ControllerBase
+    IPuzzleClock clock,
+    IAnimeRarity rarity) : ControllerBase
 {
     public const int MaxDays = 366;
 
@@ -53,7 +55,7 @@ public class ArchiveController(
             .OrderByDescending(s => s.Date)
             .Select(s =>
             {
-                var maxScore = s.Grid.Slots * 100;
+                var maxScore = s.Grid.Slots * rarity.MaxCellScore;
                 if (!mine.TryGetValue(s.Date, out var grid))
                     return new ArchiveEntryDto(s.Date, ArchiveStatus.NotStarted, null, maxScore, false);
                 return new ArchiveEntryDto(s.Date, grid.IsFinished ? ArchiveStatus.Finished : ArchiveStatus.InProgress,

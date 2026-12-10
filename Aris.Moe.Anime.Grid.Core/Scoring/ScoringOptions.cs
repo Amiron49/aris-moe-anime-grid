@@ -20,7 +20,18 @@ public class ScoringOptions
     public double ProxyRankWeight { get; set; } = 0.7;
 
     /// <summary>
-    /// Lowest cell score of each tier.
+    /// Points for the most popular anime (obscurity 0). Every correct answer scores at least this.
+    /// </summary>
+    public int MinCellScore { get; set; } = 25;
+
+    /// <summary>
+    /// Points for the most obscure anime (obscurity 1). Cells score MinCellScore + (MaxCellScore - MinCellScore) * obscurity.
+    /// </summary>
+    public int MaxCellScore { get; set; } = 75;
+
+    /// <summary>
+    /// Lowest rarity (round(100 * obscurity), 0 to 100) of each tier. Tiers follow rarity, not cell points, so they stay
+    /// put when <see cref="MinCellScore"/> or <see cref="MaxCellScore"/> change.
     /// </summary>
     public int UncommonFrom { get; set; } = 40;
     public int RareFrom { get; set; } = 70;
