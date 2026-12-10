@@ -20,10 +20,18 @@ public class UnlistedGridApiTests
         return request;
     }
 
+    private static async Task<AdminGridDraftDto> Draft(TestApp app)
+    {
+        var response = await app.CreateClient().SendAsync(Admin(HttpMethod.Post, "/admin/drafts"));
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<AdminGridDraftDto>(Json))!;
+    }
+
     private static async Task<AdminUnlistedGridDto> Create(TestApp app, string? name = null)
     {
+        var draft = await Draft(app);
         var response = await app.CreateClient()
-            .SendAsync(Admin(HttpMethod.Post, "/admin/unlisted", new AdminCreateUnlistedGridRequest(name)));
+            .SendAsync(Admin(HttpMethod.Post, "/admin/unlisted", new AdminCreateUnlistedGridRequest(draft.DraftId, name)));
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
         return (await response.Content.ReadFromJsonAsync<AdminUnlistedGridDto>(Json))!;
     }
@@ -41,7 +49,7 @@ public class UnlistedGridApiTests
     {
         await using var app = new TestApp();
 
-        var anonymous = await app.CreateClient().PostAsJsonAsync("/admin/unlisted", new AdminCreateUnlistedGridRequest(null), Json);
+        var anonymous = await app.CreateClient().PostAsync("/admin/drafts", null);
         await Assert.That(anonymous.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
 
         var created = await Create(app, "  For the Discord event  ");
@@ -57,9 +65,68 @@ public class UnlistedGridApiTests
         // The link token is separate from the grid ID.
         await Assert.That(created.LinkId).IsNotEqualTo(Aris.Moe.Anime.Grid.Services.ShareIds.Encode(created.GridId));
 
-        var tooLong = await app.CreateClient()
-            .SendAsync(Admin(HttpMethod.Post, "/admin/unlisted", new AdminCreateUnlistedGridRequest(new string('x', 101))));
+        var draft = await Draft(app);
+        var tooLong = await app.CreateClient().SendAsync(Admin(HttpMethod.Post, "/admin/unlisted",
+            new AdminCreateUnlistedGridRequest(draft.DraftId, new string('x', 101))));
         await Assert.That(tooLong.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task ADraft_IsNotStoredOrPlayable_UntilSaved_AndSavesOnlyOnce()
+    {
+        await using var app = new TestApp();
+        var draft = await Draft(app);
+        await Assert.That(draft.Cells.Length).IsEqualTo(9);
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var grids = scope.ServiceProvider.GetRequiredService<IGridRepository>();
+            await Assert.That(await grids.Get(draft.DraftId)).IsNull();
+            await Assert.That(await grids.ListUnlisted()).IsEmpty();
+        }
+
+        var saved = await app.CreateClient().SendAsync(Admin(HttpMethod.Post, "/admin/unlisted",
+            new AdminCreateUnlistedGridRequest(draft.DraftId, "Winter cup")));
+        await Assert.That(saved.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        var grid = (await saved.Content.ReadFromJsonAsync<AdminUnlistedGridDto>(Json))!;
+        // The saved grid is exactly the previewed one.
+        await Assert.That(grid.GridId).IsEqualTo(draft.DraftId);
+        await Assert.That(grid.Columns.Select(c => c.Identity)).IsEquivalentTo(draft.Columns.Select(c => c.Identity));
+
+        var again = await app.CreateClient().SendAsync(Admin(HttpMethod.Post, "/admin/unlisted",
+            new AdminCreateUnlistedGridRequest(draft.DraftId, null)));
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        var unknown = await app.CreateClient().SendAsync(Admin(HttpMethod.Post, "/admin/unlisted",
+            new AdminCreateUnlistedGridRequest(Guid.NewGuid(), null)));
+        await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task LinkPreview_UsesTheGridsName_AndItsOwnBlurb()
+    {
+        await using var app = new TestApp();
+        var named = await Create(app, "Winter <cup>");
+        var unnamed = await Create(app);
+
+        var html = await app.CreateClient().GetStringAsync($"/g/{named.LinkId}");
+        await Assert.That(html).Contains("property=\"og:title\" content=\"Winter &lt;cup&gt;\"");
+        await Assert.That(html).Contains("doesn&#x27;t count for stats");
+        await Assert.That(html).Contains($"/unlisted/{named.LinkId}/image.png");
+        await Assert.That(html).DoesNotContain("A daily anime puzzle");
+
+        var plain = await app.CreateClient().GetStringAsync($"/g/{unnamed.LinkId}");
+        await Assert.That(plain).Contains("property=\"og:title\" content=\"A special Anime Grid\"");
+
+        var image = await app.CreateClient().GetAsync($"/unlisted/{named.LinkId}/image.png");
+        await Assert.That(image.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(image.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
+
+        // A bad link still gets the app (which shows the error), just without a grid preview.
+        var bad = await app.CreateClient().GetAsync($"/g/{new string('A', 22)}");
+        await Assert.That(bad.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await bad.Content.ReadAsStringAsync()).DoesNotContain("A special Anime Grid");
+        var badImage = await app.CreateClient().GetAsync($"/unlisted/{new string('A', 22)}/image.png");
+        await Assert.That(badImage.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
 
     [Test]

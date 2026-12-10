@@ -15,6 +15,20 @@ const date = (s: string) => DateOnly.parse(s)!;
 const text = (el: Element) => el.textContent?.replace(/\s+/g, ' ') ?? '';
 const button = (el: HTMLElement, label: string) =>
   [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Lets pending requests answer, then renders. */
+async function settle(fixture: { whenStable(): Promise<unknown> }) {
+  await wait(0);
+  await fixture.whenStable();
+}
+const draft = (extra: object = {}) => ({
+  draftId: 'd1',
+  columns: [{ label: 'Movie' }],
+  rows: [{ label: 'TV' }],
+  cells: [{ index: 0, possibleMatches: 33, difficulty: 40 }],
+  difficulty: 40,
+  ...extra,
+});
 
 describe('AdminPage', () => {
   it('lets a signed-in account claim admin with the key', async () => {
@@ -114,12 +128,13 @@ describe('AdminPuzzles', () => {
       stats: { players: 4, finished: 3, gaveUp: 1, averageScore: 210.5 },
     };
     const adminPuzzles = vi.fn().mockResolvedValue([puzzle]);
+    const draftGrid = vi.fn().mockResolvedValue(draft());
     const generatePuzzle = vi.fn().mockResolvedValue(puzzle);
     const launchCutoff = vi.fn().mockResolvedValue(null);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ApiService, useValue: { adminStats, adminPuzzles, generatePuzzle, launchCutoff } },
+        { provide: ApiService, useValue: { adminStats, adminPuzzles, draftGrid, generatePuzzle, launchCutoff } },
       ],
     });
     const fixture = TestBed.createComponent(AdminPuzzles);
@@ -132,13 +147,22 @@ describe('AdminPuzzles', () => {
     const today = text(articles[3] as HTMLElement);
     expect(today).toContain('4 played · 3 finished · 1 gave up · avg score 210.5');
     expect([...articles[3].querySelectorAll('td')].map((td) => td.textContent?.trim())).toEqual(['5', '15', '25', '35']);
-    expect(today).toContain('Already played; replacing voids those plays.');
+    expect(today).toContain('Already played; rerolling voids those plays.');
     expect(text(el)).toContain('No cutoff: every day is visible.');
-    // Past empty days have nothing to generate; future ones do.
+    // Past empty days have nothing to generate; future ones do, after a preview.
     expect(articles[0].querySelector('button')).toBeNull();
-    (articles[4].querySelector('button') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(generatePuzzle).toHaveBeenCalledWith('2026-12-09', { mode: 'Normal', minMatches: undefined });
+    button(articles[4] as HTMLElement, 'Generate…').click();
+    await settle(fixture);
+    expect(draftGrid).toHaveBeenCalledWith('2026-12-09', { mode: 'Normal', minMatches: undefined });
+    expect(generatePuzzle).not.toHaveBeenCalled();
+    const tomorrow = el.querySelectorAll('article')[4] as HTMLElement;
+    expect(text(tomorrow)).toContain('Preview, not saved yet · difficulty 40/100.');
+    expect(tomorrow.querySelector('td')?.textContent?.trim()).toBe('33');
+
+    button(tomorrow, 'Use for this day').click();
+    await settle(fixture);
+    expect(generatePuzzle).toHaveBeenCalledWith('2026-12-09', 'd1');
+    expect(text(el)).toContain('Generated the grid for 2026-12-09.');
   });
 
   const playedPuzzle = {
@@ -151,32 +175,63 @@ describe('AdminPuzzles', () => {
     stats: { players: 4, finished: 3, gaveUp: 1, averageScore: 210.5 },
   };
 
-  it('force-replaces a played grid only after confirming how many plays it voids', async () => {
+  it('rerolls a played grid from a preview, only after showing how many plays it voids', async () => {
     const adminStats = vi.fn().mockResolvedValue({ today: date('2026-12-08') });
     const adminPuzzles = vi.fn().mockResolvedValue([playedPuzzle]);
+    const draftGrid = vi.fn().mockResolvedValueOnce(draft({ draftId: 'd1' })).mockResolvedValueOnce(draft({ draftId: 'd2' }));
     const replacePuzzle = vi.fn().mockResolvedValue({ ...playedPuzzle, hasBeenPlayed: false });
     const launchCutoff = vi.fn().mockResolvedValue(null);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ApiService, useValue: { adminStats, adminPuzzles, replacePuzzle, launchCutoff } },
+        { provide: ApiService, useValue: { adminStats, adminPuzzles, draftGrid, replacePuzzle, launchCutoff } },
       ],
     });
     const fixture = TestBed.createComponent(AdminPuzzles);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 
-    button(el, 'Replace anyway…').click();
-    await fixture.whenStable();
+    button(el, 'Reroll…').click();
+    await settle(fixture);
     expect(replacePuzzle).not.toHaveBeenCalled();
     const today = text(el.querySelectorAll('article')[3] as HTMLElement);
     expect(today).toContain('4 players have played this grid (3 finished).');
     expect(today).toContain('voids those plays');
 
-    button(el, 'Void 4 plays and replace').click();
-    await fixture.whenStable();
-    expect(replacePuzzle).toHaveBeenCalledWith('2026-12-08', true, { mode: 'Normal', minMatches: undefined });
+    // Not this one: another preview replaces it.
+    button(el, 'Generate another').click();
+    await settle(fixture);
+    expect(draftGrid).toHaveBeenCalledTimes(2);
+
+    button(el, 'Void 4 plays and use this').click();
+    await settle(fixture);
+    expect(replacePuzzle).toHaveBeenCalledWith('2026-12-08', 'd2', true);
     expect(text(el)).toContain('Replaced the grid for 2026-12-08 and voided its plays.');
+  });
+
+  it('cancels a reroll without changing anything', async () => {
+    const adminStats = vi.fn().mockResolvedValue({ today: date('2026-12-08') });
+    const adminPuzzles = vi.fn().mockResolvedValue([{ ...playedPuzzle, hasBeenPlayed: false, stats: { players: 0 } }]);
+    const draftGrid = vi.fn().mockResolvedValue(draft());
+    const replacePuzzle = vi.fn();
+    const launchCutoff = vi.fn().mockResolvedValue(null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { adminStats, adminPuzzles, draftGrid, replacePuzzle, launchCutoff } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminPuzzles);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    button(el, 'Reroll…').click();
+    await settle(fixture);
+    expect(button(el, 'Use this instead')).toBeTruthy();
+    button(el, 'Cancel').click();
+    await fixture.whenStable();
+    expect(el.querySelector('app-grid-draft-editor')).toBeNull();
+    expect(replacePuzzle).not.toHaveBeenCalled();
   });
 
   it('edits the launch cutoff and marks earlier days as hidden', async () => {
@@ -216,35 +271,44 @@ describe('AdminPuzzles', () => {
     expect(el.querySelectorAll('article.hidden').length).toBe(0);
   });
 
-  it('generates the hardest grid with a custom minimum and shows its difficulty', async () => {
+  it('previews the hardest grid with a custom minimum and shows its difficulty', async () => {
     const adminStats = vi.fn().mockResolvedValue({ today: date('2026-12-08') });
     const hardPuzzle = { ...playedPuzzle, date: date('2026-12-09'), hasBeenPlayed: false, difficulty: 71,
       cells: [{ index: 0, possibleMatches: 20, difficulty: 74 }] };
     const adminPuzzles = vi.fn().mockResolvedValueOnce([playedPuzzle]).mockResolvedValue([playedPuzzle, hardPuzzle]);
+    const draftGrid = vi.fn().mockResolvedValueOnce(draft())
+      .mockResolvedValue(draft({ draftId: 'hard', difficulty: 71, cells: [{ index: 0, possibleMatches: 20, difficulty: 74 }] }));
     const generatePuzzle = vi.fn().mockResolvedValue(hardPuzzle);
     const launchCutoff = vi.fn().mockResolvedValue(null);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ApiService, useValue: { adminStats, adminPuzzles, generatePuzzle, launchCutoff } },
+        { provide: ApiService, useValue: { adminStats, adminPuzzles, draftGrid, generatePuzzle, launchCutoff } },
       ],
     });
     const fixture = TestBed.createComponent(AdminPuzzles);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 
-    const select = el.querySelector('.generation select') as HTMLSelectElement;
+    button(el.querySelectorAll('article')[4] as HTMLElement, 'Generate…').click();
+    await settle(fixture);
+    const select = el.querySelector('app-grid-draft-editor select') as HTMLSelectElement;
     select.value = 'Hardest';
     select.dispatchEvent(new Event('change'));
-    const min = el.querySelector('.generation input') as HTMLInputElement;
+    const min = el.querySelector('app-grid-draft-editor input') as HTMLInputElement;
     min.value = '20';
     min.dispatchEvent(new Event('input'));
     await fixture.whenStable();
 
-    button(el, 'Generate hardest').click();
-    await fixture.whenStable();
-    expect(generatePuzzle).toHaveBeenCalledWith('2026-12-09', { mode: 'Hardest', minMatches: 20 });
-    expect(text(el)).toContain('Generated the hardest grid for 2026-12-09 (difficulty 71/100).');
+    button(el, 'Generate another').click();
+    await settle(fixture);
+    expect(draftGrid).toHaveBeenLastCalledWith('2026-12-09', { mode: 'Hardest', minMatches: 20 });
+    expect(text(el.querySelector('app-grid-draft-editor')!)).toContain('difficulty 71/100');
+
+    button(el, 'Use for this day').click();
+    await settle(fixture);
+    expect(generatePuzzle).toHaveBeenCalledWith('2026-12-09', 'hard');
+    expect(text(el)).toContain('Generated the grid for 2026-12-09 (difficulty 71/100).');
     const tomorrow = el.querySelectorAll('article')[4] as HTMLElement;
     expect(text(tomorrow)).toContain('difficulty 71/100');
     expect(tomorrow.querySelector('td')?.getAttribute('title')).toBe('Difficulty 74/100');

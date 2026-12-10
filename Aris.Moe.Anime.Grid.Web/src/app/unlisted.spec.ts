@@ -100,30 +100,69 @@ describe('AdminUnlisted', () => {
     expect(article.querySelector('td')?.textContent?.trim()).toBe('42');
   });
 
-  it('creates a named hardest grid', async () => {
+  it('previews a draft first and only saves it, with its name, when asked', async () => {
+    const draft = { draftId: 'g1', columns: grid.columns, rows: grid.rows, cells: grid.cells, difficulty: 30 };
+    const other = { ...draft, draftId: 'g2', cells: [{ index: 0, possibleMatches: 7, difficulty: 50 }] };
     const unlistedGrids = vi.fn().mockResolvedValueOnce([]).mockResolvedValue([grid]);
+    const draftGrid = vi.fn().mockResolvedValueOnce(other).mockResolvedValueOnce(draft);
     const createUnlistedGrid = vi.fn().mockResolvedValue(grid);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ApiService, useValue: { unlistedGrids, createUnlistedGrid } }],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { unlistedGrids, draftGrid, createUnlistedGrid } },
+      ],
     });
     const fixture = TestBed.createComponent(AdminUnlisted);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(text(el)).toContain('No special grids yet.');
 
-    const select = el.querySelector('.generation select') as HTMLSelectElement;
-    select.value = 'Hardest';
-    select.dispatchEvent(new Event('change'));
-    const name = el.querySelector('.generation input.name-input') as HTMLInputElement;
+    button(el, 'New special grid…').click();
+    await settle(fixture);
+    expect(draftGrid).toHaveBeenCalledWith(undefined, { mode: 'Normal', minMatches: undefined });
+    const editor = () => el.querySelector('app-grid-draft-editor') as HTMLElement;
+    expect(text(editor())).toContain('Preview, not saved yet · difficulty 30/100.');
+    expect(editor().querySelector('td')?.textContent?.trim()).toBe('7');
+    expect(createUnlistedGrid).not.toHaveBeenCalled();
+
+    // Not liked: another one replaces it.
+    button(el, 'Generate another').click();
+    await settle(fixture);
+    expect(editor().querySelector('td')?.textContent?.trim()).toBe('42');
+
+    const name = editor().querySelector('input.name-input') as HTMLInputElement;
     name.value = '  Winter cup ';
     name.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-
-    button(el, 'Create hardest grid').click();
+    button(el, 'Save and get link').click();
     await settle(fixture);
-    expect(createUnlistedGrid).toHaveBeenCalledWith('Winter cup', { mode: 'Hardest', minMatches: undefined });
-    expect(text(el.querySelector('[role=status]')!)).toContain('Made “Winter cup”, a hardest special grid (difficulty 30/100).');
+
+    expect(createUnlistedGrid).toHaveBeenCalledWith('g1', 'Winter cup');
+    expect(text(el.querySelector('[role=status].message')!)).toContain('Saved “Winter cup”.');
+    expect(editor()).toBeNull();
     expect(el.querySelectorAll('article').length).toBe(1);
+  });
+
+  it('cancels a draft without saving it', async () => {
+    const unlistedGrids = vi.fn().mockResolvedValue([]);
+    const draftGrid = vi.fn().mockResolvedValue({ draftId: 'g1', columns: [], rows: [], cells: [] });
+    const createUnlistedGrid = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { unlistedGrids, draftGrid, createUnlistedGrid } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminUnlisted);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    button(el, 'New special grid…').click();
+    await settle(fixture);
+    button(el, 'Cancel').click();
+    await fixture.whenStable();
+    expect(el.querySelector('app-grid-draft-editor')).toBeNull();
+    expect(createUnlistedGrid).not.toHaveBeenCalled();
   });
 
   it('renames a grid and turns off its link after confirming', async () => {
@@ -147,7 +186,7 @@ describe('AdminUnlisted', () => {
     button(el, 'Save name').click();
     await settle(fixture);
     expect(renameUnlistedGrid).toHaveBeenCalledWith('g1', 'Winter cup finals');
-    expect(text(el.querySelector('[role=status]')!)).toContain('Renamed it to “Winter cup finals”.');
+    expect(text(el.querySelector('[role=status].message')!)).toContain('Renamed it to “Winter cup finals”.');
 
     button(el, 'Turn off…').click();
     await fixture.whenStable();

@@ -20,6 +20,8 @@ import { PlayersRequestBuilderNavigationMetadata, type PlayersRequestBuilder } f
 // @ts-ignore
 import { SharedRequestBuilderNavigationMetadata, type SharedRequestBuilder } from './shared/index.js';
 // @ts-ignore
+import { type UnlistedRequestBuilder, UnlistedRequestBuilderNavigationMetadata } from './unlisted/index.js';
+// @ts-ignore
 import { apiClientProxifier, ParseNodeFactoryRegistry, SerializationWriterFactoryRegistry, type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata, type RequestAdapter } from '@microsoft/kiota-abstractions';
 // @ts-ignore
 import { FormParseNodeFactory, FormSerializationWriterFactory } from '@microsoft/kiota-serialization-form';
@@ -70,6 +72,10 @@ export interface AnimeGridClient extends BaseRequestBuilder<AnimeGridClient> {
      * The shared property
      */
     get shared(): SharedRequestBuilder;
+    /**
+     * The unlisted property
+     */
+    get unlisted(): UnlistedRequestBuilder;
 }
 /**
  * Instantiates a new {@link AnimeGridClient} and sets the default values.
@@ -137,6 +143,9 @@ export const AnimeGridClientNavigationMetadata: Record<Exclude<keyof AnimeGridCl
     },
     shared: {
         navigationMetadata: SharedRequestBuilderNavigationMetadata,
+    },
+    unlisted: {
+        navigationMetadata: UnlistedRequestBuilderNavigationMetadata,
     },
 };
 /* tslint:enable */

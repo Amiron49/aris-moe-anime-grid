@@ -22,6 +22,7 @@ public class AdminDailyController(
     IPuzzleClock clock,
     ILaunchCutoff cutoff,
     AdminService admin,
+    GridDrafts drafts,
     IOptionsMonitor<DailyPuzzleOptions> dailyOptions) : ControllerBase
 {
     /// <summary>
@@ -56,22 +57,32 @@ public class AdminDailyController(
     /// <summary>
     /// Generates and assigns a grid if the date has none. 409 if it already has one.
     /// </summary>
+    /// <param name="draftId">A draft (from <c>POST /admin/drafts</c>) to use instead of generating a new grid. 404 if it
+    /// has expired or was already used. Mode and minimum are ignored then.</param>
     /// <param name="mode">Normal (default) or Hardest: the hardest grid that still keeps every cell limit.</param>
     /// <param name="minMatches">Cell minimum for this grid instead of the configured one (no random drop). 400 if it is
     /// not between 1 and the cell maximum.</param>
     [HttpPost("{date}/generate")]
     [ProducesResponseType<AdminDailyPreviewDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<AdminDailyPreviewDto>> Generate(DateOnly date, GridGenerationMode? mode,
+    public async Task<ActionResult<AdminDailyPreviewDto>> Generate(DateOnly date, Guid? draftId, GridGenerationMode? mode,
         int? minMatches, CancellationToken ct)
     {
         if (InvalidMinimum(minMatches, dailyOptions.CurrentValue) is { } invalid)
             return invalid;
+        var draft = draftId is { } id ? drafts.Get(id) : null;
+        if (draftId != null && draft == null)
+            return NotFound(AdminDraftsController.DraftGone);
 
-        var result = await dailyPuzzle.GenerateForDate(date, Request(mode, minMatches), ct);
+        var result = draft != null
+            ? await dailyPuzzle.ScheduleForDate(date, draft, ct)
+            : await dailyPuzzle.GenerateForDate(date, Request(mode, minMatches), ct);
         if (result.IsFailed)
             return Conflict(new ErrorDto(string.Join("; ", result.Errors.Select(e => e.Message))));
+        if (draft != null)
+            drafts.Remove(draft.Id);
 
         return Created($"/admin/daily/{date:yyyy-MM-dd}", await Preview(date, result.Value));
     }
@@ -81,20 +92,27 @@ public class AdminDailyController(
     /// is set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,
     /// leaderboards and share links, and players get the new grid fresh.
     /// </summary>
+    /// <param name="draftId">A draft to use instead of generating a new grid, as for generate.</param>
     /// <param name="mode">Normal (default) or Hardest, as for generate.</param>
     /// <param name="minMatches">Cell minimum for the new grid, as for generate.</param>
     [HttpPut("{date}/replace")]
     [ProducesResponseType<AdminDailyPreviewDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<AdminDailyPreviewDto>> Replace(DateOnly date, bool force, GridGenerationMode? mode,
-        int? minMatches, CancellationToken ct)
+    public async Task<ActionResult<AdminDailyPreviewDto>> Replace(DateOnly date, bool force, Guid? draftId,
+        GridGenerationMode? mode, int? minMatches, CancellationToken ct)
     {
         if (InvalidMinimum(minMatches, dailyOptions.CurrentValue) is { } invalid)
             return invalid;
+        var draft = draftId is { } id ? drafts.Get(id) : null;
+        if (draftId != null && draft == null)
+            return NotFound(AdminDraftsController.DraftGone);
 
-        var result = await dailyPuzzle.ReplaceForDate(date, force, Request(mode, minMatches), ct);
+        var result = draft != null
+            ? await dailyPuzzle.ReplaceForDate(date, force, draft, ct)
+            : await dailyPuzzle.ReplaceForDate(date, force, Request(mode, minMatches), ct);
         if (result.IsFailed)
         {
             var message = string.Join("; ", result.Errors.Select(e => e.Message));
@@ -103,6 +121,8 @@ public class AdminDailyController(
                 : StatusCode(StatusCodes.Status500InternalServerError, new ErrorDto(message));
         }
 
+        if (draft != null)
+            drafts.Remove(draft.Id);
         return Ok(await Preview(date, result.Value.Grid));
     }
 

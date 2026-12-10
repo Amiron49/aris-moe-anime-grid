@@ -1,51 +1,43 @@
 import { ChangeDetectionStrategy, Component, OnInit, PendingTasks, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { AdminUnlistedGridDto, GridGenerationMode } from '../api/models';
-import { ApiService, PuzzleGeneration, errorMessage } from '../core/api.service';
+import { AdminGridDraftDto, AdminUnlistedGridDto } from '../api/models';
+import { ApiService, errorMessage } from '../core/api.service';
 import { copyText, unlistedLink } from '../core/share';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
+import { GridClues, GridDraftEditor } from './grid-draft-editor';
 
 /** Longest name the server takes. */
 export const maxNameLength = 100;
 
 /**
  * Special grids: made outside the daily schedule and played by anyone with the link. Their plays never count for
- * stats, streaks or leaderboards.
+ * stats, streaks or leaderboards. A new one is a draft to look at first; only saving it stores it and gives it a link.
  */
 @Component({
   selector: 'app-admin-unlisted',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, Skeleton, SkeletonRegion],
+  imports: [DatePipe, GridClues, GridDraftEditor, RouterLink, Skeleton, SkeletonRegion],
   template: `
     <section class="generation">
       <h3>New special grid</h3>
       <p class="note">
         A special grid isn't tied to a day. Anyone with its link can play it, and their plays don't count for stats,
-        streaks or the leaderboard.
+        streaks or the leaderboard. You see a preview first; only saving it stores it and makes its link.
       </p>
-      <div class="bar">
-        <label>
-          Mode
-          <select #modeInput [value]="mode()" (change)="mode.set($any(modeInput.value))" [disabled]="busy()">
-            <option value="Normal">Normal</option>
-            <option value="Hardest">Hardest still valid</option>
-          </select>
-        </label>
-        <label>
-          Min answers per cell
-          <input #minInput class="min" type="number" min="1" step="1" placeholder="configured"
-            [value]="minMatches() ?? ''" (input)="setMinMatches(minInput.value)" [disabled]="busy()" />
-        </label>
-        <label>
-          Name
-          <input #nameInput class="name-input" type="text" [maxLength]="maxNameLength" placeholder="optional, players see it"
-            [value]="name()" (input)="name.set(nameInput.value)" [disabled]="busy()" />
-        </label>
-        <button type="button" (click)="create()" [disabled]="busy()">
-          {{ mode() === 'Hardest' ? 'Create hardest grid' : 'Create grid' }}
-        </button>
-      </div>
+      @if (creating()) {
+        <app-grid-draft-editor confirmLabel="Save and get link" [working]="busy()" (confirmed)="save($event)"
+          (cancelled)="creating.set(false)">
+          <label class="name">
+            Name
+            <input #nameInput class="name-input" type="text" [maxLength]="maxNameLength"
+              placeholder="optional, players see it" [value]="name()" (input)="name.set(nameInput.value)"
+              [disabled]="busy()" />
+          </label>
+        </app-grid-draft-editor>
+      } @else {
+        <button type="button" (click)="startCreating()" [disabled]="busy()">New special grid…</button>
+      }
     </section>
 
     @if (message()) {
@@ -85,26 +77,7 @@ export const maxNameLength = 100;
             <button type="button" (click)="copy(g)">Copy link</button>
             <a [routerLink]="['/g', g.linkId]">Open</a>
           </div>
-          <table class="grid">
-            <thead>
-              <tr>
-                <th></th>
-                @for (c of g.columns; track $index) {
-                  <th scope="col" [title]="c.description ?? ''">{{ c.label }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of g.rows; track $index; let row = $index) {
-                <tr>
-                  <th scope="row" [title]="r.description ?? ''">{{ r.label }}</th>
-                  @for (c of g.columns; track $index; let column = $index) {
-                    <td [class.thin]="matches(g, row, column) < 10">{{ matches(g, row, column) }}</td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
+          <app-grid-clues [grid]="g" />
           @if (confirming() === g.gridId) {
             <p>
               Turn off this link? Nobody can open the grid afterwards.
@@ -133,11 +106,11 @@ export const maxNameLength = 100;
     button { font: inherit; padding: 0.3rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer;
       margin-right: 0.35rem; }
     button:disabled { opacity: 0.5; cursor: default; }
-    button.danger { background: var(--fg); color: var(--bg); }
+    button.danger, button.primary { background: var(--fg); color: var(--bg); }
+
     .generation { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 1rem; }
-    .generation label { display: flex; gap: 0.5rem; align-items: center; }
+    .generation label.name { display: flex; gap: 0.5rem; align-items: center; }
     input, select { font: inherit; padding: 0.2rem 0.4rem; }
-    .min { width: 7em; }
     .name-input { width: 16em; max-width: 100%; }
     button.small { font-size: 0.8rem; padding: 0.1rem 0.4rem; margin-left: 0.35rem; font-weight: normal; }
     .url { flex: 1 1 18rem; min-width: 0; }
@@ -145,12 +118,6 @@ export const maxNameLength = 100;
     header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }
     h3 { font-size: 1rem; margin: 0 0 0.5rem; }
     .created { font-weight: normal; margin-left: 0.35rem; }
-    .grid { border-collapse: collapse; margin: 0.25rem 0 0.5rem; font-size: 0.85rem; }
-    .grid th, .grid td { border: 1px solid var(--line); padding: 0.3rem 0.45rem; }
-    .grid thead th { vertical-align: bottom; max-width: 9rem; }
-    .grid tbody th { text-align: left; max-width: 11rem; font-weight: normal; }
-    .grid td { text-align: center; min-width: 3rem; font-variant-numeric: tabular-nums; }
-    .grid td.thin { background: var(--danger-bg); }
     .note { font-size: 0.85rem; color: var(--muted); }
     .message { border: 1px solid var(--fg); padding: 0.5rem; }
     .problem { border: 2px solid var(--danger); padding: 0.5rem; }
@@ -169,8 +136,8 @@ export class AdminUnlisted implements OnInit {
   readonly renaming = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly problem = signal<string | null>(null);
-  readonly mode = signal<GridGenerationMode>('Normal');
-  readonly minMatches = signal<number | null>(null);
+  /** Whether the new-grid editor is open. */
+  readonly creating = signal(false);
   readonly name = signal('');
 
   async ngOnInit(): Promise<void> {
@@ -187,26 +154,22 @@ export class AdminUnlisted implements OnInit {
     return unlistedLink(g.linkId ?? '');
   }
 
-  matches(g: AdminUnlistedGridDto, row: number, column: number): number {
-    const size = g.columns?.length ?? 0;
-    return g.cells?.find((c) => c.index === row * size + column)?.possibleMatches ?? 0;
+  startCreating(): void {
+    this.message.set(null);
+    this.problem.set(null);
+    this.name.set('');
+    this.creating.set(true);
   }
 
-  setMinMatches(value: string): void {
-    const n = Number.parseInt(value, 10);
-    this.minMatches.set(Number.isFinite(n) && n > 0 ? n : null);
-  }
-
-  create(): Promise<void> {
+  /** Saves the previewed draft: from now on it is stored and has a link. */
+  save(draft: AdminGridDraftDto): Promise<void> {
     return this.run(async () => {
-      const generation: PuzzleGeneration = { mode: this.mode(), minMatches: this.minMatches() ?? undefined };
-      const grid = await this.api.createUnlistedGrid(this.name().trim() || null, generation);
+      const grid = await this.api.createUnlistedGrid(draft.draftId ?? '', this.name().trim() || null);
+      this.creating.set(false);
       this.name.set('');
       const copied = await copyText(this.link(grid));
-      const difficulty = grid.difficulty != null ? ` (difficulty ${grid.difficulty}/100)` : '';
       this.message.set(
-        `Made ${grid.name ? `“${grid.name}”, ` : ''}a ${generation.mode === 'Hardest' ? 'hardest ' : ''}special grid${difficulty}.` +
-          (copied ? ' Its link is copied.' : ''),
+        `Saved ${grid.name ? `“${grid.name}”` : 'the special grid'}.` + (copied ? ' Its link is copied.' : ''),
       );
     });
   }

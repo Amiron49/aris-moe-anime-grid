@@ -511,6 +511,15 @@
             }
           },
           {
+            "name": "draftId",
+            "in": "query",
+            "description": "A draft (from `POST /admin/drafts`) to use instead of generating a new grid. 404 if it\r\n    has expired or was already used. Mode and minimum are ignored then.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "mode",
             "in": "query",
             "description": "Normal (default) or Hardest: the hardest grid that still keeps every cell limit.",
@@ -541,6 +550,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
@@ -586,6 +605,15 @@
             }
           },
           {
+            "name": "draftId",
+            "in": "query",
+            "description": "A draft to use instead of generating a new grid, as for generate.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "mode",
             "in": "query",
             "description": "Normal (default) or Hardest, as for generate.",
@@ -616,6 +644,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
@@ -698,6 +736,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminLaunchCutoffDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/drafts": {
+      "post": {
+        "tags": [
+          "AdminDrafts"
+        ],
+        "summary": "Generates a draft grid. Nothing is stored until it is kept.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "The day the grid is for, so it avoids the clues of the days around it (today if none is\r\n    given, as for special grids).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "description": "Normal (default) or Hardest: the hardest grid that still keeps every cell limit.",
+            "schema": {
+              "$ref": "#/components/schemas/GridGenerationMode"
+            }
+          },
+          {
+            "name": "minMatches",
+            "in": "query",
+            "description": "Cell minimum for this grid instead of the configured one. 400 if it is not between 1 and\r\n    the cell maximum.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGridDraftDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
                 }
               }
             }
@@ -1061,65 +1167,26 @@
         "tags": [
           "AdminUnlisted"
         ],
-        "summary": "Generates a new unlisted grid and returns it with its link ID.",
-        "parameters": [
-          {
-            "name": "mode",
-            "in": "query",
-            "description": "Normal (default) or Hardest, as for daily grids.",
-            "schema": {
-              "$ref": "#/components/schemas/GridGenerationMode"
-            }
-          },
-          {
-            "name": "minMatches",
-            "in": "query",
-            "description": "Cell minimum for this grid instead of the configured one, as for daily grids.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
+        "summary": "Saves a draft as a permanent unlisted grid and returns it with its link ID. 404 if the draft is unknown, expired\r\nor already saved.",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
-                  }
-                ]
+                "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
               }
             },
             "text/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
-                  }
-                ]
+                "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
               }
             },
             "application/*+json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
-                  }
-                ]
+                "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "201": {
@@ -1142,8 +1209,8 @@
               }
             }
           },
-          "500": {
-            "description": "Internal Server Error",
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
@@ -2074,6 +2141,46 @@
         }
       }
     },
+    "/unlisted/{linkId}/image.png": {
+      "get": {
+        "tags": [
+          "UnlistedPage"
+        ],
+        "summary": "The picture for the link preview: the grid's clues with empty cells.",
+        "parameters": [
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileContentResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/meta/version": {
       "get": {
         "tags": [
@@ -2547,10 +2654,16 @@
       },
       "AdminCreateUnlistedGridRequest": {
         "required": [
+          "draftId",
           "name"
         ],
         "type": "object",
         "properties": {
+          "draftId": {
+            "type": "string",
+            "description": "The draft to save, from generating one.",
+            "format": "uuid"
+          },
           "name": {
             "type": [
               "null",
@@ -2629,6 +2742,47 @@
           }
         },
         "description": "The daily grid of one date and how it was played."
+      },
+      "AdminGridDraftDto": {
+        "required": [
+          "draftId",
+          "columns",
+          "rows",
+          "cells",
+          "difficulty"
+        ],
+        "type": "object",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "description": "What to pass to keep it.",
+            "format": "uuid"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCellPreviewDto"
+            }
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "How hard the whole grid is, 0 to 100, as for daily grids.",
+            "format": "int32"
+          }
+        },
+        "description": "A generated grid that isn't stored yet. It is forgotten after an hour or a restart unless an admin keeps it, as a\r\nday's grid or a special grid."
       },
       "AdminLaunchCutoffDto": {
         "required": [
@@ -4490,6 +4644,9 @@
       "name": "AdminDaily"
     },
     {
+      "name": "AdminDrafts"
+    },
+    {
       "name": "AdminPlayers"
     },
     {
@@ -4524,6 +4681,9 @@
     },
     {
       "name": "SharedResult"
+    },
+    {
+      "name": "UnlistedPage"
     },
     {
       "name": "Version"

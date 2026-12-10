@@ -115,6 +115,7 @@ builder.Services.AddSingleton<ScoreRecalculationService>();
 builder.Services.AddScoped<IDailyPuzzleService, DailyPuzzleService>();
 builder.Services.AddScoped<PlayerIdentity>();
 builder.Services.AddScoped<PlayerGridService>();
+builder.Services.AddSingleton<GridDrafts>();
 builder.Services.AddMemoryCache(o => o.SizeLimit = 100_000);
 builder.Services.AddOptions<PlayerOptions>().BindConfiguration(PlayerOptions.SectionName);
 builder.Services.AddHostedService<PlayerCleanupService>();

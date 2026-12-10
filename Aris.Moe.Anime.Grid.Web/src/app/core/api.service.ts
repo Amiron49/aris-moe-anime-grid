@@ -11,6 +11,7 @@ import {
   AdminPlayerFilter,
   AdminPlayerListDto,
   AdminStatsDto,
+  AdminGridDraftDto,
   AdminUnlistedGridDto,
   AnimeSearchResultDto,
   GridGenerationMode,
@@ -238,21 +239,34 @@ export class ApiService {
     );
   }
 
-  async generatePuzzle(date: string, generation?: PuzzleGeneration): Promise<AdminDailyPreviewDto> {
+  /** Makes a previewed draft the grid of a day that has none. */
+  async generatePuzzle(date: string, draftId: string): Promise<AdminDailyPreviewDto> {
     const puzzle = await this.client.admin.daily
       .byDate(DateOnly.parse(date)!)
-      .generate.post({ queryParameters: generationParameters(generation) });
+      .generate.post({ queryParameters: { draftId } });
     if (!puzzle) throw new Error('The server sent no grid.');
     return puzzle;
   }
 
-  /** With force, a grid that has been played is replaced too, and its plays are voided. */
-  async replacePuzzle(date: string, force = false, generation?: PuzzleGeneration): Promise<AdminDailyPreviewDto> {
+  /** Replaces a day's grid with a previewed draft. With force, a played grid is replaced too and its plays are voided. */
+  async replacePuzzle(date: string, draftId: string, force = false): Promise<AdminDailyPreviewDto> {
     const puzzle = await this.client.admin.daily
       .byDate(DateOnly.parse(date)!)
-      .replace.put({ queryParameters: { force: force || undefined, ...generationParameters(generation) } });
+      .replace.put({ queryParameters: { draftId, force: force || undefined } });
     if (!puzzle) throw new Error('The server sent no grid.');
     return puzzle;
+  }
+
+  /**
+   * Generates a draft grid to look at. Nothing is stored until it is kept: for a day (generatePuzzle, replacePuzzle)
+   * or as a special grid (createUnlistedGrid). With a date, it avoids the clues of the days around it.
+   */
+  async draftGrid(date?: string, generation?: PuzzleGeneration): Promise<AdminGridDraftDto> {
+    const draft = await this.client.admin.drafts.post({
+      queryParameters: { date: toDateOnly(date), ...generationParameters(generation) },
+    });
+    if (!draft) throw new Error('The server sent no grid.');
+    return draft;
   }
 
   /** Unlisted grids (played only through their link), newest first. */
@@ -260,12 +274,9 @@ export class ApiService {
     return (await this.client.admin.unlisted.get()) ?? [];
   }
 
-  /** Generates a new unlisted grid; its link is /g/{linkId}. */
-  async createUnlistedGrid(name: string | null, generation?: PuzzleGeneration): Promise<AdminUnlistedGridDto> {
-    const grid = await this.client.admin.unlisted.post(
-      { name: name || null },
-      { queryParameters: generationParameters(generation) },
-    );
+  /** Saves a previewed draft as a permanent special grid; its link is /g/{linkId}. */
+  async createUnlistedGrid(draftId: string, name: string | null): Promise<AdminUnlistedGridDto> {
+    const grid = await this.client.admin.unlisted.post({ draftId, name: name || null });
     if (!grid) throw new Error('The server sent no grid.');
     return grid;
   }
