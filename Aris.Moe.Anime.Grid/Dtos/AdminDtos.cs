@@ -2,11 +2,15 @@ namespace Aris.Moe.Anime.Grid.Dtos;
 
 public record AdminRestrictionDto(string Type, string Identity, string Label, string Description);
 
-public record AdminCellPreviewDto(int Index, int PossibleMatches);
+/// <param name="Difficulty">How hard the cell is, 0 (trivial) to 100: how obscure its best-known answers are, and a little
+/// how few answers it has.</param>
+public record AdminCellPreviewDto(int Index, int PossibleMatches, int Difficulty);
 
 /// <summary>
 /// A scheduled grid with how many anime match each cell.
 /// </summary>
+/// <param name="Difficulty">How hard the whole grid is, 0 to 100: mostly the mean of its cells, partly its easiest
+/// cell.</param>
 public record AdminDailyPreviewDto(
     DateOnly Date,
     Guid GridId,
@@ -14,7 +18,8 @@ public record AdminDailyPreviewDto(
     AdminRestrictionDto[] Columns,
     AdminRestrictionDto[] Rows,
     AdminCellPreviewDto[] Cells,
-    AdminPuzzleStatsDto Stats);
+    AdminPuzzleStatsDto Stats,
+    int Difficulty);
 
 /// <summary>
 /// How a daily grid has been played so far.

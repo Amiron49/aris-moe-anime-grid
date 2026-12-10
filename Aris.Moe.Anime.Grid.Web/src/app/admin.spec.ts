@@ -137,7 +137,7 @@ describe('AdminPuzzles', () => {
     expect(articles[0].querySelector('button')).toBeNull();
     (articles[4].querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();
-    expect(generatePuzzle).toHaveBeenCalledWith('2026-12-09');
+    expect(generatePuzzle).toHaveBeenCalledWith('2026-12-09', { mode: 'Normal', minMatches: undefined });
   });
 
   const playedPuzzle = {
@@ -174,7 +174,7 @@ describe('AdminPuzzles', () => {
 
     button(el, 'Void 4 plays and replace').click();
     await fixture.whenStable();
-    expect(replacePuzzle).toHaveBeenCalledWith('2026-12-08', true);
+    expect(replacePuzzle).toHaveBeenCalledWith('2026-12-08', true, { mode: 'Normal', minMatches: undefined });
     expect(text(el)).toContain('Replaced the grid for 2026-12-08 and voided its plays.');
   });
 
@@ -213,6 +213,40 @@ describe('AdminPuzzles', () => {
     await fixture.whenStable();
     expect(setLaunchCutoff).toHaveBeenLastCalledWith(null);
     expect(el.querySelectorAll('article.hidden').length).toBe(0);
+  });
+
+  it('generates the hardest grid with a custom minimum and shows its difficulty', async () => {
+    const adminStats = vi.fn().mockResolvedValue({ today: date('2026-12-08') });
+    const hardPuzzle = { ...playedPuzzle, date: date('2026-12-09'), hasBeenPlayed: false, difficulty: 71,
+      cells: [{ index: 0, possibleMatches: 20, difficulty: 74 }] };
+    const adminPuzzles = vi.fn().mockResolvedValueOnce([playedPuzzle]).mockResolvedValue([playedPuzzle, hardPuzzle]);
+    const generatePuzzle = vi.fn().mockResolvedValue(hardPuzzle);
+    const launchCutoff = vi.fn().mockResolvedValue(null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { adminStats, adminPuzzles, generatePuzzle, launchCutoff } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminPuzzles);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const select = el.querySelector('.generation select') as HTMLSelectElement;
+    select.value = 'Hardest';
+    select.dispatchEvent(new Event('change'));
+    const min = el.querySelector('.generation input') as HTMLInputElement;
+    min.value = '20';
+    min.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    button(el, 'Generate hardest').click();
+    await fixture.whenStable();
+    expect(generatePuzzle).toHaveBeenCalledWith('2026-12-09', { mode: 'Hardest', minMatches: 20 });
+    expect(text(el)).toContain('Generated the hardest grid for 2026-12-09 (difficulty 71/100).');
+    const tomorrow = el.querySelectorAll('article')[4] as HTMLElement;
+    expect(text(tomorrow)).toContain('difficulty 71/100');
+    expect(tomorrow.querySelector('td')?.getAttribute('title')).toBe('Difficulty 74/100');
   });
 
   it('adds days across month ends', () => {

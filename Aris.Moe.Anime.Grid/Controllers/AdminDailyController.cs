@@ -5,6 +5,7 @@ using Aris.Moe.Anime.Grid.Dtos;
 using Aris.Moe.Anime.Grid.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Aris.Moe.Anime.Grid.Controllers;
 
@@ -20,7 +21,8 @@ public class AdminDailyController(
     IGridRepository gridRepository,
     IPuzzleClock clock,
     ILaunchCutoff cutoff,
-    AdminService admin) : ControllerBase
+    AdminService admin,
+    IOptionsMonitor<DailyPuzzleOptions> dailyOptions) : ControllerBase
 {
     /// <summary>
     /// Scheduled grids between two dates (default: today to a week ahead).
@@ -54,12 +56,20 @@ public class AdminDailyController(
     /// <summary>
     /// Generates and assigns a grid if the date has none. 409 if it already has one.
     /// </summary>
+    /// <param name="mode">Normal (default) or Hardest: the hardest grid that still keeps every cell limit.</param>
+    /// <param name="minMatches">Cell minimum for this grid instead of the configured one (no random drop). 400 if it is
+    /// not between 1 and the cell maximum.</param>
     [HttpPost("{date}/generate")]
     [ProducesResponseType<AdminDailyPreviewDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<AdminDailyPreviewDto>> Generate(DateOnly date, CancellationToken ct)
+    public async Task<ActionResult<AdminDailyPreviewDto>> Generate(DateOnly date, GridGenerationMode? mode,
+        int? minMatches, CancellationToken ct)
     {
-        var result = await dailyPuzzle.GenerateForDate(date, ct);
+        if (InvalidMinimum(minMatches) is { } invalid)
+            return invalid;
+
+        var result = await dailyPuzzle.GenerateForDate(date, Request(mode, minMatches), ct);
         if (result.IsFailed)
             return Conflict(new ErrorDto(string.Join("; ", result.Errors.Select(e => e.Message))));
 
@@ -71,13 +81,20 @@ public class AdminDailyController(
     /// is set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,
     /// leaderboards and share links, and players get the new grid fresh.
     /// </summary>
+    /// <param name="mode">Normal (default) or Hardest, as for generate.</param>
+    /// <param name="minMatches">Cell minimum for the new grid, as for generate.</param>
     [HttpPut("{date}/replace")]
     [ProducesResponseType<AdminDailyPreviewDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<AdminDailyPreviewDto>> Replace(DateOnly date, bool force, CancellationToken ct)
+    public async Task<ActionResult<AdminDailyPreviewDto>> Replace(DateOnly date, bool force, GridGenerationMode? mode,
+        int? minMatches, CancellationToken ct)
     {
-        var result = await dailyPuzzle.ReplaceForDate(date, force, ct);
+        if (InvalidMinimum(minMatches) is { } invalid)
+            return invalid;
+
+        var result = await dailyPuzzle.ReplaceForDate(date, force, Request(mode, minMatches), ct);
         if (result.IsFailed)
         {
             var message = string.Join("; ", result.Errors.Select(e => e.Message));
@@ -109,9 +126,21 @@ public class AdminDailyController(
         return Ok(new AdminLaunchCutoffDto(await cutoff.Get(ct)));
     }
 
+    private static GridGenerationRequest Request(GridGenerationMode? mode, int? minMatches) =>
+        new(mode ?? GridGenerationMode.Normal, minMatches);
+
+    private ActionResult? InvalidMinimum(int? minMatches)
+    {
+        var max = dailyOptions.CurrentValue.MaxMatchesPerCell;
+        return minMatches is { } m && (m < 1 || m >= max)
+            ? BadRequest(new ErrorDto($"The cell minimum must be between 1 and {max - 1}."))
+            : null;
+    }
+
     private async Task<AdminDailyPreviewDto> Preview(DateOnly date, GridDefinition grid)
     {
         var matches = await dailyPuzzle.PossibleMatches(grid);
+        var difficulty = await dailyPuzzle.Difficulty(grid);
         var stats = await admin.PuzzleStats([grid.Id], HttpContext.RequestAborted);
         return new AdminDailyPreviewDto(
             date,
@@ -119,9 +148,12 @@ public class AdminDailyController(
             await gridRepository.HasBeenPlayed(grid.Id),
             grid.Columns.Select(ToDto).ToArray(),
             grid.Rows.Select(ToDto).ToArray(),
-            matches.Select((count, index) => new AdminCellPreviewDto(index, count)).ToArray(),
-            stats[grid.Id]);
+            matches.Select((count, index) => new AdminCellPreviewDto(index, count, Percent(difficulty.Cells[index]))).ToArray(),
+            stats[grid.Id],
+            Percent(difficulty.Grid));
     }
+
+    private static int Percent(double value) => (int)Math.Round(100 * value, MidpointRounding.AwayFromZero);
 
     private static AdminRestrictionDto ToDto(IAnimeRestriction r) =>
         new(r.RestrictionDefinition.Name, r.Identity, r.Explain(), r.Describe());
