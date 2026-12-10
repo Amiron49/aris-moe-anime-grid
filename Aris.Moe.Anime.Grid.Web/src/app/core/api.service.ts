@@ -12,6 +12,7 @@ import {
   AdminPlayerListDto,
   AdminStatsDto,
   AnimeSearchResultDto,
+  GridGenerationMode,
   DiscordLinkPreviewDto,
   DiscordStatusDto,
   ArchiveDto,
@@ -24,6 +25,22 @@ import {
   SetCellResponse,
   SharedResultDto,
 } from '../api/models';
+
+/** How an admin wants a new grid generated. */
+export interface PuzzleGeneration {
+  /** Normal, or Hardest: the hardest grid that still keeps every cell limit. */
+  mode: GridGenerationMode;
+  /** Cell minimum for this grid instead of the configured one. */
+  minMatches?: number;
+}
+
+/** Query parameters for generate and replace; the defaults are left out. */
+function generationParameters(generation?: PuzzleGeneration): { mode?: GridGenerationMode; minMatches?: number } {
+  return {
+    mode: generation && generation.mode !== 'Normal' ? generation.mode : undefined,
+    minMatches: generation?.minMatches,
+  };
+}
 
 /**
  * The only way the app talks to the backend. Wraps the generated Kiota client.
@@ -205,17 +222,19 @@ export class ApiService {
     );
   }
 
-  async generatePuzzle(date: string): Promise<AdminDailyPreviewDto> {
-    const puzzle = await this.client.admin.daily.byDate(DateOnly.parse(date)!).generate.post();
+  async generatePuzzle(date: string, generation?: PuzzleGeneration): Promise<AdminDailyPreviewDto> {
+    const puzzle = await this.client.admin.daily
+      .byDate(DateOnly.parse(date)!)
+      .generate.post({ queryParameters: generationParameters(generation) });
     if (!puzzle) throw new Error('The server sent no grid.');
     return puzzle;
   }
 
   /** With force, a grid that has been played is replaced too, and its plays are voided. */
-  async replacePuzzle(date: string, force = false): Promise<AdminDailyPreviewDto> {
+  async replacePuzzle(date: string, force = false, generation?: PuzzleGeneration): Promise<AdminDailyPreviewDto> {
     const puzzle = await this.client.admin.daily
       .byDate(DateOnly.parse(date)!)
-      .replace.put({ queryParameters: { force: force || undefined } });
+      .replace.put({ queryParameters: { force: force || undefined, ...generationParameters(generation) } });
     if (!puzzle) throw new Error('The server sent no grid.');
     return puzzle;
   }

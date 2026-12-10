@@ -284,6 +284,10 @@ export interface AdminAnimeValueDto extends AdditionalDataHolder, Parsable {
 }
 export interface AdminCellPreviewDto extends AdditionalDataHolder, Parsable {
     /**
+     * How hard the cell is, 0 (trivial) to 100: how obscure its best-known answers are, and a little    how few answers it has.
+     */
+    difficulty?: number | null;
+    /**
      * The index property
      */
     index?: number | null;
@@ -308,6 +312,10 @@ export interface AdminDailyPreviewDto extends AdditionalDataHolder, Parsable {
      * The date property
      */
     date?: DateOnly | null;
+    /**
+     * How hard the whole grid is, 0 to 100: mostly the mean of its cells, partly its easiest    cell.
+     */
+    difficulty?: number | null;
     /**
      * The gridId property
      */
@@ -1363,6 +1371,7 @@ export function deserializeIntoAdminAnimeValueDto(adminAnimeValueDto: Partial<Ad
 // @ts-ignore
 export function deserializeIntoAdminCellPreviewDto(adminCellPreviewDto: Partial<AdminCellPreviewDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+        "difficulty": n => { adminCellPreviewDto.difficulty = n.getNumberValue(); },
         "index": n => { adminCellPreviewDto.index = n.getNumberValue(); },
         "possibleMatches": n => { adminCellPreviewDto.possibleMatches = n.getNumberValue(); },
     }
@@ -1378,6 +1387,7 @@ export function deserializeIntoAdminDailyPreviewDto(adminDailyPreviewDto: Partia
         "cells": n => { adminDailyPreviewDto.cells = n.getCollectionOfObjectValues<AdminCellPreviewDto>(createAdminCellPreviewDtoFromDiscriminatorValue); },
         "columns": n => { adminDailyPreviewDto.columns = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
         "date": n => { adminDailyPreviewDto.date = n.getDateOnlyValue(); },
+        "difficulty": n => { adminDailyPreviewDto.difficulty = n.getNumberValue(); },
         "gridId": n => { adminDailyPreviewDto.gridId = n.getGuidValue(); },
         "hasBeenPlayed": n => { adminDailyPreviewDto.hasBeenPlayed = n.getBooleanValue(); },
         "rows": n => { adminDailyPreviewDto.rows = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
@@ -2254,6 +2264,7 @@ export interface GridDefinitionDto extends AdditionalDataHolder, Parsable {
      */
     size?: number | null;
 }
+export type GridGenerationMode = (typeof GridGenerationModeObject)[keyof typeof GridGenerationModeObject];
 /**
  * The player's state of a day's grid.
  */
@@ -2872,6 +2883,7 @@ export function serializeAdminAnimeValueDto(writer: SerializationWriter, adminAn
 // @ts-ignore
 export function serializeAdminCellPreviewDto(writer: SerializationWriter, adminCellPreviewDto: Partial<AdminCellPreviewDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!adminCellPreviewDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("difficulty", adminCellPreviewDto.difficulty);
     writer.writeNumberValue("index", adminCellPreviewDto.index);
     writer.writeNumberValue("possibleMatches", adminCellPreviewDto.possibleMatches);
     writer.writeAdditionalData(adminCellPreviewDto.additionalData);
@@ -2888,6 +2900,7 @@ export function serializeAdminDailyPreviewDto(writer: SerializationWriter, admin
     writer.writeCollectionOfObjectValues<AdminCellPreviewDto>("cells", adminDailyPreviewDto.cells, serializeAdminCellPreviewDto);
     writer.writeCollectionOfObjectValues<AdminRestrictionDto>("columns", adminDailyPreviewDto.columns, serializeAdminRestrictionDto);
     writer.writeDateOnlyValue("date", adminDailyPreviewDto.date);
+    writer.writeNumberValue("difficulty", adminDailyPreviewDto.difficulty);
     writer.writeGuidValue("gridId", adminDailyPreviewDto.gridId);
     writer.writeBooleanValue("hasBeenPlayed", adminDailyPreviewDto.hasBeenPlayed);
     writer.writeCollectionOfObjectValues<AdminRestrictionDto>("rows", adminDailyPreviewDto.rows, serializeAdminRestrictionDto);
@@ -3918,6 +3931,11 @@ export const ArchiveStatusObject = {
     NotStarted: "NotStarted",
     InProgress: "InProgress",
     Finished: "Finished",
+} as const;
+export const GridGenerationModeObject = {
+    Normal: "Normal",
+    Hardest: "Hardest",
+    OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464: "openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464",
 } as const;
 export const LeaderboardPeriodObject = {
     Day: "Day",

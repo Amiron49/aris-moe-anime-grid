@@ -208,4 +208,48 @@ public class DailyPuzzleServiceTests
         foreach (var count in counts)
             await Assert.That(count).IsGreaterThanOrEqualTo(5);
     }
+
+    [Test]
+    public async Task GenerateForDate_Hardest_KeepsTheRequestedMinimum()
+    {
+        using var setup = new Setup();
+        using var scope = setup.Db.Scope();
+        var service = setup.Create(scope);
+
+        var result = await service.GenerateForDate(Today, new GridGenerationRequest(GridGenerationMode.Hardest, 20));
+
+        await Assert.That(result.IsSuccess).IsTrue();
+        foreach (var count in await service.PossibleMatches(result.Value))
+            await Assert.That(count).IsGreaterThanOrEqualTo(20);
+    }
+
+    [Test]
+    public async Task GenerateForDate_MinimumOutOfRange_Fails()
+    {
+        using var setup = new Setup();
+        using var scope = setup.Db.Scope();
+        var service = setup.Create(scope);
+
+        var result = await service.GenerateForDate(Today, new GridGenerationRequest(GridGenerationMode.Hardest, 0));
+
+        await Assert.That(result.IsFailed).IsTrue();
+    }
+
+    [Test]
+    public async Task Difficulty_OnePerCell_BetweenZeroAndOne()
+    {
+        using var setup = new Setup();
+        using var scope = setup.Db.Scope();
+        var service = setup.Create(scope);
+        var grid = (await service.GenerateForDate(Today)).Value;
+
+        var difficulty = await service.Difficulty(grid);
+
+        await Assert.That(difficulty.Cells.Length).IsEqualTo(9);
+        foreach (var value in difficulty.Cells.Append(difficulty.Grid))
+        {
+            await Assert.That(value).IsGreaterThanOrEqualTo(0.0);
+            await Assert.That(value).IsLessThanOrEqualTo(1.0);
+        }
+    }
 }
