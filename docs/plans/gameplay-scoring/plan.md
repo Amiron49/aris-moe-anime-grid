@@ -48,7 +48,7 @@ For a picked anime, `obscurity` (0 = everyone knows it, 1 = almost nobody does):
 
 Per filled cell: `cellScore = round(MinCellScore + (MaxCellScore - MinCellScore) * obscurity)`, from 25 to 75 by default (squeezed on 2026-12-10 so obvious picks aren't worth almost nothing and rare picks don't dominate). Empty cells and the missing-anime placeholder score 0.
 
-The cell score is calculated **once, when the guess is accepted**, and stored on the entry. So a grid's score never changes when popularity shifts, and no AniList data is kept beyond the caches. (The stored number is our own score, not AniList's popularity value.)
+The cell score is calculated **once, when the guess is accepted**, and stored on the entry. So a grid's score never changes when popularity shifts, and no AniList data is kept beyond the caches. (The stored number is our own score, not AniList's popularity value.) After a scoring change an admin can recalculate every stored score from the admin overview (`POST /admin/scores/recalculation`): it runs in the background, per distinct anime in batches, and leaves an anime unchanged when AniList can't answer for it.
 
 Lookups only happen for correct guesses outside the top 500, and are cached, so the load stays far below AniList's limit (90 requests per minute normally, 30 while degraded).
 

@@ -36,4 +36,15 @@ public class ScoringOptions
     public int UncommonFrom { get; set; } = 40;
     public int RareFrom { get; set; } = 70;
     public int VeryRareFrom { get; set; } = 90;
+
+    /// <summary>
+    /// How many distinct anime the admin score recalculation handles per batch. Each batch is looked up first and then
+    /// written in one short transaction, so memory and write locks stay small.
+    /// </summary>
+    public int RecalculationBatchSize { get; set; } = 100;
+
+    /// <summary>
+    /// Pause after each anime the recalculation had to look up on AniList, to stay well under its rate limit.
+    /// </summary>
+    public TimeSpan RecalculationLookupDelay { get; set; } = TimeSpan.FromSeconds(2);
 }

@@ -207,17 +207,13 @@ public class AdminAnimeService(
 
     private async Task<AdminAnimeRarityDto> Rarity(AnimeInfo anime, CancellationToken ct)
     {
-        // Same order as AnimeRarity.Obscurity: the top list, then a single AniList lookup, then the local estimate.
-        string source;
-        if (popularity.Get(anime) != null)
-            source = "AniList top list";
-        else if (popularity is { IsLoaded: true, LowestPopularity: not null } &&
-                 await popularityLookup.LookupPopularity(anime, ct) != null)
-            source = "AniList lookup";
-        else
-            source = "Local estimate";
-
-        var obscurity = await rarity.Obscurity(anime, ct);
+        var (obscurity, from) = await rarity.Measure(anime, ct);
+        var source = from switch
+        {
+            RaritySource.TopList => "AniList top list",
+            RaritySource.Lookup => "AniList lookup",
+            _ => "Local estimate"
+        };
         var cellScore = rarity.ToCellScore(obscurity);
         var local = (await proxyProvider.Get()).Get(anime);
         return new AdminAnimeRarityDto(obscurity, cellScore, rarity.Tier(cellScore).ToString(), source, local);

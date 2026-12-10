@@ -14,6 +14,11 @@ public interface IAnimeRarity
     Task<double> Obscurity(AnimeInfo anime, CancellationToken ct = default);
 
     /// <summary>
+    /// Like <see cref="Obscurity"/>, and also says where the number came from.
+    /// </summary>
+    Task<RarityMeasure> Measure(AnimeInfo anime, CancellationToken ct = default);
+
+    /// <summary>
     /// Like <see cref="Obscurity"/> but never makes a request: uses the top list or the local estimate.
     /// </summary>
     Task<double> EstimateObscurity(AnimeInfo anime);
@@ -67,22 +72,25 @@ public class AnimeRarity(
     ObscurityProxyProvider proxyProvider,
     IOptionsMonitor<ScoringOptions> options) : IAnimeRarity
 {
-    public async Task<double> Obscurity(AnimeInfo anime, CancellationToken ct = default)
+    public async Task<double> Obscurity(AnimeInfo anime, CancellationToken ct = default) =>
+        (await Measure(anime, ct)).Obscurity;
+
+    public async Task<RarityMeasure> Measure(AnimeInfo anime, CancellationToken ct = default)
     {
         if (anime.Id == AnimeInfo.UnresolveAbleAnime.Id)
-            return 0;
+            return new RarityMeasure(0, RaritySource.Placeholder);
 
         if (FromTopList(anime) is { } fromTop)
-            return fromTop;
+            return new RarityMeasure(fromTop, RaritySource.TopList);
 
         if (popularity.IsLoaded && popularity.LowestPopularity is { } lowest)
         {
             var count = await lookup.LookupPopularity(anime, ct);
             if (count != null)
-                return FromPopularityCount(count.Value, lowest);
+                return new RarityMeasure(FromPopularityCount(count.Value, lowest), RaritySource.Lookup);
         }
 
-        return await FromProxy(anime);
+        return new RarityMeasure(await FromProxy(anime), RaritySource.LocalEstimate);
     }
 
     public async Task<double> EstimateObscurity(AnimeInfo anime)
@@ -142,3 +150,20 @@ public class AnimeRarity(
         return proxy.Get(anime);
     }
 }
+
+/// <summary>
+/// Where an obscurity value came from.
+/// </summary>
+public enum RaritySource
+{
+    /// <summary>The placeholder for a missing anime.</summary>
+    Placeholder,
+    /// <summary>The weekly AniList popularity top list.</summary>
+    TopList,
+    /// <summary>A single AniList lookup (possibly cached).</summary>
+    Lookup,
+    /// <summary>The local estimate, used when AniList isn't available.</summary>
+    LocalEstimate
+}
+
+public readonly record struct RarityMeasure(double Obscurity, RaritySource Source);
