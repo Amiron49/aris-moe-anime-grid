@@ -17,7 +17,8 @@ export class HowToPlay {
 
 /**
  * The rules in short: what fits a cell, what counts as a mistake, how scoring works and when the next grid comes.
- * Numbers follow the backend: cells score 0 to 100 by obscurity, tiers start at 40, 70 and 90.
+ * Numbers follow the backend: cells score 25 to 75 by obscurity (Scoring:MinCellScore/MaxCellScore),
+ * tiers start at 45, 60 and 70 points (rarity 40, 70 and 90).
  */
 @Component({
   selector: 'app-how-to-play',
@@ -59,12 +60,12 @@ export class HowToPlay {
 
         <h3>Scoring</h3>
         <p>
-          Each cell scores 0 to 100 points depending on how <strong>obscure</strong> your anime is, measured by how many
-          people follow it on AniList. Hugely popular picks score little; hidden gems score a lot. A full grid is worth
-          up to 900.
+          Each right answer scores 25 to 75 points depending on how <strong>obscure</strong> your anime is, measured by
+          how many people follow it on AniList. Hugely popular picks still get 25; hidden gems get up to 75. A full grid
+          is worth up to 675.
         </p>
         <p class="tiers">
-          🟩 Common, under 40 · 🟨 Uncommon, 40+ · 🟥 Rare, 70+ · 💎 Very rare, 90+
+          🟩 Common, under 45 · 🟨 Uncommon, 45+ · 🟥 Rare, 60+ · 💎 Very rare, 70+
         </p>
         <p>
           Mistakes don't take points away, but on the <a routerLink="/leaderboard" (click)="close()">leaderboard</a>

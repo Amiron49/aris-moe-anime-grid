@@ -21,6 +21,7 @@ import {
   PlayerStatsDto,
   GridStateDto,
   RevealDto,
+  ScoreRecalculationStatusDto,
   SetCellResponse,
   SharedResultDto,
 } from '../api/models';
@@ -236,6 +237,20 @@ export class ApiService {
       .replace.put({ queryParameters: { force: force || undefined, ...generationParameters(generation) } });
     if (!puzzle) throw new Error('The server sent no grid.');
     return puzzle;
+  }
+
+  /** The running or last recalculation of stored cell scores. */
+  async scoreRecalculation(): Promise<ScoreRecalculationStatusDto> {
+    const status = await this.client.admin.scores.recalculation.get();
+    if (!status) throw new Error('The server sent no status.');
+    return status;
+  }
+
+  /** Starts recalculating every stored cell score in the background. Fails with 409 while one is running. */
+  async startScoreRecalculation(): Promise<ScoreRecalculationStatusDto> {
+    const status = await this.client.admin.scores.recalculation.post();
+    if (!status) throw new Error('The server sent no status.');
+    return status;
   }
 
   /** The first puzzle date players can see (yyyy-mm-dd), or null when every date is visible. */

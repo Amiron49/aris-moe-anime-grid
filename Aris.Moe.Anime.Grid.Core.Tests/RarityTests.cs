@@ -50,7 +50,8 @@ public class RarityTests
 
         await Assert.That(await rarity.Obscurity(first)).IsEqualTo(0);
         await Assert.That(await rarity.Obscurity(last)).IsEqualTo(0.5);
-        await Assert.That(await rarity.CellScore(middle)).IsEqualTo(25);
+        // 0.5 * 249 / 499 = 0.2495 -> 25 + 50 * 0.2495 = 37.475
+        await Assert.That(await rarity.CellScore(middle)).IsEqualTo(37);
         await setup.Lookup.DidNotReceive().LookupPopularity(Arg.Any<AnimeInfo>(), Arg.Any<CancellationToken>());
     }
 
@@ -67,10 +68,10 @@ public class RarityTests
         setup.Lookup.LookupPopularity(unknown, Arg.Any<CancellationToken>()).Returns(0);
         var rarity = setup.Create();
 
-        // ln(10) / ln(50001) = 0.2128 -> 0.5 + 0.5 * 0.7872 = 0.894
-        await Assert.That(await rarity.CellScore(obscure)).IsEqualTo(89);
+        // ln(10) / ln(50001) = 0.2128 -> 0.5 + 0.5 * 0.7872 = 0.894 -> 25 + 50 * 0.894 = 69.7
+        await Assert.That(await rarity.CellScore(obscure)).IsEqualTo(70);
         await Assert.That(await rarity.CellScore(almostTop)).IsEqualTo(50);
-        await Assert.That(await rarity.CellScore(unknown)).IsEqualTo(100);
+        await Assert.That(await rarity.CellScore(unknown)).IsEqualTo(75);
     }
 
     [Test]
@@ -117,14 +118,16 @@ public class RarityTests
     }
 
     [Test]
+    // Cell points 25 to 75 map back to rarity 0 to 100; the cut-offs 40, 70 and 90 are on the rarity scale.
     [Arguments(0, RarityTier.Common)]
-    [Arguments(39, RarityTier.Common)]
-    [Arguments(40, RarityTier.Uncommon)]
-    [Arguments(69, RarityTier.Uncommon)]
-    [Arguments(70, RarityTier.Rare)]
-    [Arguments(89, RarityTier.Rare)]
-    [Arguments(90, RarityTier.VeryRare)]
-    [Arguments(100, RarityTier.VeryRare)]
+    [Arguments(25, RarityTier.Common)]
+    [Arguments(44, RarityTier.Common)]
+    [Arguments(45, RarityTier.Uncommon)]
+    [Arguments(59, RarityTier.Uncommon)]
+    [Arguments(60, RarityTier.Rare)]
+    [Arguments(69, RarityTier.Rare)]
+    [Arguments(70, RarityTier.VeryRare)]
+    [Arguments(75, RarityTier.VeryRare)]
     public async Task Tiers_FollowConfiguredCutoffs(int score, RarityTier expected)
     {
         await Assert.That(new Setup().Create().Tier(score)).IsEqualTo(expected);
@@ -133,6 +136,31 @@ public class RarityTests
     [Test]
     public async Task Placeholder_ScoresZero()
     {
-        await Assert.That(await new Setup().Create().Obscurity(AnimeInfo.UnresolveAbleAnime)).IsEqualTo(0);
+        var rarity = new Setup().Create();
+        await Assert.That(await rarity.Obscurity(AnimeInfo.UnresolveAbleAnime)).IsEqualTo(0);
+        await Assert.That(await rarity.CellScore(AnimeInfo.UnresolveAbleAnime)).IsEqualTo(0);
+    }
+
+    [Test]
+    [Arguments(0.0, 25)]
+    [Arguments(0.02, 26)]
+    [Arguments(0.5, 50)]
+    [Arguments(1.0, 75)]
+    public async Task CellScore_SqueezedBetweenMinAndMax(double obscurity, int expected)
+    {
+        await Assert.That(new Setup().Create().ToCellScore(obscurity)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task CellScore_FollowsConfiguredRange()
+    {
+        var setup = new Setup();
+        setup.Options.MinCellScore = 0;
+        setup.Options.MaxCellScore = 100;
+        var rarity = setup.Create();
+
+        await Assert.That(rarity.ToCellScore(0.61)).IsEqualTo(61);
+        await Assert.That(rarity.MaxCellScore).IsEqualTo(100);
+        await Assert.That(rarity.Tier(70)).IsEqualTo(RarityTier.Rare);
     }
 }

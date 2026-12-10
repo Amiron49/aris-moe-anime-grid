@@ -14,16 +14,35 @@ public interface IAnimeRarity
     Task<double> Obscurity(AnimeInfo anime, CancellationToken ct = default);
 
     /// <summary>
+    /// Like <see cref="Obscurity"/>, and also says where the number came from.
+    /// </summary>
+    Task<RarityMeasure> Measure(AnimeInfo anime, CancellationToken ct = default);
+
+    /// <summary>
     /// Like <see cref="Obscurity"/> but never makes a request: uses the top list or the local estimate.
     /// </summary>
     Task<double> EstimateObscurity(AnimeInfo anime);
 
     /// <summary>
-    /// round(100 * obscurity).
+    /// Points for a cell answered with this anime: <see cref="ToCellScore"/> of its obscurity. The placeholder for a
+    /// missing anime scores 0.
     /// </summary>
     async Task<int> CellScore(AnimeInfo anime, CancellationToken ct = default) =>
-        (int)Math.Round(100 * await Obscurity(anime, ct), MidpointRounding.AwayFromZero);
+        anime.Id == AnimeInfo.UnresolveAbleAnime.Id ? 0 : ToCellScore(await Obscurity(anime, ct));
 
+    /// <summary>
+    /// round(min + (max - min) * obscurity), with min and max from <see cref="ScoringOptions"/>.
+    /// </summary>
+    int ToCellScore(double obscurity);
+
+    /// <summary>
+    /// The most points a single cell can score.
+    /// </summary>
+    int MaxCellScore { get; }
+
+    /// <summary>
+    /// The tier of a stored cell score: the score is turned back into rarity (0 to 100) and compared with the cut-offs.
+    /// </summary>
     RarityTier Tier(int cellScore);
 }
 
@@ -53,22 +72,25 @@ public class AnimeRarity(
     ObscurityProxyProvider proxyProvider,
     IOptionsMonitor<ScoringOptions> options) : IAnimeRarity
 {
-    public async Task<double> Obscurity(AnimeInfo anime, CancellationToken ct = default)
+    public async Task<double> Obscurity(AnimeInfo anime, CancellationToken ct = default) =>
+        (await Measure(anime, ct)).Obscurity;
+
+    public async Task<RarityMeasure> Measure(AnimeInfo anime, CancellationToken ct = default)
     {
         if (anime.Id == AnimeInfo.UnresolveAbleAnime.Id)
-            return 0;
+            return new RarityMeasure(0, RaritySource.Placeholder);
 
         if (FromTopList(anime) is { } fromTop)
-            return fromTop;
+            return new RarityMeasure(fromTop, RaritySource.TopList);
 
         if (popularity.IsLoaded && popularity.LowestPopularity is { } lowest)
         {
             var count = await lookup.LookupPopularity(anime, ct);
             if (count != null)
-                return FromPopularityCount(count.Value, lowest);
+                return new RarityMeasure(FromPopularityCount(count.Value, lowest), RaritySource.Lookup);
         }
 
-        return await FromProxy(anime);
+        return new RarityMeasure(await FromProxy(anime), RaritySource.LocalEstimate);
     }
 
     public async Task<double> EstimateObscurity(AnimeInfo anime)
@@ -79,12 +101,23 @@ public class AnimeRarity(
         return FromTopList(anime) ?? await FromProxy(anime);
     }
 
+    public int ToCellScore(double obscurity)
+    {
+        var o = options.CurrentValue;
+        return (int)Math.Round(o.MinCellScore + (o.MaxCellScore - o.MinCellScore) * Math.Clamp(obscurity, 0, 1),
+            MidpointRounding.AwayFromZero);
+    }
+
+    public int MaxCellScore => options.CurrentValue.MaxCellScore;
+
     public RarityTier Tier(int cellScore)
     {
         var o = options.CurrentValue;
-        if (cellScore >= o.VeryRareFrom) return RarityTier.VeryRare;
-        if (cellScore >= o.RareFrom) return RarityTier.Rare;
-        if (cellScore >= o.UncommonFrom) return RarityTier.Uncommon;
+        var span = Math.Max(1, o.MaxCellScore - o.MinCellScore);
+        var rarity = 100.0 * (cellScore - o.MinCellScore) / span;
+        if (rarity >= o.VeryRareFrom) return RarityTier.VeryRare;
+        if (rarity >= o.RareFrom) return RarityTier.Rare;
+        if (rarity >= o.UncommonFrom) return RarityTier.Uncommon;
         return RarityTier.Common;
     }
 
@@ -117,3 +150,20 @@ public class AnimeRarity(
         return proxy.Get(anime);
     }
 }
+
+/// <summary>
+/// Where an obscurity value came from.
+/// </summary>
+public enum RaritySource
+{
+    /// <summary>The placeholder for a missing anime.</summary>
+    Placeholder,
+    /// <summary>The weekly AniList popularity top list.</summary>
+    TopList,
+    /// <summary>A single AniList lookup (possibly cached).</summary>
+    Lookup,
+    /// <summary>The local estimate, used when AniList isn't available.</summary>
+    LocalEstimate
+}
+
+public readonly record struct RarityMeasure(double Obscurity, RaritySource Source);

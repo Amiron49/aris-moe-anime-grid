@@ -46,22 +46,22 @@ For a picked anime, `obscurity` (0 = everyone knows it, 1 = almost nobody does):
 2. **Not in the top 500:** look it up with one request, `Media(idMal: X, type: ANIME) { popularity rankings { rank type allTime } }` (or by AniList `id` for anime without a MAL ID). Then `obscurity = 0.5 + 0.5 * (1 - ln(1 + popularity) / ln(1 + P500))`, where `P500` is the popularity count of #500. Clamp to 0.5 to 1. Lookups are cached in memory for 7 days.
 3. **AniList unavailable or rate-limited:** fall back to the score-based proxy: `0.7 * Top-rank percentile + 0.3 * inverted sources-count percentile`.
 
-Per filled cell: `cellScore = round(100 * obscurity)`, from 0 to 100. Empty cells score 0.
+Per filled cell: `cellScore = round(MinCellScore + (MaxCellScore - MinCellScore) * obscurity)`, from 25 to 75 by default (squeezed on 2026-12-10 so obvious picks aren't worth almost nothing and rare picks don't dominate). Empty cells and the missing-anime placeholder score 0.
 
-The cell score is calculated **once, when the guess is accepted**, and stored on the entry. So a grid's score never changes when popularity shifts, and no AniList data is kept beyond the caches. (The stored number is our own score, not AniList's popularity value.)
+The cell score is calculated **once, when the guess is accepted**, and stored on the entry. So a grid's score never changes when popularity shifts, and no AniList data is kept beyond the caches. (The stored number is our own score, not AniList's popularity value.) After a scoring change an admin can recalculate every stored score from the admin overview (`POST /admin/scores/recalculation`): it runs in the background, per distinct anime in batches, and leaves an anime unchanged when AniList can't answer for it.
 
 Lookups only happen for correct guesses outside the top 500, and are cached, so the load stays far below AniList's limit (90 requests per minute normally, 30 while degraded).
 
-Total score = sum of cell scores. Higher is better. For a 3x3 grid the maximum is 900.
+Total score = sum of cell scores. Higher is better. For a 3x3 grid the maximum is 675.
 
-Rarity tiers (used by the UI and the share emoji):
+Rarity tiers (used by the UI and the share emoji) follow rarity = `round(100 * obscurity)`, worked back from the stored cell score, so they don't move when the point range changes:
 
-| Tier | cellScore | Emoji |
-|---|---|---|
-| Common | 0-39 | 🟩 |
-| Uncommon | 40-69 | 🟨 |
-| Rare | 70-89 | 🟥 |
-| Very rare | 90-100 | 💎 |
+| Tier | rarity | cellScore (25-75) | Emoji |
+|---|---|---|---|
+| Common | 0-39 | 25-44 | 🟩 |
+| Uncommon | 40-69 | 45-59 | 🟨 |
+| Rare | 70-89 | 60-69 | 🟥 |
+| Very rare | 90-100 | 70-75 | 💎 |
 | Empty | none | ⬜ |
 
 The weights and tier cut-offs live in config (`Scoring` section) so they can be tuned without code changes. The fallback proxy is also used in tests so they don't call AniList.

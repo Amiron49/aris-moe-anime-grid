@@ -5,6 +5,7 @@ import { AdminAnime } from './admin/admin-anime';
 import { AdminPage } from './admin/admin-page';
 import { AdminPlayers } from './admin/admin-players';
 import { AdminPuzzles, addDays } from './admin/admin-puzzles';
+import { AdminScoreRecalculation } from './admin/admin-score-recalculation';
 import { AdminServer, METRICS_SOURCE, MetricsSource, ServerSample, bytes } from './admin/admin-server';
 import { niceCeiling } from './admin/metric-chart';
 import { AccountStore } from './core/account.store';
@@ -391,5 +392,50 @@ describe('AdminAnime', () => {
     await fixture.componentInstance.open(12);
     await fixture.whenStable();
     expect(text(fixture.nativeElement)).toContain("Not playable. Hasn't aired yet.");
+  });
+});
+
+describe('AdminScoreRecalculation', () => {
+  const idle = { state: 'Idle', animeTotal: 0, animeDone: 0, animeSkipped: 0, entriesChanged: 0 };
+
+  it('starts a recalculation and shows its progress', async () => {
+    const scoreRecalculation = vi.fn().mockResolvedValue(idle);
+    const startScoreRecalculation = vi
+      .fn()
+      .mockResolvedValue({ ...idle, state: 'Running', animeTotal: 40, animeDone: 10, entriesChanged: 7 });
+    TestBed.configureTestingModule({
+      providers: [{ provide: ApiService, useValue: { scoreRecalculation, startScoreRecalculation } }],
+    });
+    const fixture = TestBed.createComponent(AdminScoreRecalculation);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(button(el, 'Recalculate all scores').disabled).toBe(false);
+
+    button(el, 'Recalculate all scores').click();
+    await fixture.whenStable();
+
+    expect(startScoreRecalculation).toHaveBeenCalledOnce();
+    expect(text(el)).toContain('Running: 10 of 40 anime, 7 cells changed so far.');
+    expect(button(el, 'Recalculate all scores').disabled).toBe(true);
+    fixture.destroy();
+  });
+
+  it('shows the last run, including skipped anime and failures', async () => {
+    const scoreRecalculation = vi.fn().mockResolvedValue({
+      ...idle,
+      state: 'Finished',
+      finishedAt: new Date('2026-12-10T17:00:00Z'),
+      animeTotal: 40,
+      animeDone: 40,
+      animeSkipped: 2,
+      entriesChanged: 120,
+    });
+    TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: { scoreRecalculation } }] });
+    const fixture = TestBed.createComponent(AdminScoreRecalculation);
+    await fixture.whenStable();
+
+    const shown = text(fixture.nativeElement);
+    expect(shown).toContain('120 cells changed across 40 anime.');
+    expect(shown).toContain("2 anime were left as they were");
   });
 });

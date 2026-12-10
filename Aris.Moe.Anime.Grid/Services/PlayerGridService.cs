@@ -95,7 +95,7 @@ public class PlayerGridService(
             grid.IsFinished,
             grid.GaveUp,
             score.Total,
-            definition.Slots * 100,
+            definition.Slots * rarity.MaxCellScore,
             definition.IsDateRelated,
             clock.Today,
             clock.NextRollover,
