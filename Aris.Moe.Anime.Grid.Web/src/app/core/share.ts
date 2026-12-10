@@ -8,9 +8,14 @@ export function shareLink(shareId: string): string {
   return `${siteUrl}/r/${shareId}`;
 }
 
+/** The link that opens an unlisted grid for anyone to play. */
+export function unlistedLink(unlistedId: string): string {
+  return `${siteUrl}/g/${unlistedId}`;
+}
+
 /**
- * A spoiler-free summary of a finished grid: the date, one emoji row per grid row, score, mistakes and guesses, and
- * the grid's share link once it has one.
+ * A spoiler-free summary of a finished grid: the date (or the name of an unlisted grid), one emoji row per grid row, score, mistakes and guesses, and
+ * the grid's share link once it has one. An unlisted grid links to the grid itself, so others can play it too.
  */
 export function buildShareText(grid: GridStateDto): string {
   const size = grid.size ?? 0;
@@ -32,6 +37,9 @@ export function buildShareText(grid: GridStateDto): string {
     ` · ${guesses} ${guesses === 1 ? 'guess' : 'guesses'}`;
   if (grid.gaveUp) summary += ' (gave up)';
 
+  if (grid.unlistedId) {
+    return [`Anime Grid · ${grid.unlistedName || 'special grid'}`, ...rows, summary, unlistedLink(grid.unlistedId)].join('\n');
+  }
   return [`Anime Grid ${grid.date?.toString() ?? ''}`, ...rows, summary, grid.shareId ? shareLink(grid.shareId) : siteUrl].join('\n');
 }
 

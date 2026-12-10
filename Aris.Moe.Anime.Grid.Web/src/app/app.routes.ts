@@ -45,6 +45,7 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./admin/admin-overview').then((m) => m.AdminOverview) },
       { path: 'puzzles', loadComponent: () => import('./admin/admin-puzzles').then((m) => m.AdminPuzzles) },
+      { path: 'special', loadComponent: () => import('./admin/admin-unlisted').then((m) => m.AdminUnlisted) },
       { path: 'anime', loadComponent: () => import('./admin/admin-anime').then((m) => m.AdminAnime) },
       { path: 'players', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
       { path: 'server', loadComponent: () => import('./admin/admin-server').then((m) => m.AdminServer) },
@@ -75,6 +76,7 @@ export const routes: Routes = [
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
     title: 'Privacy · Anime Grid',
   },
+  { path: 'g/:id', component: GamePage, title: 'Special grid · Anime Grid' },
   {
     path: 'r/:id',
     loadComponent: () => import('./shared/shared-result-page').then((m) => m.SharedResultPage),

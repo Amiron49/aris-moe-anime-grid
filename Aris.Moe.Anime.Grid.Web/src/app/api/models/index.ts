@@ -296,6 +296,12 @@ export interface AdminCellPreviewDto extends AdditionalDataHolder, Parsable {
      */
     possibleMatches?: number | null;
 }
+export interface AdminCreateUnlistedGridRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * An optional name, at most 100 characters, shown to players as the grid's title.
+     */
+    name?: string | null;
+}
 /**
  * A scheduled grid with how many anime match each cell.
  */
@@ -452,6 +458,12 @@ export interface AdminPuzzleStatsDto extends AdditionalDataHolder, Parsable {
      */
     players?: number | null;
 }
+export interface AdminRenameUnlistedGridRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The new name, at most 100 characters; empty removes it.
+     */
+    name?: string | null;
+}
 export interface AdminRestrictionDto extends AdditionalDataHolder, Parsable {
     /**
      * The description property
@@ -556,6 +568,47 @@ export interface AdminStatsDto extends AdditionalDataHolder, Parsable {
      * The today property
      */
     today?: DateOnly | null;
+}
+/**
+ * A grid made outside the daily schedule, playable by anyone with its link. Its plays never count for the archive,stats, streaks or leaderboards.
+ */
+export interface AdminUnlistedGridDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The cells property
+     */
+    cells?: AdminCellPreviewDto[] | null;
+    /**
+     * The columns property
+     */
+    columns?: AdminRestrictionDto[] | null;
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * How hard the whole grid is, 0 to 100, as for daily grids.
+     */
+    difficulty?: number | null;
+    /**
+     * The gridId property
+     */
+    gridId?: Guid | null;
+    /**
+     * The secret part of the grid's link: /g/{LinkId}.
+     */
+    linkId?: string | null;
+    /**
+     * An optional name, shown to players as the grid's title.
+     */
+    name?: string | null;
+    /**
+     * The rows property
+     */
+    rows?: AdminRestrictionDto[] | null;
+    /**
+     * How a daily grid has been played so far.
+     */
+    stats?: AdminPuzzleStatsDto | null;
 }
 /**
  * An anime as shown in a filled cell: no tags, studios or ratings.
@@ -748,6 +801,15 @@ export function createAdminCellPreviewDtoFromDiscriminatorValue(parseNode: Parse
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminCreateUnlistedGridRequest}
+ */
+// @ts-ignore
+export function createAdminCreateUnlistedGridRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminCreateUnlistedGridRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {AdminDailyPreviewDto}
  */
 // @ts-ignore
@@ -802,6 +864,15 @@ export function createAdminPuzzleStatsDtoFromDiscriminatorValue(parseNode: Parse
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminRenameUnlistedGridRequest}
+ */
+// @ts-ignore
+export function createAdminRenameUnlistedGridRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminRenameUnlistedGridRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {AdminRestrictionDto}
  */
 // @ts-ignore
@@ -825,6 +896,15 @@ export function createAdminSetAdminRequestFromDiscriminatorValue(parseNode: Pars
 // @ts-ignore
 export function createAdminStatsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAdminStatsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminUnlistedGridDto}
+ */
+// @ts-ignore
+export function createAdminUnlistedGridDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminUnlistedGridDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1378,6 +1458,17 @@ export function deserializeIntoAdminCellPreviewDto(adminCellPreviewDto: Partial<
 }
 /**
  * The deserialization information for the current model
+ * @param AdminCreateUnlistedGridRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminCreateUnlistedGridRequest(adminCreateUnlistedGridRequest: Partial<AdminCreateUnlistedGridRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "name": n => { adminCreateUnlistedGridRequest.name = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param AdminDailyPreviewDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -1470,6 +1561,17 @@ export function deserializeIntoAdminPuzzleStatsDto(adminPuzzleStatsDto: Partial<
 }
 /**
  * The deserialization information for the current model
+ * @param AdminRenameUnlistedGridRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminRenameUnlistedGridRequest(adminRenameUnlistedGridRequest: Partial<AdminRenameUnlistedGridRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "name": n => { adminRenameUnlistedGridRequest.name = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param AdminRestrictionDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -1520,6 +1622,25 @@ export function deserializeIntoAdminStatsDto(adminStatsDto: Partial<AdminStatsDt
         "players": n => { adminStatsDto.players = n.getNumberValue(); },
         "scheduledUntil": n => { adminStatsDto.scheduledUntil = n.getDateOnlyValue(); },
         "today": n => { adminStatsDto.today = n.getDateOnlyValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminUnlistedGridDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminUnlistedGridDto(adminUnlistedGridDto: Partial<AdminUnlistedGridDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "cells": n => { adminUnlistedGridDto.cells = n.getCollectionOfObjectValues<AdminCellPreviewDto>(createAdminCellPreviewDtoFromDiscriminatorValue); },
+        "columns": n => { adminUnlistedGridDto.columns = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
+        "createdAt": n => { adminUnlistedGridDto.createdAt = n.getDateValue(); },
+        "difficulty": n => { adminUnlistedGridDto.difficulty = n.getNumberValue(); },
+        "gridId": n => { adminUnlistedGridDto.gridId = n.getGuidValue(); },
+        "linkId": n => { adminUnlistedGridDto.linkId = n.getStringValue(); },
+        "name": n => { adminUnlistedGridDto.name = n.getStringValue(); },
+        "rows": n => { adminUnlistedGridDto.rows = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
+        "stats": n => { adminUnlistedGridDto.stats = n.getObjectValue<AdminPuzzleStatsDto>(createAdminPuzzleStatsDtoFromDiscriminatorValue); },
     }
 }
 /**
@@ -1690,6 +1811,7 @@ export function deserializeIntoFileContentResult(fileContentResult: Partial<File
 export function deserializeIntoGiveUpRequest(giveUpRequest: Partial<GiveUpRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "date": n => { giveUpRequest.date = n.getDateOnlyValue(); },
+        "unlisted": n => { giveUpRequest.unlisted = n.getStringValue(); },
     }
 }
 /**
@@ -1730,6 +1852,8 @@ export function deserializeIntoGridStateDto(gridStateDto: Partial<GridStateDto> 
         "size": n => { gridStateDto.size = n.getNumberValue(); },
         "today": n => { gridStateDto.today = n.getDateOnlyValue(); },
         "totalScore": n => { gridStateDto.totalScore = n.getNumberValue(); },
+        "unlistedId": n => { gridStateDto.unlistedId = n.getStringValue(); },
+        "unlistedName": n => { gridStateDto.unlistedName = n.getStringValue(); },
     }
 }
 /**
@@ -2017,6 +2141,7 @@ export function deserializeIntoSetCellRequest(setCellRequest: Partial<SetCellReq
         "animeId": n => { setCellRequest.animeId = n.getNumberValue(); },
         "date": n => { setCellRequest.date = n.getDateOnlyValue(); },
         "index": n => { setCellRequest.index = n.getNumberValue(); },
+        "unlisted": n => { setCellRequest.unlisted = n.getStringValue(); },
     }
 }
 /**
@@ -2238,9 +2363,13 @@ export interface FileContentResult extends AdditionalDataHolder, Parsable {
 }
 export interface GiveUpRequest extends AdditionalDataHolder, Parsable {
     /**
-     * The date property
+     * The puzzle date (today if none is given). Ignored when Unlisted is set.
      */
     date?: DateOnly | null;
+    /**
+     * The ID from an unlisted grid's link.
+     */
+    unlisted?: string | null;
 }
 export interface GridDefinitionDto extends AdditionalDataHolder, Parsable {
     /**
@@ -2266,7 +2395,7 @@ export interface GridDefinitionDto extends AdditionalDataHolder, Parsable {
 }
 export type GridGenerationMode = (typeof GridGenerationModeObject)[keyof typeof GridGenerationModeObject];
 /**
- * The player's state of a day's grid.
+ * The player's state of a day's grid, or of an unlisted grid.
  */
 export interface GridStateDto extends AdditionalDataHolder, Parsable {
     /**
@@ -2278,7 +2407,7 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      */
     columns?: RestrictionDto[] | null;
     /**
-     * The date property
+     * The puzzle date; null for an unlisted grid.
      */
     date?: DateOnly | null;
     /**
@@ -2314,7 +2443,7 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      */
     rows?: RestrictionDto[] | null;
     /**
-     * The shareId property
+     * The ID of the result's share link once finished; always null for an unlisted grid.
      */
     shareId?: string | null;
     /**
@@ -2329,6 +2458,14 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      * The totalScore property
      */
     totalScore?: number | null;
+    /**
+     * For an unlisted grid, the ID from its link (the grid's link is /g/{UnlistedId}); otherwise    null.
+     */
+    unlistedId?: string | null;
+    /**
+     * The unlisted grid's name, shown as its title; null if it has none.
+     */
+    unlistedName?: string | null;
 }
 /**
  * A leaderboard over the daily puzzles from DateOnly LeaderboardDto.From to DateOnly LeaderboardDto.To. Only signed-in players with adisplay name appear.
@@ -2646,7 +2783,7 @@ export interface RevealDto extends AdditionalDataHolder, Parsable {
      */
     cells?: RevealCellDto[] | null;
     /**
-     * The date property
+     * The puzzle date; null for an unlisted grid.
      */
     date?: DateOnly | null;
 }
@@ -2890,6 +3027,18 @@ export function serializeAdminCellPreviewDto(writer: SerializationWriter, adminC
 }
 /**
  * Serializes information the current object
+ * @param AdminCreateUnlistedGridRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminCreateUnlistedGridRequest(writer: SerializationWriter, adminCreateUnlistedGridRequest: Partial<AdminCreateUnlistedGridRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminCreateUnlistedGridRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("name", adminCreateUnlistedGridRequest.name);
+    writer.writeAdditionalData(adminCreateUnlistedGridRequest.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param AdminDailyPreviewDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -2988,6 +3137,18 @@ export function serializeAdminPuzzleStatsDto(writer: SerializationWriter, adminP
 }
 /**
  * Serializes information the current object
+ * @param AdminRenameUnlistedGridRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminRenameUnlistedGridRequest(writer: SerializationWriter, adminRenameUnlistedGridRequest: Partial<AdminRenameUnlistedGridRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminRenameUnlistedGridRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("name", adminRenameUnlistedGridRequest.name);
+    writer.writeAdditionalData(adminRenameUnlistedGridRequest.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param AdminRestrictionDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -3042,6 +3203,26 @@ export function serializeAdminStatsDto(writer: SerializationWriter, adminStatsDt
     writer.writeDateOnlyValue("scheduledUntil", adminStatsDto.scheduledUntil);
     writer.writeDateOnlyValue("today", adminStatsDto.today);
     writer.writeAdditionalData(adminStatsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminUnlistedGridDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminUnlistedGridDto(writer: SerializationWriter, adminUnlistedGridDto: Partial<AdminUnlistedGridDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminUnlistedGridDto || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<AdminCellPreviewDto>("cells", adminUnlistedGridDto.cells, serializeAdminCellPreviewDto);
+    writer.writeCollectionOfObjectValues<AdminRestrictionDto>("columns", adminUnlistedGridDto.columns, serializeAdminRestrictionDto);
+    writer.writeDateValue("createdAt", adminUnlistedGridDto.createdAt);
+    writer.writeNumberValue("difficulty", adminUnlistedGridDto.difficulty);
+    writer.writeGuidValue("gridId", adminUnlistedGridDto.gridId);
+    writer.writeStringValue("linkId", adminUnlistedGridDto.linkId);
+    writer.writeStringValue("name", adminUnlistedGridDto.name);
+    writer.writeCollectionOfObjectValues<AdminRestrictionDto>("rows", adminUnlistedGridDto.rows, serializeAdminRestrictionDto);
+    writer.writeObjectValue<AdminPuzzleStatsDto>("stats", adminUnlistedGridDto.stats, serializeAdminPuzzleStatsDto);
+    writer.writeAdditionalData(adminUnlistedGridDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -3224,6 +3405,7 @@ export function serializeFileContentResult(writer: SerializationWriter, fileCont
 export function serializeGiveUpRequest(writer: SerializationWriter, giveUpRequest: Partial<GiveUpRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!giveUpRequest || isSerializingDerivedType) { return; }
     writer.writeDateOnlyValue("date", giveUpRequest.date);
+    writer.writeStringValue("unlisted", giveUpRequest.unlisted);
     writer.writeAdditionalData(giveUpRequest.additionalData);
 }
 /**
@@ -3266,6 +3448,8 @@ export function serializeGridStateDto(writer: SerializationWriter, gridStateDto:
     writer.writeNumberValue("size", gridStateDto.size);
     writer.writeDateOnlyValue("today", gridStateDto.today);
     writer.writeNumberValue("totalScore", gridStateDto.totalScore);
+    writer.writeStringValue("unlistedId", gridStateDto.unlistedId);
+    writer.writeStringValue("unlistedName", gridStateDto.unlistedName);
     writer.writeAdditionalData(gridStateDto.additionalData);
 }
 /**
@@ -3573,6 +3757,7 @@ export function serializeSetCellRequest(writer: SerializationWriter, setCellRequ
     writer.writeNumberValue("animeId", setCellRequest.animeId);
     writer.writeDateOnlyValue("date", setCellRequest.date);
     writer.writeNumberValue("index", setCellRequest.index);
+    writer.writeStringValue("unlisted", setCellRequest.unlisted);
     writer.writeAdditionalData(setCellRequest.additionalData);
 }
 /**
@@ -3721,13 +3906,17 @@ export interface SetCellRequest extends AdditionalDataHolder, Parsable {
      */
     animeId?: number | null;
     /**
-     * The date property
+     * The puzzle date (today if none is given). Ignored when Unlisted is set.
      */
     date?: DateOnly | null;
     /**
      * The index property
      */
     index?: number | null;
+    /**
+     * The ID from an unlisted grid's link, to play that grid instead of a day's.
+     */
+    unlisted?: string | null;
 }
 export interface SetCellResponse extends AdditionalDataHolder, Parsable {
     /**
@@ -3739,7 +3928,7 @@ export interface SetCellResponse extends AdditionalDataHolder, Parsable {
      */
     errorMessage?: string | null;
     /**
-     * The player's state of a day's grid.
+     * The player's state of a day's grid, or of an unlisted grid.
      */
     grid?: GridStateDto | null;
     /**

@@ -126,6 +126,62 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
         return rows.Select(r => new ScheduledGrid(r.Date, Map(r.GridDefinition))).ToList();
     }
 
+    public async Task<UnlistedGrid> SaveUnlisted(GridDefinition grid, string? name)
+    {
+        await Stage(grid);
+        var unlisted = new DbUnlistedGrid
+        {
+            GridDefinitionId = grid.Id,
+            Token = Guid.NewGuid(),
+            CreatedAt = timeProvider.GetUtcNow(),
+            Name = CleanName(name)
+        };
+        db.UnlistedGrids.Add(unlisted);
+        await db.SaveChangesAsync();
+        return new UnlistedGrid(unlisted.Token, grid, unlisted.CreatedAt, unlisted.Name);
+    }
+
+    public async Task<bool> RenameUnlisted(Guid gridDefinitionId, string? name) =>
+        await db.UnlistedGrids.Where(u => u.GridDefinitionId == gridDefinitionId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.Name, CleanName(name))) > 0;
+
+    private static string? CleanName(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+
+    public async Task<UnlistedGrid?> GetUnlisted(Guid token)
+    {
+        var row = await db.UnlistedGrids.AsNoTracking()
+            .Include(u => u.GridDefinition)
+            .FirstOrDefaultAsync(u => u.Token == token);
+        return row == null ? null : new UnlistedGrid(row.Token, Map(row.GridDefinition), row.CreatedAt, row.Name);
+    }
+
+    public async Task<IReadOnlyList<UnlistedGrid>> ListUnlisted()
+    {
+        // SQLite can't sort by DateTimeOffset in a query, so the newest-first order is applied in memory.
+        var rows = await db.UnlistedGrids.AsNoTracking()
+            .Include(u => u.GridDefinition)
+            .ToListAsync();
+        return rows.OrderByDescending(r => r.CreatedAt)
+            .Select(r => new UnlistedGrid(r.Token, Map(r.GridDefinition), r.CreatedAt, r.Name))
+            .ToList();
+    }
+
+    public async Task<bool> DeleteUnlisted(Guid gridDefinitionId)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var row = await db.UnlistedGrids.FirstOrDefaultAsync(u => u.GridDefinitionId == gridDefinitionId);
+        if (row == null)
+            return false;
+
+        db.UnlistedGrids.Remove(row);
+        if (!await HasBeenPlayed(gridDefinitionId) && await db.GridDefinitions.FindAsync(gridDefinitionId) is { } grid)
+            db.GridDefinitions.Remove(grid);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return true;
+    }
+
     private GridDefinition Map(DbGridDefinition dbGrid)
     {
         var columns = DeserializeRestrictions(dbGrid.ColumnsJson);

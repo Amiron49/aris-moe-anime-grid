@@ -21,18 +21,19 @@ public class AnimeController(IAnimeSearch search, PlayerGridService playerGrids)
     /// <param name="q">At least 2 characters; shorter queries return an empty list.</param>
     /// <param name="max">1 to 20, default 10.</param>
     /// <param name="date">The puzzle date the search is for (today if none is given).</param>
+    /// <param name="unlisted">The ID from an unlisted grid's link, when the search is for that grid instead.</param>
     [HttpGet("search")]
     [EnableRateLimiting(RateLimits.Search)]
     [ProducesResponseType<AnimeSearchResultDto[]>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<AnimeSearchResultDto[]>> Search(string? q, int? max, DateOnly? date)
+    public async Task<ActionResult<AnimeSearchResultDto[]>> Search(string? q, int? max, DateOnly? date, string? unlisted)
     {
         var limit = Math.Clamp(max ?? 10, 1, MaxResults);
         var results = await search.Find(q ?? string.Empty, limit);
         if (results.Length == 0)
             return Ok(Array.Empty<AnimeSearchResultDto>());
 
-        var (_, grid, _) = await playerGrids.ResolveGrid(date);
-        var hideYear = grid?.IsDateRelated ?? false;
+        var (target, _) = await playerGrids.Resolve(date, unlisted);
+        var hideYear = target?.Grid.IsDateRelated ?? false;
 
         return Ok(results.Select(a => new AnimeSearchResultDto(
             a.Id,

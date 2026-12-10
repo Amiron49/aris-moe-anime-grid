@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AnimeSearchResultDto, GridStateDto, RestrictionDto, RevealDto } from '../api/models';
-import { ApiService, errorMessage } from '../core/api.service';
+import { ApiService, GridRef, errorMessage } from '../core/api.service';
 import { ClockService, formatCountdown } from '../core/clock';
 import { animeOf } from '../core/tiers';
 import { PickerComponent } from '../picker/picker';
@@ -24,7 +24,8 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 const skeletonLines = ['80%', '60%', '70%'];
 
 /**
- * The daily puzzle: the grid, the picker and, once finished, the result.
+ * The daily puzzle: the grid, the picker and, once finished, the result. Also plays unlisted grids (/g/:id), which an
+ * admin shares by link and which never count for stats, streaks or leaderboards.
  */
 @Component({
   selector: 'app-game-page',
@@ -40,6 +41,15 @@ export class GamePage {
 
   /** From the `?date=` query parameter, for archive plays. */
   readonly date = input<string | undefined>(undefined);
+  /** From the `/g/:id` route: the ID from an unlisted grid's link. */
+  readonly id = input<string | undefined>(undefined);
+
+  /** The grid this page plays. */
+  protected readonly ref = computed<GridRef>(() => {
+    const id = this.id();
+    return id ? { unlisted: id } : { date: this.date() };
+  });
+  protected readonly isUnlisted = computed(() => !!this.id());
 
   protected readonly grid = signal<GridStateDto | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -71,7 +81,7 @@ export class GamePage {
   );
   protected readonly isArchive = computed(() => {
     const grid = this.grid();
-    return !!grid && grid.date?.toString() !== grid.today?.toString();
+    return !!grid && !grid.unlistedId && grid.date?.toString() !== grid.today?.toString();
   });
   protected readonly countdown = computed(() => {
     const next = this.grid()?.nextGridAt;
@@ -89,23 +99,23 @@ export class GamePage {
 
   constructor() {
     effect(() => {
-      const date = this.date();
-      untracked(() => this.load(date));
+      const ref = this.ref();
+      untracked(() => this.load(ref));
     });
 
     // A new puzzle appears at rollover: reload when the countdown runs out on today's grid.
     effect(() => {
       const grid = this.grid();
       const now = this.clock.now();
-      if (grid?.nextGridAt && !this.date() && now >= grid.nextGridAt.getTime() + 2000) {
+      if (grid?.nextGridAt && !this.date() && !this.id() && now >= grid.nextGridAt.getTime() + 2000) {
         untracked(() => {
-          if (!this.busy()) void this.load(undefined);
+          if (!this.busy()) void this.load({});
         });
       }
     });
   }
 
-  protected async load(date: string | undefined): Promise<void> {
+  protected async load(ref: GridRef): Promise<void> {
     this.busy.set(true);
     this.loadError.set(null);
     this.reveal.set(null);
@@ -113,7 +123,7 @@ export class GamePage {
     this.closePicker();
     this.grid.set(null);
     try {
-      this.setGrid(await this.api.getGrid(date));
+      this.setGrid(await this.api.getGrid(ref));
     } catch (e) {
       this.grid.set(null);
       this.loadError.set(errorMessage(e));
@@ -138,7 +148,7 @@ export class GamePage {
     if (index === null || this.busy() || anime.id == null) return;
     this.busy.set(true);
     try {
-      const response = await this.api.setCell(index, anime.id, this.date());
+      const response = await this.api.setCell(index, anime.id, this.ref());
       if (response.grid) this.setGrid(response.grid);
       if (response.success) {
         this.closePicker();
@@ -158,7 +168,7 @@ export class GamePage {
     this.confirmingGiveUp.set(false);
     this.busy.set(true);
     try {
-      this.setGrid(await this.api.giveUp(this.date()));
+      this.setGrid(await this.api.giveUp(this.ref()));
     } catch (e) {
       this.loadError.set(errorMessage(e));
     } finally {
@@ -186,7 +196,7 @@ export class GamePage {
   private async loadReveal(): Promise<void> {
     this.revealError.set(null);
     try {
-      this.reveal.set(await this.api.reveal(this.date()));
+      this.reveal.set(await this.api.reveal(this.ref()));
     } catch (e) {
       this.revealError.set(errorMessage(e));
     }

@@ -5,6 +5,13 @@ namespace Aris.Moe.Anime.Grid.Core.Grid;
 /// </summary>
 public record ScheduledGrid(DateOnly Date, GridDefinition Grid);
 
+/// <summary>
+/// A grid an admin made outside the daily schedule. Anyone with its link (which carries <paramref name="Token"/>) can play
+/// it. It has no date, so its plays never count for the archive, stats, streaks or leaderboards.
+/// </summary>
+/// <param name="Name">An optional name, shown to players as the grid's title.</param>
+public record UnlistedGrid(Guid Token, GridDefinition Grid, DateTimeOffset CreatedAt, string? Name);
+
 public class GridAlreadyPlayedException(DateOnly date)
     : InvalidOperationException($"The grid for {date:yyyy-MM-dd} has already been played and can't be replaced.");
 
@@ -49,4 +56,30 @@ public interface IGridRepository
     /// Scheduled grids between <paramref name="from"/> and <paramref name="to"/> (inclusive), ordered by date.
     /// </summary>
     Task<IReadOnlyList<ScheduledGrid>> GetSchedule(DateOnly from, DateOnly to);
+
+    /// <summary>
+    /// Saves <paramref name="grid"/> as an unlisted grid with a new random link token.
+    /// </summary>
+    Task<UnlistedGrid> SaveUnlisted(GridDefinition grid, string? name);
+
+    /// <summary>
+    /// Renames an unlisted grid; a blank name removes it. Returns false if there is no unlisted grid with this ID.
+    /// </summary>
+    Task<bool> RenameUnlisted(Guid gridDefinitionId, string? name);
+
+    /// <summary>
+    /// The unlisted grid with this link token, or null.
+    /// </summary>
+    Task<UnlistedGrid?> GetUnlisted(Guid token);
+
+    /// <summary>
+    /// Every unlisted grid, newest first.
+    /// </summary>
+    Task<IReadOnlyList<UnlistedGrid>> ListUnlisted();
+
+    /// <summary>
+    /// Turns off an unlisted grid's link. An unplayed grid is deleted; a played one stays with its plays (which never
+    /// counted anywhere) but can't be opened any more. Returns false if there is no unlisted grid with this ID.
+    /// </summary>
+    Task<bool> DeleteUnlisted(Guid gridDefinitionId);
 }

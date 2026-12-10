@@ -126,6 +126,8 @@ export class PickerComponent {
   /** How many anime fit this cell. Doesn't change while typing. */
   readonly possible = input<number | null>(null);
   readonly date = input<string | undefined>(undefined);
+  /** The ID from an unlisted grid's link, when the picker is for that grid. */
+  readonly unlisted = input<string | undefined>(undefined);
   /** Set by the parent after a wrong guess. */
   readonly error = input<string | null>(null);
   readonly picked = output<AnimeSearchResultDto>();
@@ -196,7 +198,7 @@ export class PickerComponent {
   private async runSearch(query: string): Promise<void> {
     const request = ++this.requestNumber;
     try {
-      const results = await this.api.search(query, this.date());
+      const results = await this.api.search(query, { date: this.date(), unlisted: this.unlisted() });
       if (request !== this.requestNumber) return;
       this.searchError.set(null);
       this.results.set(results);

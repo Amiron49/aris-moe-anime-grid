@@ -61,7 +61,7 @@ describe('PickerComponent', () => {
     expect(search).not.toHaveBeenCalled();
     await wait(130);
     expect(search).toHaveBeenCalledTimes(1);
-    expect(search).toHaveBeenCalledWith('cow', '2026-12-08');
+    expect(search).toHaveBeenCalledWith('cow', { date: '2026-12-08', unlisted: undefined });
   });
 
   it('lists results and hides a missing year', async () => {

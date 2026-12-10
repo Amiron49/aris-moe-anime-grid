@@ -71,4 +71,21 @@ describe('share link', () => {
     const text = buildShareText(grid(3, Array<RarityTier>(9).fill('Common'), { shareId: 'abcdefghijklmnopqrstuv' }));
     expect(text.split('\n').at(-1)).toBe('https://anime-grid.aris.moe/r/abcdefghijklmnopqrstuv');
   });
+
+  it('names an unlisted grid as a special grid and links to the grid itself', () => {
+    const text = buildShareText(
+      grid(3, ['Rare', 'Common', 'Uncommon', 'Common', 'VeryRare', 'Common', 'Uncommon', 'Uncommon', 'Common'], {
+        date: null,
+        shareId: null,
+        unlistedId: 'abcdefghijklmnopqrstuv',
+      }),
+    );
+
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('Anime Grid · special grid');
+    expect(lines[5]).toBe('https://anime-grid.aris.moe/g/abcdefghijklmnopqrstuv');
+
+    const named = buildShareText(grid(1, ['Rare'], { date: null, unlistedId: 'x', unlistedName: 'Winter cup' }));
+    expect(named.split('\n')[0]).toBe('Anime Grid · Winter cup');
+  });
 });

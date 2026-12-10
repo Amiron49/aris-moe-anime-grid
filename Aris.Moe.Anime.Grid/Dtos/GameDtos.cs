@@ -19,12 +19,17 @@ public record AnimeDto(int Id, string Title, string? CoverUrl);
 public record CellDto(int Index, AnimeDto? Anime, int? Score, RarityTier? Tier, bool IsPlaceholder, int PossibleMatches);
 
 /// <summary>
-/// The player's state of a day's grid.
+/// The player's state of a day's grid, or of an unlisted grid.
 /// </summary>
+/// <param name="Date">The puzzle date; null for an unlisted grid.</param>
+/// <param name="ShareId">The ID of the result's share link once finished; always null for an unlisted grid.</param>
+/// <param name="UnlistedId">For an unlisted grid, the ID from its link (the grid's link is /g/{UnlistedId}); otherwise
+/// null.</param>
+/// <param name="UnlistedName">The unlisted grid's name, shown as its title; null if it has none.</param>
 /// <param name="GuessCount">Every counted guess, right or wrong.</param>
 /// <param name="MistakeCount">Wrong guesses: <paramref name="GuessCount"/> minus the filled cells.</param>
 public record GridStateDto(
-    DateOnly Date,
+    DateOnly? Date,
     int Size,
     RestrictionDto[] Columns,
     RestrictionDto[] Rows,
@@ -38,13 +43,19 @@ public record GridStateDto(
     bool IsDateRelated,
     DateOnly Today,
     DateTimeOffset NextGridAt,
-    string? ShareId = null);
+    string? ShareId = null,
+    string? UnlistedId = null,
+    string? UnlistedName = null);
 
-public record SetCellRequest(int Index, int AnimeId, DateOnly? Date);
+/// <param name="Date">The puzzle date (today if none is given). Ignored when <paramref name="Unlisted"/> is set.</param>
+/// <param name="Unlisted">The ID from an unlisted grid's link, to play that grid instead of a day's.</param>
+public record SetCellRequest(int Index, int AnimeId, DateOnly? Date, string? Unlisted = null);
 
 public record SetCellResponse(bool Success, bool Counted, string? ErrorMessage, GridStateDto Grid);
 
-public record GiveUpRequest(DateOnly? Date);
+/// <param name="Date">The puzzle date (today if none is given). Ignored when <paramref name="Unlisted"/> is set.</param>
+/// <param name="Unlisted">The ID from an unlisted grid's link.</param>
+public record GiveUpRequest(DateOnly? Date, string? Unlisted = null);
 
 /// <summary>
 /// One valid answer for a cell, with the score and tier it would have earned as a guess.
@@ -60,7 +71,8 @@ public record RevealCellDto(int Index, int PossibleMatches, RevealExampleDto[] E
 /// <summary>
 /// A few valid answers per cell, shown after the round.
 /// </summary>
-public record RevealDto(DateOnly Date, RevealCellDto[] Cells);
+/// <param name="Date">The puzzle date; null for an unlisted grid.</param>
+public record RevealDto(DateOnly? Date, RevealCellDto[] Cells);
 
 /// <summary>
 /// One search result. Year is null on grids with a date-related restriction.

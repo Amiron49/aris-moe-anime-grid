@@ -39,11 +39,15 @@ export interface SearchRequestBuilderGetQueryParameters {
      * At least 2 characters; shorter queries return an empty list.
      */
     q?: string;
+    /**
+     * The ID from an unlisted grid's link, when the search is for that grid instead.
+     */
+    unlisted?: string;
 }
 /**
  * Uri template for the request builder.
  */
-export const SearchRequestBuilderUriTemplate = "{+baseurl}/anime/search{?date*,max*,q*}";
+export const SearchRequestBuilderUriTemplate = "{+baseurl}/anime/search{?date*,max*,q*,unlisted*}";
 /**
  * Metadata for all the requests in the request builder.
  */

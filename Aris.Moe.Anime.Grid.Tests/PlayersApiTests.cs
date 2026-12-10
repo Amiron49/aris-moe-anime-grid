@@ -116,7 +116,7 @@ public class PlayersApiTests
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var grids = json.RootElement.GetProperty("grids");
         await Assert.That(grids.GetArrayLength()).IsEqualTo(1);
-        await Assert.That(grids[0].GetProperty("date").GetString()).IsEqualTo(grid.Date.ToString("yyyy-MM-dd"));
+        await Assert.That(grids[0].GetProperty("date").GetString()).IsEqualTo(grid.Date!.Value.ToString("yyyy-MM-dd"));
         await Assert.That(grids[0].GetProperty("gaveUp").GetBoolean()).IsTrue();
     }
 

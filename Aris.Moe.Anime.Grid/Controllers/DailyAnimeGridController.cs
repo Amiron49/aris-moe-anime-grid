@@ -16,6 +16,10 @@ namespace Aris.Moe.Anime.Grid.Controllers;
 
 /// <summary>
 /// The player's side of the daily puzzle. The player is identified by the anonymous player cookie.
+/// <para>
+/// Every endpoint also plays unlisted grids (made by an admin, shared by link) when given the ID from the grid's link.
+/// Those have no date, so their plays never reach the archive, stats, streaks, leaderboards or Discord.
+/// </para>
 /// </summary>
 [ApiController]
 [Route("[controller]")]
@@ -33,18 +37,20 @@ public class DailyAnimeGridController(
     IOptionsMonitor<LimitsOptions> limits) : ControllerBase
 {
     /// <summary>
-    /// The player's grid for a date (today if none is given).
+    /// The player's grid for a date (today if none is given), or for an unlisted grid.
     /// </summary>
+    /// <param name="date">The puzzle date. Ignored when <paramref name="unlisted"/> is set.</param>
+    /// <param name="unlisted">The ID from an unlisted grid's link.</param>
     [HttpGet]
     [ProducesResponseType<GridStateDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<GridStateDto>> Get(DateOnly? date)
+    public async Task<ActionResult<GridStateDto>> Get(DateOnly? date, string? unlisted)
     {
-        var (target, definition, error) = await playerGrids.ResolveGrid(date);
-        if (definition == null)
+        var (target, error) = await playerGrids.Resolve(date, unlisted);
+        if (target == null)
             return NotFound(DateErrorDto(error));
 
-        var grid = await playerGrids.LoadOrCreate(definition);
+        var grid = await playerGrids.LoadOrCreate(target.Grid);
         return Ok(await playerGrids.ToDto(target, grid));
     }
 
@@ -57,11 +63,11 @@ public class DailyAnimeGridController(
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SetCellResponse>> SetCell([FromBody] SetCellRequest request, CancellationToken ct)
     {
-        var (target, definition, error) = await playerGrids.ResolveGrid(request.Date);
-        if (definition == null)
+        var (target, error) = await playerGrids.Resolve(request.Date, request.Unlisted);
+        if (target == null)
             return NotFound(DateErrorDto(error));
 
-        var grid = await playerGrids.LoadOrCreate(definition);
+        var grid = await playerGrids.LoadOrCreate(target.Grid);
 
         var anime = await animeRepository.Get(request.AnimeId);
         if (anime == null)
@@ -89,8 +95,8 @@ public class DailyAnimeGridController(
         {
             await gridRepository.Update(grid);
             await gridRepository.AddGuess(grid.Id, outcome, now);
-            if (!wasFinished && grid.IsFinished && player.CurrentPlayerId is { } playerId)
-                await finished.Finished(playerId, target);
+            if (!wasFinished && grid.IsFinished && target.Date is { } date && player.CurrentPlayerId is { } playerId)
+                await finished.Finished(playerId, date);
         }
 
         return Ok(new SetCellResponse(
@@ -108,16 +114,16 @@ public class DailyAnimeGridController(
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<GridStateDto>> GiveUp([FromBody] GiveUpRequest request)
     {
-        var (target, definition, error) = await playerGrids.ResolveGrid(request.Date);
-        if (definition == null)
+        var (target, error) = await playerGrids.Resolve(request.Date, request.Unlisted);
+        if (target == null)
             return NotFound(DateErrorDto(error));
 
-        var grid = await playerGrids.LoadOrCreate(definition);
+        var grid = await playerGrids.LoadOrCreate(target.Grid);
         if (grid.GiveUp(timeProvider.GetUtcNow()).IsSuccess)
         {
             await gridRepository.Update(grid);
-            if (player.CurrentPlayerId is { } playerId)
-                await finished.Finished(playerId, target);
+            if (target.Date is { } date && player.CurrentPlayerId is { } playerId)
+                await finished.Finished(playerId, date);
         }
 
         return Ok(await playerGrids.ToDto(target, grid));
@@ -130,12 +136,13 @@ public class DailyAnimeGridController(
     [ProducesResponseType<RevealDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RevealDto>> Reveal(DateOnly? date, CancellationToken ct)
+    public async Task<ActionResult<RevealDto>> Reveal(DateOnly? date, string? unlisted, CancellationToken ct)
     {
-        var (target, definition, error) = await playerGrids.ResolveGrid(date);
-        if (definition == null)
+        var (target, error) = await playerGrids.Resolve(date, unlisted);
+        if (target == null)
             return NotFound(DateErrorDto(error));
 
+        var definition = target.Grid;
         var grid = await playerGrids.LoadExisting(definition);
         if (grid is not { IsFinished: true })
             return StatusCode(StatusCodes.Status403Forbidden, new ErrorDto("Finish the grid first."));
@@ -147,7 +154,7 @@ public class DailyAnimeGridController(
             cells[i] = RevealCell(i, await search.Matches(column, row), ct);
         }
 
-        return Ok(new RevealDto(target, await Task.WhenAll(cells)));
+        return Ok(new RevealDto(target.Date, await Task.WhenAll(cells)));
     }
 
     /// <summary>
@@ -181,6 +188,7 @@ public class DailyAnimeGridController(
     private static ErrorDto DateErrorDto(PlayerGridService.DateError error) => error switch
     {
         PlayerGridService.DateError.Future => new ErrorDto("That puzzle isn't out yet."),
+        PlayerGridService.DateError.NoUnlistedGrid => new ErrorDto("This grid link doesn't work. It may have been turned off."),
         _ => new ErrorDto("There is no grid for this date.")
     };
 

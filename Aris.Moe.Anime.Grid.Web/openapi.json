@@ -1035,6 +1035,230 @@
         }
       }
     },
+    "/admin/unlisted": {
+      "get": {
+        "tags": [
+          "AdminUnlisted"
+        ],
+        "summary": "Every unlisted grid, newest first, with how it has been played.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUnlistedGridDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminUnlisted"
+        ],
+        "summary": "Generates a new unlisted grid and returns it with its link ID.",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "description": "Normal (default) or Hardest, as for daily grids.",
+            "schema": {
+              "$ref": "#/components/schemas/GridGenerationMode"
+            }
+          },
+          {
+            "name": "minMatches",
+            "in": "query",
+            "description": "Cell minimum for this grid instead of the configured one, as for daily grids.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AdminCreateUnlistedGridRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUnlistedGridDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/unlisted/{gridId}/name": {
+      "put": {
+        "tags": [
+          "AdminUnlisted"
+        ],
+        "summary": "Renames an unlisted grid. Players see the name as the grid's title; an empty name removes it.",
+        "parameters": [
+          {
+            "name": "gridId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRenameUnlistedGridRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRenameUnlistedGridRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRenameUnlistedGridRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/unlisted/{gridId}": {
+      "delete": {
+        "tags": [
+          "AdminUnlisted"
+        ],
+        "summary": "Turns off an unlisted grid's link. An unplayed grid is deleted; a played one is kept with its plays but can't be\r\nopened any more.",
+        "parameters": [
+          {
+            "name": "gridId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/anime/search": {
       "get": {
         "tags": [
@@ -1066,6 +1290,14 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "unlisted",
+            "in": "query",
+            "description": "The ID from an unlisted grid's link, when the search is for that grid instead.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -1366,14 +1598,23 @@
         "tags": [
           "DailyAnimeGrid"
         ],
-        "summary": "The player's grid for a date (today if none is given).",
+        "summary": "The player's grid for a date (today if none is given), or for an unlisted grid.",
         "parameters": [
           {
             "name": "date",
             "in": "query",
+            "description": "The puzzle date. Ignored when unlisted is set.",
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "unlisted",
+            "in": "query",
+            "description": "The ID from an unlisted grid's link.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -1514,6 +1755,13 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "unlisted",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2297,6 +2545,21 @@
           }
         }
       },
+      "AdminCreateUnlistedGridRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An optional name, at most 100 characters, shown to players as the grid's title."
+          }
+        }
+      },
       "AdminDailyPreviewDto": {
         "required": [
           "date",
@@ -2536,6 +2799,21 @@
         },
         "description": "How a daily grid has been played so far."
       },
+      "AdminRenameUnlistedGridRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The new name, at most 100 characters; empty removes it."
+          }
+        }
+      },
       "AdminRestrictionDto": {
         "required": [
           "type",
@@ -2681,6 +2959,68 @@
           }
         },
         "description": "Numbers about the whole instance."
+      },
+      "AdminUnlistedGridDto": {
+        "required": [
+          "gridId",
+          "linkId",
+          "createdAt",
+          "name",
+          "columns",
+          "rows",
+          "cells",
+          "stats",
+          "difficulty"
+        ],
+        "type": "object",
+        "properties": {
+          "gridId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "linkId": {
+            "type": "string",
+            "description": "The secret part of the grid's link: /g/{LinkId}."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An optional name, shown to players as the grid's title."
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRestrictionDto"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCellPreviewDto"
+            }
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AdminPuzzleStatsDto"
+          },
+          "difficulty": {
+            "type": "integer",
+            "description": "How hard the whole grid is, 0 to 100, as for daily grids.",
+            "format": "int32"
+          }
+        },
+        "description": "A grid made outside the daily schedule, playable by anyone with its link. Its plays never count for the archive,\r\nstats, streaks or leaderboards."
       },
       "AnimeDto": {
         "required": [
@@ -3008,7 +3348,15 @@
               "null",
               "string"
             ],
+            "description": "The puzzle date (today if none is given). Ignored when Unlisted is set.",
             "format": "date"
+          },
+          "unlisted": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ID from an unlisted grid's link."
           }
         }
       },
@@ -3077,7 +3425,11 @@
         "type": "object",
         "properties": {
           "date": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The puzzle date; null for an unlisted grid.",
             "format": "date"
           },
           "size": {
@@ -3141,10 +3493,25 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The ID of the result's share link once finished; always null for an unlisted grid."
+          },
+          "unlistedId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For an unlisted grid, the ID from its link (the grid's link is /g/{UnlistedId}); otherwise\r\n    null."
+          },
+          "unlistedName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The unlisted grid's name, shown as its title; null if it has none."
           }
         },
-        "description": "The player's state of a day's grid."
+        "description": "The player's state of a day's grid, or of an unlisted grid."
       },
       "LeaderboardDto": {
         "required": [
@@ -3645,7 +4012,11 @@
         "type": "object",
         "properties": {
           "date": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The puzzle date; null for an unlisted grid.",
             "format": "date"
           },
           "cells": {
@@ -3802,7 +4173,15 @@
               "null",
               "string"
             ],
+            "description": "The puzzle date (today if none is given). Ignored when Unlisted is set.",
             "format": "date"
+          },
+          "unlisted": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ID from an unlisted grid's link, to play that grid instead of a day's."
           }
         }
       },
@@ -4118,6 +4497,9 @@
     },
     {
       "name": "AdminScores"
+    },
+    {
+      "name": "AdminUnlisted"
     },
     {
       "name": "Anime"

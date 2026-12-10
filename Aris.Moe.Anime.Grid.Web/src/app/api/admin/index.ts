@@ -16,6 +16,8 @@ import { ScoresRequestBuilderNavigationMetadata, type ScoresRequestBuilder } fro
 // @ts-ignore
 import { StatsRequestBuilderRequestsMetadata, type StatsRequestBuilder } from './stats/index.js';
 // @ts-ignore
+import { type UnlistedRequestBuilder, UnlistedRequestBuilderNavigationMetadata, UnlistedRequestBuilderRequestsMetadata } from './unlisted/index.js';
+// @ts-ignore
 import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type NavigationMetadata } from '@microsoft/kiota-abstractions';
 
 /**
@@ -50,6 +52,10 @@ export interface AdminRequestBuilder extends BaseRequestBuilder<AdminRequestBuil
      * The stats property
      */
     get stats(): StatsRequestBuilder;
+    /**
+     * The unlisted property
+     */
+    get unlisted(): UnlistedRequestBuilder;
 }
 /**
  * Uri template for the request builder.
@@ -82,6 +88,10 @@ export const AdminRequestBuilderNavigationMetadata: Record<Exclude<keyof AdminRe
     },
     stats: {
         requestsMetadata: StatsRequestBuilderRequestsMetadata,
+    },
+    unlisted: {
+        requestsMetadata: UnlistedRequestBuilderRequestsMetadata,
+        navigationMetadata: UnlistedRequestBuilderNavigationMetadata,
     },
 };
 /* tslint:enable */
