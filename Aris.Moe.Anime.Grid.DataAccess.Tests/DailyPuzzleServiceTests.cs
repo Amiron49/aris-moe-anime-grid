@@ -36,6 +36,7 @@ public class DailyPuzzleServiceTests
         {
             GridSize = 3, ScheduleDaysAhead = 3, MinMatchesPerCell = 5, MaxMatchesPerCell = 600, RestrictionCooldownDays = 2
         };
+        public RestrictionOptions Restrictions { get; } = new() { MinWellKnownMatches = 0 };
         public IPuzzleClock Clock { get; } = Substitute.For<IPuzzleClock>();
         public AnimeInfo[] Anime { get; set; } = Pool();
 
@@ -52,7 +53,7 @@ public class DailyPuzzleServiceTests
             new InMemoryAnimeSearch(Db.Anime),
             Clock,
             Monitor(Options),
-            Monitor(new RestrictionOptions { MinWellKnownMatches = 0 }),
+            Monitor(Restrictions),
             NullLogger<DailyPuzzleService>.Instance);
 
         private static IOptionsMonitor<T> Monitor<T>(T value)
@@ -213,6 +214,9 @@ public class DailyPuzzleServiceTests
     public async Task GenerateForDate_Hardest_KeepsTheRequestedMinimum()
     {
         using var setup = new Setup();
+        // Popular Knowledge Boosts lower a cell's minimum below the grid's on purpose (Popular:500 halves it), so a
+        // randomly picked boosted clue made this fail now and then. Without boosts every cell must reach 20.
+        setup.Restrictions.PopularKnowledgeBoosts.Clear();
         using var scope = setup.Db.Scope();
         var service = setup.Create(scope);
 
