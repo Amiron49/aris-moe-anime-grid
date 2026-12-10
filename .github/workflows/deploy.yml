@@ -29,6 +29,11 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+# The job token can only read unless a job asks for more (image, deploy and notify set their own), so the tests,
+# which run the repository's code and its npm/NuGet packages, can't push or release with it.
+permissions:
+  contents: read
+
 env:
   IMAGE: ghcr.io/${{ github.repository }}
 
