@@ -8,6 +8,8 @@ import { ClaimRequestBuilderRequestsMetadata, type ClaimRequestBuilder } from '.
 // @ts-ignore
 import { DailyRequestBuilderNavigationMetadata, DailyRequestBuilderRequestsMetadata, type DailyRequestBuilder } from './daily/index.js';
 // @ts-ignore
+import { DraftsRequestBuilderRequestsMetadata, type DraftsRequestBuilder } from './drafts/index.js';
+// @ts-ignore
 import { LaunchCutoffRequestBuilderRequestsMetadata, type LaunchCutoffRequestBuilder } from './launchCutoff/index.js';
 // @ts-ignore
 import { PlayersRequestBuilderNavigationMetadata, PlayersRequestBuilderRequestsMetadata, type PlayersRequestBuilder } from './players/index.js';
@@ -36,6 +38,10 @@ export interface AdminRequestBuilder extends BaseRequestBuilder<AdminRequestBuil
      * The daily property
      */
     get daily(): DailyRequestBuilder;
+    /**
+     * The drafts property
+     */
+    get drafts(): DraftsRequestBuilder;
     /**
      * The launchCutoff property
      */
@@ -75,6 +81,9 @@ export const AdminRequestBuilderNavigationMetadata: Record<Exclude<keyof AdminRe
     daily: {
         requestsMetadata: DailyRequestBuilderRequestsMetadata,
         navigationMetadata: DailyRequestBuilderNavigationMetadata,
+    },
+    drafts: {
+        requestsMetadata: DraftsRequestBuilderRequestsMetadata,
     },
     launchCutoff: {
         requestsMetadata: LaunchCutoffRequestBuilderRequestsMetadata,

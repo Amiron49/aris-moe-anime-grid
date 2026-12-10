@@ -4,7 +4,7 @@
 // @ts-ignore
 import { createAdminDailyPreviewDtoFromDiscriminatorValue, createErrorDtoFromDiscriminatorValue, type AdminDailyPreviewDto, type ErrorDto, type GridGenerationMode } from '../../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /admin/daily/{date}/generate
@@ -15,6 +15,7 @@ export interface GenerateRequestBuilder extends BaseRequestBuilder<GenerateReque
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<AdminDailyPreviewDto>}
      * @throws {ErrorDto} error when the service returns a 400 status code
+     * @throws {ErrorDto} error when the service returns a 404 status code
      * @throws {ErrorDto} error when the service returns a 409 status code
      */
      post(requestConfiguration?: RequestConfiguration<GenerateRequestBuilderPostQueryParameters> | undefined) : Promise<AdminDailyPreviewDto | undefined>;
@@ -30,6 +31,10 @@ export interface GenerateRequestBuilder extends BaseRequestBuilder<GenerateReque
  */
 export interface GenerateRequestBuilderPostQueryParameters {
     /**
+     * A draft (from `POST /admin/drafts`) to use instead of generating a new grid. 404 if it    has expired or was already used. Mode and minimum are ignored then.
+     */
+    draftId?: Guid;
+    /**
      * Cell minimum for this grid instead of the configured one (no random drop). 400 if it is    not between 1 and the cell maximum.
      */
     minMatches?: number;
@@ -41,7 +46,7 @@ export interface GenerateRequestBuilderPostQueryParameters {
 /**
  * Uri template for the request builder.
  */
-export const GenerateRequestBuilderUriTemplate = "{+baseurl}/admin/daily/{date}/generate{?minMatches*,mode*}";
+export const GenerateRequestBuilderUriTemplate = "{+baseurl}/admin/daily/{date}/generate{?draftId*,minMatches*,mode*}";
 /**
  * Metadata for all the requests in the request builder.
  */
@@ -51,6 +56,7 @@ export const GenerateRequestBuilderRequestsMetadata: RequestsMetadata = {
         responseBodyContentType: "application/json",
         errorMappings: {
             400: createErrorDtoFromDiscriminatorValue as ParsableFactory<Parsable>,
+            404: createErrorDtoFromDiscriminatorValue as ParsableFactory<Parsable>,
             409: createErrorDtoFromDiscriminatorValue as ParsableFactory<Parsable>,
         },
         adapterMethodName: "send",

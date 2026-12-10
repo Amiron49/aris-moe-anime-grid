@@ -298,6 +298,10 @@ export interface AdminCellPreviewDto extends AdditionalDataHolder, Parsable {
 }
 export interface AdminCreateUnlistedGridRequest extends AdditionalDataHolder, Parsable {
     /**
+     * The draft to save, from generating one.
+     */
+    draftId?: Guid | null;
+    /**
      * An optional name, at most 100 characters, shown to players as the grid's title.
      */
     name?: string | null;
@@ -351,6 +355,31 @@ export interface AdminDayStatsDto extends AdditionalDataHolder, Parsable {
      * How a daily grid has been played so far.
      */
     stats?: AdminPuzzleStatsDto | null;
+}
+/**
+ * A generated grid that isn't stored yet. It is forgotten after an hour or a restart unless an admin keeps it, as aday's grid or a special grid.
+ */
+export interface AdminGridDraftDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The cells property
+     */
+    cells?: AdminCellPreviewDto[] | null;
+    /**
+     * The columns property
+     */
+    columns?: AdminRestrictionDto[] | null;
+    /**
+     * How hard the whole grid is, 0 to 100, as for daily grids.
+     */
+    difficulty?: number | null;
+    /**
+     * What to pass to keep it.
+     */
+    draftId?: Guid | null;
+    /**
+     * The rows property
+     */
+    rows?: AdminRestrictionDto[] | null;
 }
 /**
  * The launch cutoff.
@@ -824,6 +853,15 @@ export function createAdminDailyPreviewDtoFromDiscriminatorValue(parseNode: Pars
 // @ts-ignore
 export function createAdminDayStatsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAdminDayStatsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminGridDraftDto}
+ */
+// @ts-ignore
+export function createAdminGridDraftDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminGridDraftDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1464,6 +1502,7 @@ export function deserializeIntoAdminCellPreviewDto(adminCellPreviewDto: Partial<
 // @ts-ignore
 export function deserializeIntoAdminCreateUnlistedGridRequest(adminCreateUnlistedGridRequest: Partial<AdminCreateUnlistedGridRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
+        "draftId": n => { adminCreateUnlistedGridRequest.draftId = n.getGuidValue(); },
         "name": n => { adminCreateUnlistedGridRequest.name = n.getStringValue(); },
     }
 }
@@ -1495,6 +1534,21 @@ export function deserializeIntoAdminDayStatsDto(adminDayStatsDto: Partial<AdminD
     return {
         "date": n => { adminDayStatsDto.date = n.getDateOnlyValue(); },
         "stats": n => { adminDayStatsDto.stats = n.getObjectValue<AdminPuzzleStatsDto>(createAdminPuzzleStatsDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminGridDraftDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminGridDraftDto(adminGridDraftDto: Partial<AdminGridDraftDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "cells": n => { adminGridDraftDto.cells = n.getCollectionOfObjectValues<AdminCellPreviewDto>(createAdminCellPreviewDtoFromDiscriminatorValue); },
+        "columns": n => { adminGridDraftDto.columns = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
+        "difficulty": n => { adminGridDraftDto.difficulty = n.getNumberValue(); },
+        "draftId": n => { adminGridDraftDto.draftId = n.getGuidValue(); },
+        "rows": n => { adminGridDraftDto.rows = n.getCollectionOfObjectValues<AdminRestrictionDto>(createAdminRestrictionDtoFromDiscriminatorValue); },
     }
 }
 /**
@@ -3034,6 +3088,7 @@ export function serializeAdminCellPreviewDto(writer: SerializationWriter, adminC
 // @ts-ignore
 export function serializeAdminCreateUnlistedGridRequest(writer: SerializationWriter, adminCreateUnlistedGridRequest: Partial<AdminCreateUnlistedGridRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
     if (!adminCreateUnlistedGridRequest || isSerializingDerivedType) { return; }
+    writer.writeGuidValue("draftId", adminCreateUnlistedGridRequest.draftId);
     writer.writeStringValue("name", adminCreateUnlistedGridRequest.name);
     writer.writeAdditionalData(adminCreateUnlistedGridRequest.additionalData);
 }
@@ -3068,6 +3123,22 @@ export function serializeAdminDayStatsDto(writer: SerializationWriter, adminDayS
     writer.writeDateOnlyValue("date", adminDayStatsDto.date);
     writer.writeObjectValue<AdminPuzzleStatsDto>("stats", adminDayStatsDto.stats, serializeAdminPuzzleStatsDto);
     writer.writeAdditionalData(adminDayStatsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminGridDraftDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminGridDraftDto(writer: SerializationWriter, adminGridDraftDto: Partial<AdminGridDraftDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminGridDraftDto || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<AdminCellPreviewDto>("cells", adminGridDraftDto.cells, serializeAdminCellPreviewDto);
+    writer.writeCollectionOfObjectValues<AdminRestrictionDto>("columns", adminGridDraftDto.columns, serializeAdminRestrictionDto);
+    writer.writeNumberValue("difficulty", adminGridDraftDto.difficulty);
+    writer.writeGuidValue("draftId", adminGridDraftDto.draftId);
+    writer.writeCollectionOfObjectValues<AdminRestrictionDto>("rows", adminGridDraftDto.rows, serializeAdminRestrictionDto);
+    writer.writeAdditionalData(adminGridDraftDto.additionalData);
 }
 /**
  * Serializes information the current object

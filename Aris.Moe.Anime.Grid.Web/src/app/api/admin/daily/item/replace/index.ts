@@ -4,7 +4,7 @@
 // @ts-ignore
 import { createAdminDailyPreviewDtoFromDiscriminatorValue, createErrorDtoFromDiscriminatorValue, type AdminDailyPreviewDto, type ErrorDto, type GridGenerationMode } from '../../../../models/index.js';
 // @ts-ignore
-import { type BaseRequestBuilder, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
+import { type BaseRequestBuilder, type Guid, type Parsable, type ParsableFactory, type RequestConfiguration, type RequestInformation, type RequestsMetadata } from '@microsoft/kiota-abstractions';
 
 /**
  * Builds and executes requests for operations under /admin/daily/{date}/replace
@@ -15,6 +15,7 @@ export interface ReplaceRequestBuilder extends BaseRequestBuilder<ReplaceRequest
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<AdminDailyPreviewDto>}
      * @throws {ErrorDto} error when the service returns a 400 status code
+     * @throws {ErrorDto} error when the service returns a 404 status code
      * @throws {ErrorDto} error when the service returns a 409 status code
      * @throws {ErrorDto} error when the service returns a 500 status code
      */
@@ -30,6 +31,10 @@ export interface ReplaceRequestBuilder extends BaseRequestBuilder<ReplaceRequest
  * Replaces the grid of a date with a new one. 409 if it has already been played, unless forceis set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,leaderboards and share links, and players get the new grid fresh.
  */
 export interface ReplaceRequestBuilderPutQueryParameters {
+    /**
+     * A draft to use instead of generating a new grid, as for generate.
+     */
+    draftId?: Guid;
     force?: boolean;
     /**
      * Cell minimum for the new grid, as for generate.
@@ -43,7 +48,7 @@ export interface ReplaceRequestBuilderPutQueryParameters {
 /**
  * Uri template for the request builder.
  */
-export const ReplaceRequestBuilderUriTemplate = "{+baseurl}/admin/daily/{date}/replace{?force*,minMatches*,mode*}";
+export const ReplaceRequestBuilderUriTemplate = "{+baseurl}/admin/daily/{date}/replace{?draftId*,force*,minMatches*,mode*}";
 /**
  * Metadata for all the requests in the request builder.
  */
@@ -53,6 +58,7 @@ export const ReplaceRequestBuilderRequestsMetadata: RequestsMetadata = {
         responseBodyContentType: "application/json",
         errorMappings: {
             400: createErrorDtoFromDiscriminatorValue as ParsableFactory<Parsable>,
+            404: createErrorDtoFromDiscriminatorValue as ParsableFactory<Parsable>,
             409: createErrorDtoFromDiscriminatorValue as ParsableFactory<Parsable>,
             500: createErrorDtoFromDiscriminatorValue as ParsableFactory<Parsable>,
         },
