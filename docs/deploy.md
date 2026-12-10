@@ -155,6 +155,10 @@ by the deploy user only), so the server needs no hand-made `.env`. Keep the file
 git) and upload it with `gh secret set DEPLOY_ENV < deploy/.env`; GitHub cannot show it back to you. Without the secret,
 the server keeps whatever `.env` it has. Either way, a changed `.env` takes effect at the next deployment.
 
+Each deployment posts its version (or which job failed) to the alerts webhook, `ALERT_DISCORD_WEBHOOK_URL` from
+`DEPLOY_ENV`. With a hand-made `.env` on the server instead, set a secret `ALERT_DISCORD_WEBHOOK_URL` to the same URL;
+without either, nothing is posted.
+
 ## What the privacy page promises
 
 The privacy page names netcup as the host and Cloudflare R2 (EU jurisdiction) for the replica, and says there are
