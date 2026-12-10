@@ -393,6 +393,29 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.ToTable("Settings");
                 });
 
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbUnlistedGrid", b =>
+                {
+                    b.Property<Guid>("GridDefinitionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Token")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("GridDefinitionId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("UnlistedGrids");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")
@@ -553,6 +576,17 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                         .IsRequired();
 
                     b.Navigation("AnimeGrid");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbUnlistedGrid", b =>
+                {
+                    b.HasOne("Aris.Moe.Anime.Grid.DataAccess.Models.DbGridDefinition", "GridDefinition")
+                        .WithMany()
+                        .HasForeignKey("GridDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GridDefinition");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

@@ -30,11 +30,12 @@ export interface RevealRequestBuilder extends BaseRequestBuilder<RevealRequestBu
  */
 export interface RevealRequestBuilderGetQueryParameters {
     date?: DateOnly;
+    unlisted?: string;
 }
 /**
  * Uri template for the request builder.
  */
-export const RevealRequestBuilderUriTemplate = "{+baseurl}/DailyAnimeGrid/Reveal{?date*}";
+export const RevealRequestBuilderUriTemplate = "{+baseurl}/DailyAnimeGrid/Reveal{?date*,unlisted*}";
 /**
  * Metadata for all the requests in the request builder.
  */
