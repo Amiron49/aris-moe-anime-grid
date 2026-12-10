@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, PendingTasks, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { AdminUnlistedGridDto, GridGenerationMode } from '../api/models';
+import { AdminCellPreviewDto, AdminRestrictionDto, AdminUnlistedDraftDto, AdminUnlistedGridDto, GridGenerationMode } from '../api/models';
 import { ApiService, PuzzleGeneration, errorMessage } from '../core/api.service';
 import { copyText, unlistedLink } from '../core/share';
 import { Skeleton, SkeletonRegion } from '../shared/skeleton';
@@ -9,15 +9,45 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 /** Longest name the server takes. */
 export const maxNameLength = 100;
 
+/** The parts of a draft or saved grid that the clue table shows. */
+interface GridPreview {
+  columns?: AdminRestrictionDto[] | null;
+  rows?: AdminRestrictionDto[] | null;
+  cells?: AdminCellPreviewDto[] | null;
+}
+
 /**
  * Special grids: made outside the daily schedule and played by anyone with the link. Their plays never count for
- * stats, streaks or leaderboards.
+ * stats, streaks or leaderboards. A new one is a draft to look at first; only saving it stores it and gives it a link.
  */
 @Component({
   selector: 'app-admin-unlisted',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, Skeleton, SkeletonRegion],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, Skeleton, SkeletonRegion],
   template: `
+    <ng-template #clues let-g>
+      <table class="grid">
+        <thead>
+          <tr>
+            <th></th>
+            @for (c of g.columns; track $index) {
+              <th scope="col" [title]="c.description ?? ''">{{ c.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of g.rows; track $index; let row = $index) {
+            <tr>
+              <th scope="row" [title]="r.description ?? ''">{{ r.label }}</th>
+              @for (c of g.columns; track $index; let column = $index) {
+                <td [class.thin]="matches(g, row, column) < 10">{{ matches(g, row, column) }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </ng-template>
+
     <section class="generation">
       <h3>New special grid</h3>
       <p class="note">
@@ -37,15 +67,30 @@ export const maxNameLength = 100;
           <input #minInput class="min" type="number" min="1" step="1" placeholder="configured"
             [value]="minMatches() ?? ''" (input)="setMinMatches(minInput.value)" [disabled]="busy()" />
         </label>
-        <label>
-          Name
-          <input #nameInput class="name-input" type="text" [maxLength]="maxNameLength" placeholder="optional, players see it"
-            [value]="name()" (input)="name.set(nameInput.value)" [disabled]="busy()" />
-        </label>
-        <button type="button" (click)="create()" [disabled]="busy()">
-          {{ mode() === 'Hardest' ? 'Create hardest grid' : 'Create grid' }}
+        <button type="button" (click)="generate()" [disabled]="busy()">
+          {{ draft() ? 'Generate another' : mode() === 'Hardest' ? 'Generate hardest preview' : 'Generate preview' }}
         </button>
       </div>
+
+      @if (draft(); as d) {
+        <div class="draft" aria-label="Preview">
+          <p class="note">
+            Preview, not saved yet{{ d.difficulty != null ? ' · difficulty ' + d.difficulty + '/100' : '' }}.
+            Nobody can play it until you save it.
+          </p>
+          <ng-container *ngTemplateOutlet="clues; context: { $implicit: d }" />
+          <div class="bar">
+            <label>
+              Name
+              <input #nameInput class="name-input" type="text" [maxLength]="maxNameLength"
+                placeholder="optional, players see it" [value]="name()" (input)="name.set(nameInput.value)"
+                (keydown.enter)="save()" [disabled]="busy()" />
+            </label>
+            <button type="button" class="primary" (click)="save()" [disabled]="busy()">Save and get link</button>
+            <button type="button" (click)="discard()" [disabled]="busy()">Discard</button>
+          </div>
+        </div>
+      }
     </section>
 
     @if (message()) {
@@ -85,26 +130,7 @@ export const maxNameLength = 100;
             <button type="button" (click)="copy(g)">Copy link</button>
             <a [routerLink]="['/g', g.linkId]">Open</a>
           </div>
-          <table class="grid">
-            <thead>
-              <tr>
-                <th></th>
-                @for (c of g.columns; track $index) {
-                  <th scope="col" [title]="c.description ?? ''">{{ c.label }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of g.rows; track $index; let row = $index) {
-                <tr>
-                  <th scope="row" [title]="r.description ?? ''">{{ r.label }}</th>
-                  @for (c of g.columns; track $index; let column = $index) {
-                    <td [class.thin]="matches(g, row, column) < 10">{{ matches(g, row, column) }}</td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
+          <ng-container *ngTemplateOutlet="clues; context: { $implicit: g }" />
           @if (confirming() === g.gridId) {
             <p>
               Turn off this link? Nobody can open the grid afterwards.
@@ -133,7 +159,8 @@ export const maxNameLength = 100;
     button { font: inherit; padding: 0.3rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer;
       margin-right: 0.35rem; }
     button:disabled { opacity: 0.5; cursor: default; }
-    button.danger { background: var(--fg); color: var(--bg); }
+    button.danger, button.primary { background: var(--fg); color: var(--bg); }
+    .draft { border-top: 1px dashed var(--fg); margin-top: 0.75rem; padding-top: 0.5rem; }
     .generation { border: 1px solid var(--fg); padding: 0.75rem; margin-bottom: 1rem; }
     .generation label { display: flex; gap: 0.5rem; align-items: center; }
     input, select { font: inherit; padding: 0.2rem 0.4rem; }
@@ -172,6 +199,8 @@ export class AdminUnlisted implements OnInit {
   readonly mode = signal<GridGenerationMode>('Normal');
   readonly minMatches = signal<number | null>(null);
   readonly name = signal('');
+  /** The generated grid being looked at, not saved yet. */
+  readonly draft = signal<AdminUnlistedDraftDto | null>(null);
 
   async ngOnInit(): Promise<void> {
     // A pending task, so the app counts as busy (and tests wait) until the first load is done.
@@ -187,7 +216,7 @@ export class AdminUnlisted implements OnInit {
     return unlistedLink(g.linkId ?? '');
   }
 
-  matches(g: AdminUnlistedGridDto, row: number, column: number): number {
+  matches(g: GridPreview, row: number, column: number): number {
     const size = g.columns?.length ?? 0;
     return g.cells?.find((c) => c.index === row * size + column)?.possibleMatches ?? 0;
   }
@@ -197,18 +226,33 @@ export class AdminUnlisted implements OnInit {
     this.minMatches.set(Number.isFinite(n) && n > 0 ? n : null);
   }
 
-  create(): Promise<void> {
+  /** Generates a draft to look at; replaces any draft already shown. */
+  generate(): Promise<void> {
     return this.run(async () => {
       const generation: PuzzleGeneration = { mode: this.mode(), minMatches: this.minMatches() ?? undefined };
-      const grid = await this.api.createUnlistedGrid(this.name().trim() || null, generation);
+      this.draft.set(await this.api.draftUnlistedGrid(generation));
+    }, false);
+  }
+
+  /** Saves the draft: from now on it is stored and has a link. */
+  save(): Promise<void> {
+    const draft = this.draft();
+    if (!draft?.draftId || this.busy()) return Promise.resolve();
+    return this.run(async () => {
+      const grid = await this.api.createUnlistedGrid(draft.draftId!, this.name().trim() || null);
+      this.draft.set(null);
       this.name.set('');
       const copied = await copyText(this.link(grid));
-      const difficulty = grid.difficulty != null ? ` (difficulty ${grid.difficulty}/100)` : '';
       this.message.set(
-        `Made ${grid.name ? `“${grid.name}”, ` : ''}a ${generation.mode === 'Hardest' ? 'hardest ' : ''}special grid${difficulty}.` +
-          (copied ? ' Its link is copied.' : ''),
+        `Saved ${grid.name ? `“${grid.name}”` : 'the special grid'}.` + (copied ? ' Its link is copied.' : ''),
       );
     });
+  }
+
+  discard(): void {
+    this.draft.set(null);
+    this.message.set(null);
+    this.problem.set(null);
   }
 
   async copy(g: AdminUnlistedGridDto): Promise<void> {
@@ -240,14 +284,15 @@ export class AdminUnlisted implements OnInit {
     }
   }
 
-  private async run(action: () => Promise<void>): Promise<void> {
+  /** Runs an admin action; with reload, the list is loaded again afterwards. */
+  private async run(action: () => Promise<void>, reload = true): Promise<void> {
     this.busy.set(true);
     this.message.set(null);
     this.problem.set(null);
     try {
       await action();
       this.confirming.set(null);
-      await this.load();
+      if (reload) await this.load();
     } catch (e) {
       this.problem.set(errorMessage(e));
     } finally {

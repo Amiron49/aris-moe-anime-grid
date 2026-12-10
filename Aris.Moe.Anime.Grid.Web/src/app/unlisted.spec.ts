@@ -100,11 +100,17 @@ describe('AdminUnlisted', () => {
     expect(article.querySelector('td')?.textContent?.trim()).toBe('42');
   });
 
-  it('creates a named hardest grid', async () => {
+  it('previews a draft first and only saves it, with its name, when asked', async () => {
+    const draft = { draftId: 'g1', columns: grid.columns, rows: grid.rows, cells: grid.cells, difficulty: 30 };
+    const other = { ...draft, draftId: 'g2', cells: [{ index: 0, possibleMatches: 7, difficulty: 50 }] };
     const unlistedGrids = vi.fn().mockResolvedValueOnce([]).mockResolvedValue([grid]);
+    const draftUnlistedGrid = vi.fn().mockResolvedValueOnce(other).mockResolvedValueOnce(draft);
     const createUnlistedGrid = vi.fn().mockResolvedValue(grid);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ApiService, useValue: { unlistedGrids, createUnlistedGrid } }],
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { unlistedGrids, draftUnlistedGrid, createUnlistedGrid } },
+      ],
     });
     const fixture = TestBed.createComponent(AdminUnlisted);
     await fixture.whenStable();
@@ -114,16 +120,53 @@ describe('AdminUnlisted', () => {
     const select = el.querySelector('.generation select') as HTMLSelectElement;
     select.value = 'Hardest';
     select.dispatchEvent(new Event('change'));
-    const name = el.querySelector('.generation input.name-input') as HTMLInputElement;
+    await fixture.whenStable();
+
+    button(el, 'Generate hardest preview').click();
+    await settle(fixture);
+    expect(draftUnlistedGrid).toHaveBeenCalledWith({ mode: 'Hardest', minMatches: undefined });
+    expect(text(el.querySelector('.draft')!)).toContain('Preview, not saved yet · difficulty 30/100.');
+    expect(el.querySelector('.draft td')?.textContent?.trim()).toBe('7');
+    expect(createUnlistedGrid).not.toHaveBeenCalled();
+
+    // Not liked: another one replaces it.
+    button(el, 'Generate another').click();
+    await settle(fixture);
+    expect(el.querySelector('.draft td')?.textContent?.trim()).toBe('42');
+
+    const name = el.querySelector('.draft input.name-input') as HTMLInputElement;
     name.value = '  Winter cup ';
     name.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-
-    button(el, 'Create hardest grid').click();
+    button(el, 'Save and get link').click();
     await settle(fixture);
-    expect(createUnlistedGrid).toHaveBeenCalledWith('Winter cup', { mode: 'Hardest', minMatches: undefined });
-    expect(text(el.querySelector('[role=status]')!)).toContain('Made “Winter cup”, a hardest special grid (difficulty 30/100).');
+
+    expect(createUnlistedGrid).toHaveBeenCalledWith('g1', 'Winter cup');
+    expect(text(el.querySelector('[role=status]')!)).toContain('Saved “Winter cup”.');
+    expect(el.querySelector('.draft')).toBeNull();
     expect(el.querySelectorAll('article').length).toBe(1);
+  });
+
+  it('discards a draft without saving it', async () => {
+    const unlistedGrids = vi.fn().mockResolvedValue([]);
+    const draftUnlistedGrid = vi.fn().mockResolvedValue({ draftId: 'g1', columns: [], rows: [], cells: [] });
+    const createUnlistedGrid = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: { unlistedGrids, draftUnlistedGrid, createUnlistedGrid } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminUnlisted);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    button(el, 'Generate preview').click();
+    await settle(fixture);
+    button(el, 'Discard').click();
+    await fixture.whenStable();
+    expect(el.querySelector('.draft')).toBeNull();
+    expect(createUnlistedGrid).not.toHaveBeenCalled();
   });
 
   it('renames a grid and turns off its link after confirming', async () => {

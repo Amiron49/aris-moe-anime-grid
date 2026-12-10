@@ -39,10 +39,10 @@ public interface IDailyPuzzleService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Generates a grid that isn't tied to any date and saves it as an unlisted grid, playable only through its link.
+    /// Generates a grid that isn't tied to any date, without saving it. An admin previews it and saves it as an unlisted
+    /// grid (see <see cref="IGridRepository.SaveUnlisted"/>) only if they want to keep it.
     /// </summary>
-    /// <param name="name">An optional name, shown to players as the grid's title.</param>
-    Task<Result<UnlistedGrid>> GenerateUnlisted(GridGenerationRequest? request, string? name, CancellationToken ct = default);
+    Task<Result<GridDefinition>> GenerateUnsaved(GridGenerationRequest? request, CancellationToken ct = default);
 
     /// <summary>
     /// Makes sure today and the next <see cref="DailyPuzzleOptions.ScheduleDaysAhead"/> days have a grid.
@@ -180,21 +180,13 @@ public class DailyPuzzleService(
         }
     }
 
-    public async Task<Result<UnlistedGrid>> GenerateUnlisted(GridGenerationRequest? request, string? name,
-        CancellationToken ct = default)
+    public async Task<Result<GridDefinition>> GenerateUnsaved(GridGenerationRequest? request, CancellationToken ct = default)
     {
         await GenerationLock.WaitAsync(ct);
         try
         {
             // Generated as if for today, so it avoids the clues of the days around it like a daily grid would.
-            var generated = await Generate(clock.Today, request);
-            if (generated.IsFailed)
-                return generated.ToResult<UnlistedGrid>();
-
-            var unlisted = await gridRepository.SaveUnlisted(generated.Value, name);
-            logger.LogInformation("Created unlisted grid {GridId}: {Restrictions}", generated.Value.Id,
-                string.Join(", ", generated.Value.Restrictions.Select(r => r.Explain())));
-            return Result.Ok(unlisted);
+            return await Generate(clock.Today, request);
         }
         finally
         {

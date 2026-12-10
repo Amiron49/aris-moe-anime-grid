@@ -11,6 +11,7 @@ import {
   AdminPlayerFilter,
   AdminPlayerListDto,
   AdminStatsDto,
+  AdminUnlistedDraftDto,
   AdminUnlistedGridDto,
   AnimeSearchResultDto,
   GridGenerationMode,
@@ -260,12 +261,16 @@ export class ApiService {
     return (await this.client.admin.unlisted.get()) ?? [];
   }
 
-  /** Generates a new unlisted grid; its link is /g/{linkId}. */
-  async createUnlistedGrid(name: string | null, generation?: PuzzleGeneration): Promise<AdminUnlistedGridDto> {
-    const grid = await this.client.admin.unlisted.post(
-      { name: name || null },
-      { queryParameters: generationParameters(generation) },
-    );
+  /** Generates a draft special grid to look at. Nothing is stored and it has no link until it is saved. */
+  async draftUnlistedGrid(generation?: PuzzleGeneration): Promise<AdminUnlistedDraftDto> {
+    const draft = await this.client.admin.unlisted.drafts.post({ queryParameters: generationParameters(generation) });
+    if (!draft) throw new Error('The server sent no grid.');
+    return draft;
+  }
+
+  /** Saves a draft as a permanent special grid; its link is /g/{linkId}. */
+  async createUnlistedGrid(draftId: string, name: string | null): Promise<AdminUnlistedGridDto> {
+    const grid = await this.client.admin.unlisted.post({ draftId, name: name || null });
     if (!grid) throw new Error('The server sent no grid.');
     return grid;
   }

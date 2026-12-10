@@ -154,7 +154,8 @@ public partial class SharedResultController(
     /// <summary>
     /// Replaces the site-wide title, description and Open Graph / Twitter tags of index.html with the shared result's.
     /// </summary>
-    public static string WithPreview(string html, string title, string description, string url, string image)
+    public static string WithPreview(string html, string title, string description, string url, string image,
+        string imageAlt = "The grid's cells coloured by rarity, without the anime")
     {
         var e = HtmlEncoder.Default;
         html = PreviewMeta().Replace(html, "");
@@ -170,7 +171,7 @@ public partial class SharedResultController(
         Meta("property", "og:description", description);
         Meta("property", "og:url", url);
         Meta("property", "og:image", image);
-        Meta("property", "og:image:alt", "The grid's cells coloured by rarity, without the anime");
+        Meta("property", "og:image:alt", imageAlt);
         Meta("name", "twitter:card", "summary_large_image");
         Meta("name", "twitter:title", title);
         Meta("name", "twitter:description", description);
@@ -180,7 +181,12 @@ public partial class SharedResultController(
         return head < 0 ? html : html.Insert(head, tags.ToString());
     }
 
-    private async Task<string> IndexHtml()
+    private Task<string> IndexHtml() => ReadIndexHtml(environment);
+
+    /// <summary>
+    /// The built index.html, or a bare page where there is none (tests, backend-only runs).
+    /// </summary>
+    public static async Task<string> ReadIndexHtml(IWebHostEnvironment environment)
     {
         var file = environment.WebRootFileProvider.GetFileInfo("index.html");
         if (!file.Exists)

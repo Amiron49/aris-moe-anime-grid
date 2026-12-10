@@ -117,8 +117,22 @@ public record AdminUnlistedGridDto(
     AdminPuzzleStatsDto Stats,
     int Difficulty);
 
+/// <summary>
+/// A generated special grid that isn't saved yet: no link, and it is forgotten after an hour or a restart unless an
+/// admin saves it.
+/// </summary>
+/// <param name="DraftId">What to pass to save it.</param>
+/// <param name="Difficulty">How hard the whole grid is, 0 to 100, as for daily grids.</param>
+public record AdminUnlistedDraftDto(
+    Guid DraftId,
+    AdminRestrictionDto[] Columns,
+    AdminRestrictionDto[] Rows,
+    AdminCellPreviewDto[] Cells,
+    int Difficulty);
+
+/// <param name="DraftId">The draft to save, from generating one.</param>
 /// <param name="Name">An optional name, at most 100 characters, shown to players as the grid's title.</param>
-public record AdminCreateUnlistedGridRequest(string? Name);
+public record AdminCreateUnlistedGridRequest(Guid DraftId, string? Name);
 
 /// <param name="Name">The new name, at most 100 characters; empty removes it.</param>
 public record AdminRenameUnlistedGridRequest(string? Name);
