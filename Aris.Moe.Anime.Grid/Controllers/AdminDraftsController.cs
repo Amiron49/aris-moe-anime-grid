@@ -12,7 +12,8 @@ namespace Aris.Moe.Anime.Grid.Controllers;
 /// <summary>
 /// Draft grids: generated for an admin to look at before anything is stored. A draft is kept by passing its ID to
 /// a day's generate or replace (<see cref="AdminDailyController"/>) or to saving a special grid
-/// (<see cref="AdminUnlistedController"/>). Drafts live in memory for an hour or until a restart. For admins.
+/// (<see cref="AdminUnlistedController"/>). Drafts are stored for an hour (TemporaryGrids:DraftLifetime), then deleted unless kept. For
+/// admins.
 /// </summary>
 [ApiController]
 [Route("admin/drafts")]
@@ -49,7 +50,7 @@ public class AdminDraftsController(
                 new ErrorDto(string.Join("; ", result.Errors.Select(e => e.Message))));
 
         var grid = result.Value;
-        drafts.Add(grid);
+        await drafts.Add(grid);
         var (columns, rows, cells, difficulty) = await Preview(dailyPuzzle, grid);
         return Ok(new AdminGridDraftDto(grid.Id, columns, rows, cells, difficulty));
     }

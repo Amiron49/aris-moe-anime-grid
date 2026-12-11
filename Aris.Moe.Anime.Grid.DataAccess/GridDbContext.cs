@@ -22,6 +22,7 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
     public DbSet<DbGridDefinition> GridDefinitions { get; set; } = null!;
     public DbSet<DbDailyChallenge> DailyChallenges { get; set; } = null!;
     public DbSet<DbUnlistedGrid> UnlistedGrids { get; set; } = null!;
+    public DbSet<DbTemporaryGrid> TemporaryGrids { get; set; } = null!;
     public DbSet<DbAnimeGrid> AnimeGrids { get; set; } = null!;
     public DbSet<DbAnimeGridEntry> AnimeGridEntries { get; set; } = null!;
     public DbSet<DbAnimeGridOwner> AnimeGridOwners { get; set; } = null!;
@@ -74,6 +75,16 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
         modelBuilder.Entity<DbUnlistedGrid>()
             .HasIndex(u => u.Token)
             .IsUnique();
+
+        modelBuilder.Entity<DbTemporaryGrid>().HasIndex(t => t.Token).IsUnique();
+        modelBuilder.Entity<DbTemporaryGrid>().HasIndex(t => t.ExpiresAt);
+        modelBuilder.Entity<DbTemporaryGrid>().HasIndex(t => new { t.OwnerId, t.Kind });
+        modelBuilder.Entity<DbTemporaryGrid>().Property(t => t.Kind).HasConversion<string>().HasMaxLength(16);
+        modelBuilder.Entity<DbTemporaryGrid>()
+            .HasOne(t => t.GridDefinition)
+            .WithMany()
+            .HasForeignKey(t => t.GridDefinitionId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<DbAnimeGrid>()
             .HasIndex(g => g.GridDefinitionId);

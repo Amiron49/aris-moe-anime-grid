@@ -182,6 +182,95 @@ public class GridRepository(GridDbContext db, AnimeRestrictionSerializer seriali
         return true;
     }
 
+    public async Task<TemporaryGrid> SaveTemporary(GridDefinition grid, TemporaryGridKind kind, Guid? ownerId,
+        TimeSpan lifetime)
+    {
+        await Stage(grid);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var row = new DbTemporaryGrid
+        {
+            GridDefinitionId = grid.Id,
+            Kind = kind,
+            Token = Guid.NewGuid(),
+            OwnerId = ownerId,
+            CreatedAt = now,
+            ExpiresAt = now + lifetime
+        };
+        db.TemporaryGrids.Add(row);
+        await db.SaveChangesAsync();
+        return ToTemporary(row, grid);
+    }
+
+    public Task<TemporaryGrid?> GetTemporary(Guid gridDefinitionId, TemporaryGridKind kind) =>
+        FindTemporary(t => t.GridDefinitionId == gridDefinitionId && t.Kind == kind);
+
+    public Task<TemporaryGrid?> GetTemporaryByToken(Guid token, TemporaryGridKind kind) =>
+        FindTemporary(t => t.Token == token && t.Kind == kind);
+
+    private async Task<TemporaryGrid?> FindTemporary(System.Linq.Expressions.Expression<Func<DbTemporaryGrid, bool>> match)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var row = await db.TemporaryGrids.AsNoTracking()
+            .Include(t => t.GridDefinition)
+            .Where(match)
+            .FirstOrDefaultAsync(t => t.ExpiresAt > now);
+        return row == null ? null : ToTemporary(row, Map(row.GridDefinition));
+    }
+
+    public async Task<IReadOnlyList<TemporaryGrid>> ListTemporary(Guid ownerId, TemporaryGridKind kind)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var rows = await db.TemporaryGrids.AsNoTracking()
+            .Include(t => t.GridDefinition)
+            .Where(t => t.OwnerId == ownerId && t.Kind == kind && t.ExpiresAt > now)
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
+        return rows.Select(r => ToTemporary(r, Map(r.GridDefinition))).ToList();
+    }
+
+    public Task<int> CountTemporary(TemporaryGridKind kind, Guid? ownerId = null)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var rows = db.TemporaryGrids.Where(t => t.Kind == kind && t.ExpiresAt > now);
+        if (ownerId != null)
+            rows = rows.Where(t => t.OwnerId == ownerId);
+        return rows.CountAsync();
+    }
+
+    public async Task<bool> KeepTemporary(Guid gridDefinitionId) =>
+        await db.TemporaryGrids.Where(t => t.GridDefinitionId == gridDefinitionId).ExecuteDeleteAsync() > 0;
+
+    public async Task<int> DeleteExpiredTemporary(int batchSize, CancellationToken ct = default)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var expired = await db.TemporaryGrids
+            .Where(t => t.ExpiresAt <= now)
+            .OrderBy(t => t.ExpiresAt)
+            .Select(t => t.GridDefinitionId)
+            .Take(batchSize)
+            .ToListAsync(ct);
+        if (expired.Count == 0)
+            return 0;
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // The database deletes the plays (and their cells and guesses) and the TemporaryGrids rows with the grid. A
+        // grid that also became a day's or a special grid is never deleted; it only loses its expiry.
+        await db.GridDefinitions
+            .Where(g => expired.Contains(g.Id)
+                        && !db.DailyChallenges.Any(d => d.GridDefinitionId == g.Id)
+                        && !db.UnlistedGrids.Any(u => u.GridDefinitionId == g.Id))
+            .ExecuteDeleteAsync(ct);
+        await db.TemporaryGrids.Where(t => expired.Contains(t.GridDefinitionId)).ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+        return expired.Count;
+    }
+
+    private static TemporaryGrid ToTemporary(DbTemporaryGrid row, GridDefinition grid) =>
+        new(row.Token, grid, row.Kind, row.OwnerId, Utc(row.CreatedAt), Utc(row.ExpiresAt));
+
+    private static DateTimeOffset Utc(DateTime value) =>
+        new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
     private GridDefinition Map(DbGridDefinition dbGrid)
     {
         var columns = DeserializeRestrictions(dbGrid.ColumnsJson);

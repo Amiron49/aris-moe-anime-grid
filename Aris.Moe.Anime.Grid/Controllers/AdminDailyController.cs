@@ -72,7 +72,7 @@ public class AdminDailyController(
     {
         if (InvalidMinimum(minMatches, dailyOptions.CurrentValue) is { } invalid)
             return invalid;
-        var draft = draftId is { } id ? drafts.Get(id) : null;
+        var draft = draftId is { } id ? await drafts.Get(id) : null;
         if (draftId != null && draft == null)
             return NotFound(AdminDraftsController.DraftGone);
 
@@ -82,7 +82,7 @@ public class AdminDailyController(
         if (result.IsFailed)
             return Conflict(new ErrorDto(string.Join("; ", result.Errors.Select(e => e.Message))));
         if (draft != null)
-            drafts.Remove(draft.Id);
+            await drafts.Keep(draft.Id);
 
         return Created($"/admin/daily/{date:yyyy-MM-dd}", await Preview(date, result.Value));
     }
@@ -106,7 +106,7 @@ public class AdminDailyController(
     {
         if (InvalidMinimum(minMatches, dailyOptions.CurrentValue) is { } invalid)
             return invalid;
-        var draft = draftId is { } id ? drafts.Get(id) : null;
+        var draft = draftId is { } id ? await drafts.Get(id) : null;
         if (draftId != null && draft == null)
             return NotFound(AdminDraftsController.DraftGone);
 
@@ -122,7 +122,7 @@ public class AdminDailyController(
         }
 
         if (draft != null)
-            drafts.Remove(draft.Id);
+            await drafts.Keep(draft.Id);
         return Ok(await Preview(date, result.Value.Grid));
     }
 

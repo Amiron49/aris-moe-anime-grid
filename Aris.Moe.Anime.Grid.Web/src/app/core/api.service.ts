@@ -21,6 +21,8 @@ import {
   LeaderboardDto,
   LeaderboardPeriod,
   PlayerStatsDto,
+  PracticeGridDto,
+  PracticeOverviewDto,
   GridStateDto,
   RevealDto,
   ScoreRecalculationStatusDto,
@@ -37,8 +39,8 @@ export interface PuzzleGeneration {
 }
 
 /**
- * Which grid a game request is about: a day's grid (today when no date is given), or an unlisted grid by the ID from
- * its link (/g/:id). An unlisted grid wins when both are given.
+ * Which grid a game request is about: a day's grid (today when no date is given), or an unlisted grid (a special or a
+ * practice grid) by the ID from its link (/g/:id). An unlisted grid wins when both are given.
  */
 export interface GridRef {
   /** yyyy-mm-dd, for archive plays. */
@@ -103,6 +105,20 @@ export class ApiService {
     });
     if (!reveal) throw new Error('The server sent no answers.');
     return reveal;
+  }
+
+  /** The player's practice grids that haven't expired yet, newest first. */
+  async practiceGrids(): Promise<PracticeOverviewDto> {
+    const overview = await this.client.practice.get();
+    if (!overview) throw new Error('The server sent no practice grids.');
+    return overview;
+  }
+
+  /** Generates a new practice grid for the player, playable through its link ID like a special grid. */
+  async createPracticeGrid(): Promise<PracticeGridDto> {
+    const grid = await this.client.practice.post();
+    if (!grid?.linkId) throw new Error('The server sent no practice grid.');
+    return grid;
   }
 
   async sharedResult(shareId: string): Promise<SharedResultDto> {

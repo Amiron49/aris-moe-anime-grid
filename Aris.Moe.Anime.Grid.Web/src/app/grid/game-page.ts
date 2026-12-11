@@ -24,8 +24,8 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
 const skeletonLines = ['80%', '60%', '70%'];
 
 /**
- * The daily puzzle: the grid, the picker and, once finished, the result. Also plays unlisted grids (/g/:id), which an
- * admin shares by link and which never count for stats, streaks or leaderboards.
+ * The daily puzzle: the grid, the picker and, once finished, the result. Also plays unlisted grids (/g/:id): special
+ * grids an admin shares by link and practice grids players make. Neither counts for stats, streaks or leaderboards.
  */
 @Component({
   selector: 'app-game-page',
@@ -50,6 +50,12 @@ export class GamePage {
     return id ? { unlisted: id } : { date: this.date() };
   });
   protected readonly isUnlisted = computed(() => !!this.id());
+  protected readonly isPractice = computed(() => !!this.grid()?.practiceExpiresAt);
+  /** How long until a practice grid is deleted, like "5h 03m 10s"; null for any other grid. */
+  protected readonly practiceLeft = computed(() => {
+    const expires = this.grid()?.practiceExpiresAt;
+    return expires ? formatCountdown(expires.getTime() - this.clock.now()) : null;
+  });
 
   protected readonly grid = signal<GridStateDto | null>(null);
   protected readonly loadError = signal<string | null>(null);

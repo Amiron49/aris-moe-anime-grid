@@ -95,6 +95,11 @@ service's `environment` in `deploy/compose.yaml`.
 | `Limits__MaxGuessesPerGrid` | `2000` | Guesses one grid takes, right or wrong. `0`: off. |
 | `Limits__DatabaseAlertSizeMb` | `500` | Alert from this size (database file plus WAL). |
 | `Limits__DatabaseMaxSizeMb` | `1024` | No new players from this size on. |
+| `TemporaryGrids__MaxPracticeGridsPerPlayer` | `10` | Practice grids one player can have at once. `0`: off. |
+| `TemporaryGrids__MaxPracticeGrids` | `2000` | Practice grids all players together can have at once; new ones are refused past it (also when the database is full). `0`: off. |
+| `TemporaryGrids__PracticeLifetime` | `1.00:00:00` | How long a practice grid lasts before it is deleted with every play of it. |
+| `TemporaryGrids__PracticeEnabled` | `true` | `false` stops new practice grids; existing ones stay playable until they expire. |
+| `RateLimiting__PracticeGridsPerMinute` | `5` | New practice grids per minute from one address. |
 
 Litestream uploads changes every 10 seconds (`LITESTREAM_SYNC_INTERVAL`, default `10s`) instead of every second,
 which cuts R2 write operations about tenfold. At most the last 10 seconds of changes are lost if the server dies.

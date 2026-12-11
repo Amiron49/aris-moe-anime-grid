@@ -31,24 +31,30 @@ public class PlayerGridService(
     /// <summary>
     /// The grid a request is about: a day's grid (<paramref name="Date"/> set) or an unlisted grid
     /// (<paramref name="UnlistedId"/> set, the ID from its link, with its optional <paramref name="UnlistedName"/>).
+    /// A practice grid is an unlisted grid with <paramref name="ExpiresAt"/>.
     /// </summary>
-    public record PlayTarget(DateOnly? Date, string? UnlistedId, GridDefinition Grid, string? UnlistedName = null)
+    public record PlayTarget(DateOnly? Date, string? UnlistedId, GridDefinition Grid, string? UnlistedName = null,
+        DateTimeOffset? ExpiresAt = null)
     {
         public bool IsUnlisted => UnlistedId != null;
     }
 
     /// <summary>
-    /// The unlisted grid named by <paramref name="unlisted"/> (the ID from its link) if one is given, otherwise the grid
-    /// of <paramref name="date"/> as in <see cref="ResolveGrid"/>.
+    /// The unlisted grid named by <paramref name="unlisted"/> (the ID from its link: a special grid or a practice grid)
+    /// if one is given, otherwise the grid of <paramref name="date"/> as in <see cref="ResolveGrid"/>.
     /// </summary>
     public async Task<(PlayTarget? Target, DateError Error)> Resolve(DateOnly? date, string? unlisted)
     {
         if (unlisted != null)
         {
-            var found = ShareIds.Decode(unlisted) is { } token ? await grids.GetUnlisted(token) : null;
-            return found == null
-                ? (null, DateError.NoUnlistedGrid)
-                : (new PlayTarget(null, ShareIds.Encode(found.Token), found.Grid, found.Name), DateError.None);
+            if (ShareIds.Decode(unlisted) is not { } token)
+                return (null, DateError.NoUnlistedGrid);
+            if (await grids.GetUnlisted(token) is { } special)
+                return (new PlayTarget(null, ShareIds.Encode(special.Token), special.Grid, special.Name), DateError.None);
+            if (await grids.GetTemporaryByToken(token, TemporaryGridKind.Practice) is { } practice)
+                return (new PlayTarget(null, ShareIds.Encode(practice.Token), practice.Grid, null, practice.ExpiresAt),
+                    DateError.None);
+            return (null, DateError.NoUnlistedGrid);
         }
 
         var (target, grid, error) = await ResolveGrid(date);
@@ -98,12 +104,13 @@ public class PlayerGridService(
     }
 
     public Task<GridStateDto> ToDto(PlayTarget target, AnimeGrid grid) =>
-        ToDto(target.Date, grid, target.UnlistedId, target.UnlistedName);
+        ToDto(target.Date, grid, target.UnlistedId, target.UnlistedName, target.ExpiresAt);
 
     /// <param name="unlistedId">The ID from the link of an unlisted grid; null for a day's grid.</param>
     /// <param name="unlistedName">The unlisted grid's name, if it has one.</param>
+    /// <param name="practiceExpiresAt">When a practice grid is deleted; null for any other grid.</param>
     public async Task<GridStateDto> ToDto(DateOnly? date, AnimeGrid grid, string? unlistedId = null,
-        string? unlistedName = null)
+        string? unlistedName = null, DateTimeOffset? practiceExpiresAt = null)
     {
         var definition = grid.GridDefinition;
         var score = grid.Grade();
@@ -137,7 +144,8 @@ public class PlayerGridService(
             // Result links (/r/...) only exist for a day's grid.
             grid.IsFinished && unlistedId == null ? ShareIds.Encode(grid.Id) : null,
             unlistedId,
-            unlistedName);
+            unlistedName,
+            practiceExpiresAt);
     }
 
     /// <summary>

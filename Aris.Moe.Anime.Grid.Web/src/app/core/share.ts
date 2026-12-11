@@ -38,7 +38,8 @@ export function buildShareText(grid: GridStateDto): string {
   if (grid.gaveUp) summary += ' (gave up)';
 
   if (grid.unlistedId) {
-    return [`Anime Grid · ${grid.unlistedName || 'special grid'}`, ...rows, summary, unlistedLink(grid.unlistedId)].join('\n');
+    const title = grid.unlistedName || (grid.practiceExpiresAt ? 'practice grid' : 'special grid');
+    return [`Anime Grid · ${title}`, ...rows, summary, unlistedLink(grid.unlistedId)].join('\n');
   }
   return [`Anime Grid ${grid.date?.toString() ?? ''}`, ...rows, summary, grid.shareId ? shareLink(grid.shareId) : siteUrl].join('\n');
 }

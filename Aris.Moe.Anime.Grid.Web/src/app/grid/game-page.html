@@ -1,7 +1,10 @@
 @if (grid(); as grid) {
   <header class="status">
     @if (isUnlisted()) {
-      <span><strong>{{ grid.unlistedName || 'Special grid' }}</strong></span>
+      <span><strong>{{ grid.unlistedName || (isPractice() ? 'Practice grid' : 'Special grid') }}</strong></span>
+      @if (practiceLeft(); as left) {
+        <span class="next">Deleted in {{ left }}</span>
+      }
     } @else {
       <span>{{ isArchive() ? 'Archive · ' : '' }}<strong>{{ grid.date?.toString() }}</strong></span>
       <span class="next">Next in {{ countdown() }}</span>
@@ -83,7 +86,13 @@
     <app-result [grid]="grid" [reveal]="reveal()" [revealError]="revealError()" />
   }
 
-  @if (isUnlisted()) {
+  @if (isPractice()) {
+    <p class="hint">
+      A practice grid. It doesn't count for your stats, streaks or the leaderboard, and it's deleted 24 hours after it
+      was made. Anyone you send its link can play it too.
+      <a routerLink="/practice">Practice grids</a> · <a routerLink="/">Play today's grid</a>
+    </p>
+  } @else if (isUnlisted()) {
     <p class="hint">
       A special grid, shared by link. It doesn't count for your stats, streaks or the leaderboard.
       <a routerLink="/">Play today's grid</a>

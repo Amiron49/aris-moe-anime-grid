@@ -72,7 +72,7 @@ public class UnlistedGridApiTests
     }
 
     [Test]
-    public async Task ADraft_IsNotStoredOrPlayable_UntilSaved_AndSavesOnlyOnce()
+    public async Task ADraft_IsOnlyTemporary_UntilSaved_AndSavesOnlyOnce()
     {
         await using var app = new TestApp();
         var draft = await Draft(app);
@@ -81,7 +81,7 @@ public class UnlistedGridApiTests
         using (var scope = app.Services.CreateScope())
         {
             var grids = scope.ServiceProvider.GetRequiredService<IGridRepository>();
-            await Assert.That(await grids.Get(draft.DraftId)).IsNull();
+            await Assert.That(await grids.GetTemporary(draft.DraftId, TemporaryGridKind.Draft)).IsNotNull();
             await Assert.That(await grids.ListUnlisted()).IsEmpty();
         }
 
@@ -92,6 +92,13 @@ public class UnlistedGridApiTests
         // The saved grid is exactly the previewed one.
         await Assert.That(grid.GridId).IsEqualTo(draft.DraftId);
         await Assert.That(grid.Columns.Select(c => c.Identity)).IsEquivalentTo(draft.Columns.Select(c => c.Identity));
+        using (var scope = app.Services.CreateScope())
+        {
+            // Kept for good: no longer a draft, so the cleanup leaves it alone.
+            var grids = scope.ServiceProvider.GetRequiredService<IGridRepository>();
+            await Assert.That(await grids.GetTemporary(draft.DraftId, TemporaryGridKind.Draft)).IsNull();
+            await Assert.That(await grids.Get(draft.DraftId)).IsNotNull();
+        }
 
         var again = await app.CreateClient().SendAsync(Admin(HttpMethod.Post, "/admin/unlisted",
             new AdminCreateUnlistedGridRequest(draft.DraftId, null)));

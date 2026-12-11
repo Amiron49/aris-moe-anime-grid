@@ -128,4 +128,45 @@ public class GridRepositoryTests
         var schedule = await repository.GetSchedule(Day.AddDays(1), Day.AddDays(5));
         await Assert.That(schedule.Select(s => s.Date)).IsEquivalentTo([Day.AddDays(1), Day.AddDays(2)]);
     }
+
+    [Test]
+    public async Task TemporaryGrids_ExpireAndAreDeleted_UnlessKeptOrInUse()
+    {
+        using var db = new TestDatabase();
+        using var scope = db.Scope();
+        var repository = scope.ServiceProvider.GetRequiredService<IGridRepository>();
+        var player = Guid.NewGuid();
+
+        var practice = await repository.SaveTemporary(TestDatabase.SimpleGrid(), TemporaryGridKind.Practice, player,
+            TimeSpan.FromHours(24));
+        var kept = await repository.SaveTemporary(TestDatabase.SimpleGrid(), TemporaryGridKind.Draft, null,
+            TimeSpan.FromHours(1));
+        var scheduled = await repository.SaveTemporary(TestDatabase.SimpleGrid(), TemporaryGridKind.Draft, null,
+            TimeSpan.FromHours(1));
+        await Assert.That(await repository.KeepTemporary(kept.Grid.Id)).IsTrue();
+        await Assert.That(await repository.KeepTemporary(kept.Grid.Id)).IsFalse();
+        // Used as a day's grid but never released: the cleanup still must not delete it.
+        await repository.AssignToDate(scheduled.Grid.Id, Day);
+
+        await Assert.That(await repository.CountTemporary(TemporaryGridKind.Practice, player)).IsEqualTo(1);
+        await Assert.That((await repository.ListTemporary(player, TemporaryGridKind.Practice)).Single().Token)
+            .IsEqualTo(practice.Token);
+        // A practice grid is not a draft, and the other way round.
+        await Assert.That(await repository.GetTemporary(practice.Grid.Id, TemporaryGridKind.Draft)).IsNull();
+
+        db.Time.Advance(TimeSpan.FromHours(2));
+        await Assert.That(await repository.GetTemporary(scheduled.Grid.Id, TemporaryGridKind.Draft)).IsNull();
+        await Assert.That(await repository.DeleteExpiredTemporary(100)).IsEqualTo(1);
+        await Assert.That(await repository.Get(scheduled.Grid.Id)).IsNotNull();
+        await Assert.That(await repository.Get(kept.Grid.Id)).IsNotNull();
+        await Assert.That(await repository.GetTemporaryByToken(practice.Token, TemporaryGridKind.Practice)).IsNotNull();
+
+        db.Time.Advance(TimeSpan.FromHours(23));
+        await Assert.That(await repository.GetTemporaryByToken(practice.Token, TemporaryGridKind.Practice)).IsNull();
+        await Assert.That(await repository.DeleteExpiredTemporary(100)).IsEqualTo(1);
+        await Assert.That(await repository.DeleteExpiredTemporary(100)).IsEqualTo(0);
+        // A fresh scope: the bulk delete bypasses the first scope's change tracker.
+        using var after = db.Scope();
+        await Assert.That(await after.ServiceProvider.GetRequiredService<IGridRepository>().Get(practice.Grid.Id)).IsNull();
+    }
 }
