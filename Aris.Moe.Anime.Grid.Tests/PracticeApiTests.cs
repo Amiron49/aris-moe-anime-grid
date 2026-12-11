@@ -83,6 +83,81 @@ public class PracticeApiTests
         await Assert.That(leaderboard!.TotalPlayers).IsEqualTo(0);
     }
 
+    private static async Task<int[]> Answers(TestApp app, GridDefinition grid, int index)
+    {
+        using var scope = app.Services.CreateScope();
+        var (column, row) = grid.GetByIndex((uint)index)!.Value;
+        return (await scope.ServiceProvider.GetRequiredService<IAnimeSearch>().Matches(column, row)).Select(a => a.Id)
+            .ToArray();
+    }
+
+    [Test]
+    public async Task OnAPracticeGrid_PicksCanBeChangedAndRemoved_UntilGivingUp()
+    {
+        await using var app = new TestApp();
+        var player = AccountApiTests.Browser(app);
+        var practice = await Create(player);
+        GridDefinition definition;
+        using (var scope = app.Services.CreateScope())
+            definition = (await scope.ServiceProvider.GetRequiredService<IGridRepository>()
+                .GetTemporaryByToken(ShareIds.Decode(practice.LinkId)!.Value, TemporaryGridKind.Practice))!.Grid;
+
+        // Fill every cell (each with its first answer not used elsewhere): the grid is finished.
+        var used = new HashSet<int>();
+        GridStateDto state = null!;
+        for (var i = 0; i < definition.Slots; i++)
+        {
+            var answer = (await Answers(app, definition, i)).First(used.Add);
+            var response = await player.PostAsJsonAsync("/DailyAnimeGrid/SetCell",
+                new SetCellRequest(i, answer, null, practice.LinkId), Json);
+            state = (await response.Content.ReadFromJsonAsync<SetCellResponse>(Json))!.Grid;
+        }
+        await Assert.That(state.IsFinished).IsTrue();
+
+        // Re-pick a filled cell with another fitting anime.
+        var other = (await Answers(app, definition, 0)).First(id => !used.Contains(id));
+        var repick = await player.PostAsJsonAsync("/DailyAnimeGrid/SetCell",
+            new SetCellRequest(0, other, null, practice.LinkId), Json);
+        var repicked = (await repick.Content.ReadFromJsonAsync<SetCellResponse>(Json))!;
+        await Assert.That(repicked.Success).IsTrue();
+        await Assert.That(repicked.Grid.Cells.Single(c => c.Index == 0).Anime!.Id).IsEqualTo(other);
+
+        // Remove a pick: the grid is open again.
+        var clear = await player.PostAsJsonAsync("/DailyAnimeGrid/ClearCell", new ClearCellRequest(4, practice.LinkId), Json);
+        await Assert.That(clear.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var cleared = (await clear.Content.ReadFromJsonAsync<GridStateDto>(Json))!;
+        await Assert.That(cleared.Cells.Single(c => c.Index == 4).Anime).IsNull();
+        await Assert.That(cleared.IsFinished).IsFalse();
+        var again = await player.PostAsJsonAsync("/DailyAnimeGrid/ClearCell", new ClearCellRequest(4, practice.LinkId), Json);
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+
+        // After giving up, picks are final.
+        await player.PostAsJsonAsync("/DailyAnimeGrid/GiveUp", new GiveUpRequest(null, practice.LinkId), Json);
+        var late = await player.PostAsJsonAsync("/DailyAnimeGrid/ClearCell", new ClearCellRequest(0, practice.LinkId), Json);
+        await Assert.That(late.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task OnADaysGrid_PicksStayFinal()
+    {
+        await using var app = new TestApp();
+        var player = AccountApiTests.Browser(app);
+        var today = (await player.GetFromJsonAsync<GridStateDto>("/DailyAnimeGrid", Json))!;
+        await Assert.That(today.PracticeExpiresAt).IsNull();
+        GridDefinition definition;
+        using (var scope = app.Services.CreateScope())
+            definition = (await scope.ServiceProvider.GetRequiredService<Core.Daily.IDailyPuzzleService>()
+                .GetForDate(today.Today))!;
+
+        var answers = await Answers(app, definition, 0);
+        await player.PostAsJsonAsync("/DailyAnimeGrid/SetCell", new SetCellRequest(0, answers[0], null), Json);
+        var repick = await player.PostAsJsonAsync("/DailyAnimeGrid/SetCell", new SetCellRequest(0, answers[1], null), Json);
+        var result = (await repick.Content.ReadFromJsonAsync<SetCellResponse>(Json))!;
+        await Assert.That(result.Success).IsFalse();
+        await Assert.That(result.Counted).IsFalse();
+        await Assert.That(result.Grid.Cells.Single(c => c.Index == 0).Anime!.Id).IsEqualTo(answers[0]);
+    }
+
     [Test]
     public async Task AnExpiredPracticeGrid_IsDeleted_WithEveryPlay()
     {

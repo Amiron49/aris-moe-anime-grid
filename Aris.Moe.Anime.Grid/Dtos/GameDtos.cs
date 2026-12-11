@@ -55,6 +55,9 @@ public record GridStateDto(
 /// instead of a day's.</param>
 public record SetCellRequest(int Index, int AnimeId, DateOnly? Date, string? Unlisted = null);
 
+/// <param name="Unlisted">The ID from the practice grid's link. Only practice grids let picks be removed.</param>
+public record ClearCellRequest(int Index, string Unlisted);
+
 public record SetCellResponse(bool Success, bool Counted, string? ErrorMessage, GridStateDto Grid);
 
 /// <param name="Date">The puzzle date (today if none is given). Ignored when <paramref name="Unlisted"/> is set.</param>

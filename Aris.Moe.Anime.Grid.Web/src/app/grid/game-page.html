@@ -58,7 +58,8 @@
               <app-cell
                 [cell]="cell"
                 [flash]="flashIndex() === cell.index"
-                [locked]="!!grid.isFinished"
+                [locked]="!!grid.isFinished && !canChangePicks()"
+                [editable]="canChangePicks()"
                 [label]="cellLabel(cell.index ?? 0)"
                 (pick)="openPicker($event)" />
             </td>
@@ -88,8 +89,8 @@
 
   @if (isPractice()) {
     <p class="hint">
-      A practice grid. It doesn't count for your stats, streaks or the leaderboard, and it's deleted 24 hours after it
-      was made. Anyone you send its link can play it too.
+      A practice grid. Tap a filled cell to change or remove your pick, until you give up. It doesn't count for your
+      stats, streaks or the leaderboard, and it's deleted 24 hours after it was made. Anyone you send its link can play it too.
       <a routerLink="/practice">Practice grids</a> · <a routerLink="/">Play today's grid</a>
     </p>
   } @else if (isUnlisted()) {
@@ -108,8 +109,10 @@
       [possible]="pickerPossible()"
       [date]="date()"
       [unlisted]="id()"
+      [current]="pickerCurrent()"
       [error]="pickerError()"
       (picked)="guess($event)"
+      (remove)="removePick()"
       (close)="closePicker()" />
   }
 } @else if (loadError()) {

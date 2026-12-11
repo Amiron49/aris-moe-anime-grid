@@ -37,6 +37,11 @@ public class PlayerGridService(
         DateTimeOffset? ExpiresAt = null)
     {
         public bool IsUnlisted => UnlistedId != null;
+
+        /// <summary>
+        /// A practice grid: its picks can be changed or removed until the player gives up.
+        /// </summary>
+        public bool IsPractice => ExpiresAt != null;
     }
 
     /// <summary>

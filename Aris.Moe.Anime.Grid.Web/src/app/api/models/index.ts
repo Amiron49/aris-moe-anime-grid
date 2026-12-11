@@ -746,6 +746,16 @@ export interface CellDto extends AdditionalDataHolder, Parsable {
      */
     tier?: RarityTier | null;
 }
+export interface ClearCellRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The index property
+     */
+    index?: number | null;
+    /**
+     * The ID from the practice grid's link. Only practice grids let picks be removed.
+     */
+    unlisted?: string | null;
+}
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
@@ -988,6 +998,15 @@ export function createArchiveEntryDtoFromDiscriminatorValue(parseNode: ParseNode
 // @ts-ignore
 export function createCellDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoCellDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ClearCellRequest}
+ */
+// @ts-ignore
+export function createClearCellRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoClearCellRequest;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1788,6 +1807,18 @@ export function deserializeIntoCellDto(cellDto: Partial<CellDto> | undefined = {
 }
 /**
  * The deserialization information for the current model
+ * @param ClearCellRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoClearCellRequest(clearCellRequest: Partial<ClearCellRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "index": n => { clearCellRequest.index = n.getNumberValue(); },
+        "unlisted": n => { clearCellRequest.unlisted = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param DiscordLinkPreviewDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -2543,7 +2574,7 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      */
     nextGridAt?: Date | null;
     /**
-     * For a practice grid (an unlisted grid a player made, with the link    /p/{UnlistedId}), when it is deleted with every play of it; otherwise null.
+     * For a practice grid (an unlisted grid a player made, with the link    /g/{UnlistedId} like a special grid), when it is deleted with every play of it; otherwise null.
      */
     practiceExpiresAt?: Date | null;
     /**
@@ -2833,7 +2864,7 @@ export interface PlayerStatsDto extends AdditionalDataHolder, Parsable {
     tierCounts?: TierCountsDto | null;
 }
 /**
- * A practice grid the player made: playable at /p/{LinkId} until ExpiresAt, then deleted withevery play of it. It never counts for the archive, stats, streaks or leaderboards.
+ * A practice grid the player made: playable at /g/{LinkId} (like a special grid) until ExpiresAt, then deleted withevery play of it. It never counts for the archive, stats, streaks or leaderboards.
  */
 export interface PracticeGridDto extends AdditionalDataHolder, Parsable {
     /**
@@ -3475,6 +3506,19 @@ export function serializeCellDto(writer: SerializationWriter, cellDto: Partial<C
     writer.writeNumberValue("score", cellDto.score);
     writer.writeEnumValue<RarityTier>("tier", cellDto.tier);
     writer.writeAdditionalData(cellDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param ClearCellRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeClearCellRequest(writer: SerializationWriter, clearCellRequest: Partial<ClearCellRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!clearCellRequest || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("index", clearCellRequest.index);
+    writer.writeStringValue("unlisted", clearCellRequest.unlisted);
+    writer.writeAdditionalData(clearCellRequest.additionalData);
 }
 /**
  * Serializes information the current object

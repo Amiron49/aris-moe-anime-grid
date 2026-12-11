@@ -129,3 +129,46 @@ describe('PracticePage', () => {
     expect(text(el)).toContain('the most you can have at once');
   });
 });
+
+describe('GamePage picks on a practice grid', () => {
+  const filled = {
+    ...practiceState,
+    cells: practiceState.cells.map((c) =>
+      c.index === 0 ? { ...c, anime: { id: 7, title: 'Cowboy Bebop' }, score: 40, tier: 'Common' } : c,
+    ),
+  };
+
+  it('opens a filled cell to replace or remove its pick', async () => {
+    const getGrid = vi.fn().mockResolvedValue(filled);
+    const clearCell = vi.fn().mockResolvedValue(practiceState);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { getGrid, clearCell, search: vi.fn() } }],
+    });
+    const fixture = TestBed.createComponent(GamePage);
+    fixture.componentRef.setInput('id', 'abcdefghijklmnopqrstuv');
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    (el.querySelector('button[aria-label="Change or remove Cowboy Bebop"]') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(text(el.querySelector('.current')!)).toContain('Your pick: Cowboy Bebop');
+
+    button(el, 'Remove pick').click();
+    await settle(fixture);
+    expect(clearCell).toHaveBeenCalledWith(0, 'abcdefghijklmnopqrstuv');
+    expect(el.querySelector('app-picker')).toBeNull();
+    expect(el.querySelector('button[aria-label="Change or remove Cowboy Bebop"]')).toBeNull();
+  });
+
+  it('keeps picks final after giving up', async () => {
+    const getGrid = vi.fn().mockResolvedValue({ ...filled, gaveUp: true, isFinished: true });
+    const reveal = vi.fn().mockResolvedValue({ cells: [] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { getGrid, reveal } }],
+    });
+    const fixture = TestBed.createComponent(GamePage);
+    fixture.componentRef.setInput('id', 'abcdefghijklmnopqrstuv');
+    await settle(fixture);
+    expect((fixture.nativeElement as HTMLElement).querySelector('button.editable')).toBeNull();
+  });
+});

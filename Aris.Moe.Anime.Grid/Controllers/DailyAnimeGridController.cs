@@ -79,17 +79,18 @@ public class DailyAnimeGridController(
 
         // A cap on stored guesses, so no one grid can grow the database without end. Not counted either.
         var maxGuesses = limits.CurrentValue.MaxGuessesPerGrid;
-        if (maxGuesses > 0 && grid.GuessCount >= maxGuesses && !grid.IsFinished)
+        var canChange = target.IsPractice;
+        if (maxGuesses > 0 && grid.GuessCount >= maxGuesses && (canChange ? !grid.GaveUp : !grid.IsFinished))
             return Ok(new SetCellResponse(false, false,
                 $"That's {maxGuesses} guesses, the most one grid takes. You can still give up to see the answers.",
                 await playerGrids.ToDto(target, grid)));
 
         // Only correct guesses are scored, so wrong guesses never cause an AniList lookup.
-        var check = grid.Check(request.Index, anime);
+        var check = grid.Check(request.Index, anime, canChange);
         var cellScore = check.Correct ? await rarity.CellScore(anime, ct) : 0;
         var now = timeProvider.GetUtcNow();
         var wasFinished = grid.IsFinished;
-        var outcome = grid.Guess(request.Index, anime, cellScore, now);
+        var outcome = grid.Guess(request.Index, anime, cellScore, now, canChange);
 
         if (outcome.Counted)
         {
@@ -104,6 +105,32 @@ public class DailyAnimeGridController(
             outcome.Counted,
             outcome.Correct ? null : UserMessage(outcome.Result),
             await playerGrids.ToDto(target, grid)));
+    }
+
+    /// <summary>
+    /// Removes the pick from a cell. Only on practice grids, whose picks can be changed until the player gives up
+    /// (also once every cell is filled; then the grid is open again). Picking a filled cell there replaces its pick.
+    /// </summary>
+    [HttpPost("ClearCell")]
+    [EnableRateLimiting(RateLimits.Guess)]
+    [ProducesResponseType<GridStateDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorDto>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GridStateDto>> ClearCell([FromBody] ClearCellRequest request)
+    {
+        var (target, error) = await playerGrids.Resolve(null, request.Unlisted);
+        if (target == null)
+            return NotFound(DateErrorDto(error));
+        if (!target.IsPractice)
+            return BadRequest(new ErrorDto("Picks can only be changed on practice grids."));
+
+        var grid = await playerGrids.LoadOrCreate(target.Grid);
+        var cleared = grid.Clear(request.Index);
+        if (cleared.IsFailed)
+            return BadRequest(new ErrorDto(UserMessage(cleared)));
+
+        await gridRepository.Update(grid);
+        return Ok(await playerGrids.ToDto(target, grid));
     }
 
     /// <summary>
