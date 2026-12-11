@@ -14,13 +14,28 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
         <span class="title">Anime no longer available</span>
       </div>
     } @else if (anime(); as anime) {
-      <div class="filled" data-state="filled">
-        @if (anime.coverUrl) {
-          <img [src]="anime.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
-        }
-        <span class="title">{{ anime.title }}</span>
-        <span class="tier">{{ emoji() }} {{ tier() }} · {{ cell().score }}</span>
-      </div>
+      @if (editable()) {
+        <button
+          type="button"
+          class="filled editable"
+          data-state="filled"
+          [attr.aria-label]="'Change or remove ' + anime.title"
+          (click)="pick.emit(cell().index ?? 0)">
+          @if (anime.coverUrl) {
+            <img [src]="anime.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          }
+          <span class="title">{{ anime.title }}</span>
+          <span class="tier">{{ emoji() }} {{ tier() }} · {{ cell().score }}</span>
+        </button>
+      } @else {
+        <div class="filled" data-state="filled">
+          @if (anime.coverUrl) {
+            <img [src]="anime.coverUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          }
+          <span class="title">{{ anime.title }}</span>
+          <span class="tier">{{ emoji() }} {{ tier() }} · {{ cell().score }}</span>
+        </div>
+      }
     } @else {
       <button
         type="button"
@@ -52,6 +67,8 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
       font-size: 0.7rem; line-height: 1.15; overflow: hidden;
     }
     .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .filled.editable { border: 0; padding: 0; margin: 0; font: inherit; text-align: left; cursor: pointer; background: var(--surface); }
+    .filled.editable:focus-visible { outline: 3px solid var(--fg); outline-offset: -3px; }
     .placeholder { justify-content: center; text-align: center; background: var(--surface); }
     @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
   `,
@@ -62,6 +79,8 @@ export class CellComponent {
   /** True when the round is over: empty cells stay empty. */
   readonly locked = input(false);
   readonly label = input('Pick an anime for this cell');
+  /** True when a filled cell's pick can be changed or removed (practice grids): tapping it opens the picker. */
+  readonly editable = input(false);
   readonly pick = output<number>();
 
   protected readonly anime = computed(() => animeOf(this.cell()));

@@ -65,22 +65,27 @@ public class AnimeGrid
     /// <summary>
     /// Checks a guess without changing anything.
     /// </summary>
-    public GuessOutcome Check(int index, AnimeInfo animeInfo)
+    /// <param name="allowChanges">Whether picks can be changed (practice grids): a filled cell can be picked again, also
+    /// once every cell is filled, until the player gives up.</param>
+    public GuessOutcome Check(int index, AnimeInfo animeInfo, bool allowChanges = false)
     {
-        if (IsFinished)
+        if (allowChanges ? GaveUp : IsFinished)
             return NotCounted(index, animeInfo, "Grid is finished.", "This grid is already finished.");
 
         if (index < 0 || index >= Entries.Length)
             return NotCounted(index, animeInfo, $"Index {index} is out of bounds.", "The selected slot is out of bounds.");
 
-        if (Entries[index] != null)
+        if (Entries[index] != null && !allowChanges)
             return NotCounted(index, animeInfo, $"Cell {index} is already filled.", "This cell is already filled.");
+
+        if (Entries[index]?.Id == animeInfo.Id)
+            return NotCounted(index, animeInfo, $"Cell {index} already holds this anime.", "This cell already has that anime.");
 
         var restrictions = GridDefinition.GetByIndex((uint)index);
         if (restrictions == null)
             return NotCounted(index, animeInfo, $"Could not find restrictions for index {index}.", "Could not find the requirements for this slot.");
 
-        if (Entries.Any(e => e?.Id == animeInfo.Id))
+        if (Entries.Where((_, i) => i != index).Any(e => e?.Id == animeInfo.Id))
             return Wrong(index, animeInfo, $"Anime '{animeInfo.Title}' (Id: {animeInfo.Id}) is already in the grid.",
                 $"'{animeInfo.Title}' is already in the grid.");
 
@@ -98,10 +103,11 @@ public class AnimeGrid
     /// <summary>
     /// Makes a guess. A correct guess fills and locks the cell with the given <paramref name="cellScore"/>. Every counted
     /// guess, right or wrong, increases <see cref="GuessCount"/>. The grid finishes when every cell is filled.
+    /// With <paramref name="allowChanges"/> (practice grids), a correct guess on a filled cell replaces its pick.
     /// </summary>
-    public GuessOutcome Guess(int index, AnimeInfo animeInfo, int cellScore, DateTimeOffset now)
+    public GuessOutcome Guess(int index, AnimeInfo animeInfo, int cellScore, DateTimeOffset now, bool allowChanges = false)
     {
-        var outcome = Check(index, animeInfo);
+        var outcome = Check(index, animeInfo, allowChanges);
         if (outcome.Counted)
             GuessCount++;
 
@@ -121,6 +127,23 @@ public class AnimeGrid
     /// Like <see cref="Guess"/> with a score of 0. Kept for callers that don't score.
     /// </summary>
     public Result TrySet(int index, AnimeInfo animeInfo) => Guess(index, animeInfo, 0, DateTimeOffset.UtcNow).Result;
+
+    /// <summary>
+    /// Empties a filled cell, for grids whose picks can be changed (practice grids). A grid that was finished by filling
+    /// every cell is open again. Not after giving up.
+    /// </summary>
+    public Result Clear(int index)
+    {
+        if (GaveUp)
+            return Result.Fail(new Error("Grid is finished.")).WithError(new UserFacingError("This grid is already finished."));
+        if (index < 0 || index >= Entries.Length || Entries[index] == null)
+            return Result.Fail(new Error($"Cell {index} is empty.")).WithError(new UserFacingError("This cell is already empty."));
+
+        Entries[index] = null;
+        CellScores[index] = null;
+        FinishedAt = null;
+        return Result.Ok();
+    }
 
     /// <summary>
     /// Ends the round. Empty cells stay empty and score 0.

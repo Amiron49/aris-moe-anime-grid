@@ -51,6 +51,14 @@ export class GamePage {
   });
   protected readonly isUnlisted = computed(() => !!this.id());
   protected readonly isPractice = computed(() => !!this.grid()?.practiceExpiresAt);
+  /** Practice grids let the player change or remove picks until they give up, even once every cell is filled. */
+  protected readonly canChangePicks = computed(() => this.isPractice() && !this.grid()?.gaveUp);
+  /** The title of the open cell's current pick, when it can be changed. */
+  protected readonly pickerCurrent = computed<string | null>(() => {
+    const index = this.pickerIndex();
+    if (index == null || !this.canChangePicks()) return null;
+    return this.grid()?.cells?.find((c) => c.index === index)?.anime?.title ?? null;
+  });
   /** How long until a practice grid is deleted, like "5h 03m 10s"; null for any other grid. */
   protected readonly practiceLeft = computed(() => {
     const expires = this.grid()?.practiceExpiresAt;
@@ -139,7 +147,7 @@ export class GamePage {
   }
 
   protected openPicker(index: number): void {
-    if (this.grid()?.isFinished) return;
+    if (this.grid()?.isFinished && !this.canChangePicks()) return;
     this.pickerError.set(null);
     this.pickerIndex.set(index);
   }
@@ -163,6 +171,22 @@ export class GamePage {
         this.picker()?.clearSelection();
         this.flash(index);
       }
+    } catch (e) {
+      this.pickerError.set(errorMessage(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async removePick(): Promise<void> {
+    const index = this.pickerIndex();
+    const unlisted = this.id();
+    if (index === null || !unlisted || this.busy()) return;
+    this.busy.set(true);
+    try {
+      this.reveal.set(null);
+      this.setGrid(await this.api.clearCell(index, unlisted));
+      this.closePicker();
     } catch (e) {
       this.pickerError.set(errorMessage(e));
     } finally {

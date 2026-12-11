@@ -33,6 +33,12 @@ export const minQueryLength = 2;
         </h2>
         <button type="button" class="close" (click)="close.emit()" aria-label="Close">✕</button>
       </div>
+      @if (current(); as current) {
+        <p class="current">
+          <span>Your pick: <strong>{{ current }}</strong>. Pick another anime to replace it.</span>
+          <button type="button" class="remove" (click)="remove.emit()">Remove pick</button>
+        </p>
+      }
       @if (possible() != null) {
         <p class="possible">
           {{ possible() }} possible {{ possible() === 1 ? 'anime fits' : 'anime fit' }} this cell
@@ -104,6 +110,8 @@ export const minQueryLength = 2;
     .head { display: flex; align-items: flex-start; gap: 0.5rem; }
     h2 { font-size: 1rem; margin: 0 0 0.5rem; flex: 1; }
     .x { font-weight: normal; }
+    .current { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: -0.25rem 0 0.5rem; font-size: 0.9rem; }
+    .remove { min-height: 36px; border: 1px solid var(--fg); background: var(--bg); color: var(--fg); cursor: pointer; }
     .possible { margin: -0.25rem 0 0.5rem; font-size: 0.85rem; color: var(--muted); }
     .close { min-width: 44px; min-height: 44px; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
     input { font: inherit; font-size: 1rem; padding: 0.6rem; border: 1px solid var(--fg); width: 100%; box-sizing: border-box; }
@@ -130,7 +138,11 @@ export class PickerComponent {
   readonly unlisted = input<string | undefined>(undefined);
   /** Set by the parent after a wrong guess. */
   readonly error = input<string | null>(null);
+  /** The title of the cell's current pick, when picks can be changed (practice grids). */
+  readonly current = input<string | null>(null);
   readonly picked = output<AnimeSearchResultDto>();
+  /** Asks to remove the current pick. */
+  readonly remove = output<void>();
   readonly close = output<void>();
 
   protected readonly minLength = minQueryLength;

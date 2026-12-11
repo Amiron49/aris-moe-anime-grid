@@ -6,6 +6,8 @@ import { createErrorDtoFromDiscriminatorValue, createGridStateDtoFromDiscriminat
 // @ts-ignore
 import { ArchiveRequestBuilderRequestsMetadata, type ArchiveRequestBuilder } from './archive/index.js';
 // @ts-ignore
+import { ClearCellRequestBuilderRequestsMetadata, type ClearCellRequestBuilder } from './clearCell/index.js';
+// @ts-ignore
 import { GiveUpRequestBuilderRequestsMetadata, type GiveUpRequestBuilder } from './giveUp/index.js';
 // @ts-ignore
 import { LeaderboardRequestBuilderRequestsMetadata, type LeaderboardRequestBuilder } from './leaderboard/index.js';
@@ -24,6 +26,10 @@ export interface DailyAnimeGridRequestBuilder extends BaseRequestBuilder<DailyAn
      * The Archive property
      */
     get archive(): ArchiveRequestBuilder;
+    /**
+     * The ClearCell property
+     */
+    get clearCell(): ClearCellRequestBuilder;
     /**
      * The GiveUp property
      */
@@ -77,6 +83,9 @@ export const DailyAnimeGridRequestBuilderUriTemplate = "{+baseurl}/DailyAnimeGri
 export const DailyAnimeGridRequestBuilderNavigationMetadata: Record<Exclude<keyof DailyAnimeGridRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
     archive: {
         requestsMetadata: ArchiveRequestBuilderRequestsMetadata,
+    },
+    clearCell: {
+        requestsMetadata: ClearCellRequestBuilderRequestsMetadata,
     },
     giveUp: {
         requestsMetadata: GiveUpRequestBuilderRequestsMetadata,

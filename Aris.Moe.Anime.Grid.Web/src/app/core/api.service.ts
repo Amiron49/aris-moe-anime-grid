@@ -90,6 +90,13 @@ export class ApiService {
     return response;
   }
 
+  /** Removes the pick from a cell of a practice grid (the only grids whose picks can change). */
+  async clearCell(index: number, unlisted: string): Promise<GridStateDto> {
+    const grid = await this.client.dailyAnimeGrid.clearCell.post({ index, unlisted });
+    if (!grid) throw new Error('The server sent no grid.');
+    return grid;
+  }
+
   async giveUp(ref: GridRef = {}): Promise<GridStateDto> {
     const grid = await this.client.dailyAnimeGrid.giveUp.post({
       date: toDateOnly(ref.date) ?? null,

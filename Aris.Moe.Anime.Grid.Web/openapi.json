@@ -1759,6 +1759,66 @@
         }
       }
     },
+    "/DailyAnimeGrid/ClearCell": {
+      "post": {
+        "tags": [
+          "DailyAnimeGrid"
+        ],
+        "summary": "Removes the pick from a cell. Only on practice grids, whose picks can be changed until the player gives up\r\n(also once every cell is filled; then the grid is open again). Picking a filled cell there replaces its pick.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearCellRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearCellRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearCellRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridStateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/DailyAnimeGrid/GiveUp": {
       "post": {
         "tags": [
@@ -3421,6 +3481,23 @@
         },
         "description": "One cell of the player's grid. Index runs row by row: index = row * size + column."
       },
+      "ClearCellRequest": {
+        "required": [
+          "index",
+          "unlisted"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unlisted": {
+            "type": "string",
+            "description": "The ID from the practice grid's link. Only practice grids let picks be removed."
+          }
+        }
+      },
       "DiscordLinkPreviewDto": {
         "required": [
           "username",
@@ -3737,7 +3814,7 @@
               "null",
               "string"
             ],
-            "description": "For a practice grid (an unlisted grid a player made, with the link\r\n    /p/{UnlistedId}), when it is deleted with every play of it; otherwise null.",
+            "description": "For a practice grid (an unlisted grid a player made, with the link\r\n    /g/{UnlistedId} like a special grid), when it is deleted with every play of it; otherwise null.",
             "format": "date-time"
           }
         },
@@ -4191,7 +4268,7 @@
             "format": "int32"
           }
         },
-        "description": "A practice grid the player made: playable at /p/{LinkId} until ExpiresAt, then deleted with\r\nevery play of it. It never counts for the archive, stats, streaks or leaderboards."
+        "description": "A practice grid the player made: playable at /g/{LinkId} (like a special grid) until ExpiresAt, then deleted with\r\nevery play of it. It never counts for the archive, stats, streaks or leaderboards."
       },
       "PracticeOverviewDto": {
         "required": [
