@@ -44,6 +44,11 @@ public class RateLimitingOptions
     /// Sign-in, account creation and Discord linking requests per minute for one player or IP.
     /// </summary>
     public int AuthPerMinute { get; set; } = 20;
+
+    /// <summary>
+    /// New practice grids per minute from one IP address. Making one takes the grid generator for about a second.
+    /// </summary>
+    public int PracticeGridsPerMinute { get; set; } = 5;
 }
 
 /// <summary>
@@ -85,6 +90,7 @@ public static class RateLimits
     public const string Search = "search";
     public const string Guess = "guess";
     public const string Auth = "auth";
+    public const string Practice = "practice";
 
     public static IServiceCollection AddGridRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
@@ -118,6 +124,8 @@ public static class RateLimits
             o.AddPolicy(Search, c => Bucket(c, Search, s => s.SearchesPerMinute));
             o.AddPolicy(Guess, c => Bucket(c, Guess, s => s.GuessesPerMinute));
             o.AddPolicy(Auth, c => Bucket(c, Auth, s => s.AuthPerMinute));
+            // By address only, so dropping the player cookie doesn't get around it.
+            o.AddPolicy(Practice, c => Bucket(c, Practice, s => s.PracticeGridsPerMinute, byIpOnly: true));
         });
         return services;
     }

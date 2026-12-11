@@ -58,11 +58,12 @@ public class AdminUnlistedController(
     {
         if (InvalidName(request.Name) is { } badName)
             return badName;
-        if (drafts.Get(request.DraftId) is not { } draft)
+        if (await drafts.Get(request.DraftId) is not { } draft)
             return NotFound(AdminDraftsController.DraftGone);
 
-        // Taken out first, so a double click can't save it twice.
-        drafts.Remove(request.DraftId);
+        // Kept first, so a double click can't save it twice.
+        if (!await drafts.Keep(request.DraftId))
+            return NotFound(AdminDraftsController.DraftGone);
         var unlisted = await gridRepository.SaveUnlisted(draft, request.Name);
 
         var stats = await admin.PuzzleStats([unlisted.Grid.Id], ct);

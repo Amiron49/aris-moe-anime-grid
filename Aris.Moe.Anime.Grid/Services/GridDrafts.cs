@@ -1,25 +1,24 @@
 using Aris.Moe.Anime.Grid.Core.Grid;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace Aris.Moe.Anime.Grid.Services;
 
 /// <summary>
-/// Generated grids an admin is looking at but hasn't kept yet. They live in memory only, for <see cref="Lifetime"/> or
-/// until a restart, and are stored only once the admin confirms (as a day's grid or a special grid).
+/// Generated grids an admin is looking at but hasn't kept yet. They are stored as temporary grids (like practice
+/// grids), so they survive a restart, and are deleted by <see cref="TemporaryGridCleanupService"/> once
+/// <see cref="TemporaryGridOptions.DraftLifetime"/> has passed unless the admin keeps them (as a day's grid or a
+/// special grid).
 /// </summary>
-public class GridDrafts(IMemoryCache cache)
+public class GridDrafts(IGridRepository grids, IOptionsMonitor<TemporaryGridOptions> options)
 {
-    public static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
+    public Task Add(GridDefinition grid) =>
+        grids.SaveTemporary(grid, TemporaryGridKind.Draft, null, options.CurrentValue.DraftLifetime);
 
-    private static object Key(Guid id) => ("grid-draft", id);
-
-    public void Add(GridDefinition grid) =>
-        cache.Set(Key(grid.Id), grid, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = Lifetime, Size = 1 });
-
-    public GridDefinition? Get(Guid id) => cache.TryGetValue(Key(id), out GridDefinition? grid) ? grid : null;
+    public async Task<GridDefinition?> Get(Guid id) =>
+        (await grids.GetTemporary(id, TemporaryGridKind.Draft))?.Grid;
 
     /// <summary>
-    /// Forgets a draft once it has been kept, so it can't be used twice.
+    /// Keeps a draft for good, so it no longer expires and can't be kept twice. Returns false if it was already kept.
     /// </summary>
-    public void Remove(Guid id) => cache.Remove(Key(id));
+    public Task<bool> Keep(Guid id) => grids.KeepTemporary(id);
 }

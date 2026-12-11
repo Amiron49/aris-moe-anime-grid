@@ -26,6 +26,8 @@ public record CellDto(int Index, AnimeDto? Anime, int? Score, RarityTier? Tier, 
 /// <param name="UnlistedId">For an unlisted grid, the ID from its link (the grid's link is /g/{UnlistedId}); otherwise
 /// null.</param>
 /// <param name="UnlistedName">The unlisted grid's name, shown as its title; null if it has none.</param>
+/// <param name="PracticeExpiresAt">For a practice grid (an unlisted grid a player made, with the link
+/// /g/{UnlistedId} like a special grid), when it is deleted with every play of it; otherwise null.</param>
 /// <param name="GuessCount">Every counted guess, right or wrong.</param>
 /// <param name="MistakeCount">Wrong guesses: <paramref name="GuessCount"/> minus the filled cells.</param>
 public record GridStateDto(
@@ -45,16 +47,18 @@ public record GridStateDto(
     DateTimeOffset NextGridAt,
     string? ShareId = null,
     string? UnlistedId = null,
-    string? UnlistedName = null);
+    string? UnlistedName = null,
+    DateTimeOffset? PracticeExpiresAt = null);
 
 /// <param name="Date">The puzzle date (today if none is given). Ignored when <paramref name="Unlisted"/> is set.</param>
-/// <param name="Unlisted">The ID from an unlisted grid's link, to play that grid instead of a day's.</param>
+/// <param name="Unlisted">The ID from an unlisted grid's link (a special or a practice grid), to play that grid
+/// instead of a day's.</param>
 public record SetCellRequest(int Index, int AnimeId, DateOnly? Date, string? Unlisted = null);
 
 public record SetCellResponse(bool Success, bool Counted, string? ErrorMessage, GridStateDto Grid);
 
 /// <param name="Date">The puzzle date (today if none is given). Ignored when <paramref name="Unlisted"/> is set.</param>
-/// <param name="Unlisted">The ID from an unlisted grid's link.</param>
+/// <param name="Unlisted">The ID from an unlisted grid's link (a special or a practice grid).</param>
 public record GiveUpRequest(DateOnly? Date, string? Unlisted = null);
 
 /// <summary>
@@ -112,3 +116,25 @@ public record SharedResultDto(
 
 /// <param name="Version">The running release, like 2026.12.08.1, or "dev" for local builds.</param>
 public record VersionDto(string Version);
+
+/// <summary>
+/// A practice grid the player made: playable at /g/{LinkId} (like a special grid) until <paramref name="ExpiresAt"/>, then deleted with
+/// every play of it. It never counts for the archive, stats, streaks or leaderboards.
+/// </summary>
+/// <param name="Filled">Cells the player has filled so far.</param>
+/// <param name="Slots">Cells in the grid.</param>
+/// <param name="Score">The player's score so far.</param>
+public record PracticeGridDto(
+    string LinkId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset ExpiresAt,
+    int Filled,
+    int Slots,
+    bool IsFinished,
+    int Score);
+
+/// <param name="Grids">The player's practice grids, newest first.</param>
+/// <param name="MaxGrids">How many one player can have at once; 0 if there is no limit.</param>
+/// <param name="LifetimeHours">How long a practice grid lasts.</param>
+/// <param name="Enabled">Whether new practice grids can be made right now.</param>
+public record PracticeOverviewDto(PracticeGridDto[] Grids, int MaxGrids, int LifetimeHours, bool Enabled);

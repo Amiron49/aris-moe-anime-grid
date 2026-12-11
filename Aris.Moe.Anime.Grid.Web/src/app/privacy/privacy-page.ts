@@ -124,7 +124,8 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
     <h3>How long</h3>
     <p>
       Until you delete it. Players without an account who haven't visited for two years are deleted automatically with
-      all their data. Accounts stay until you delete them. The replicated copy follows within 24 hours.
+      all their data. Accounts stay until you delete them. Practice grids, with everything played on them, are deleted
+      24 hours after they were made. The replicated copy follows within 24 hours.
     </p>
 
     <h3>Your rights</h3>

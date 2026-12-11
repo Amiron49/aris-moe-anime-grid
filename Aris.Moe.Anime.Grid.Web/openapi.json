@@ -2061,6 +2061,74 @@
         }
       }
     },
+    "/Practice": {
+      "get": {
+        "tags": [
+          "Practice"
+        ],
+        "summary": "The player's practice grids that haven't expired yet, newest first, with their progress.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeOverviewDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Practice"
+        ],
+        "summary": "Generates a new practice grid for the player (a guest gets a player cookie, as when playing). 429 when the player\r\nalready has as many as they may have at once, 503 when practice is off or the server has no room for more.",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeGridDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/shared/{shareId}": {
       "get": {
         "tags": [
@@ -3510,7 +3578,7 @@
               "null",
               "string"
             ],
-            "description": "The ID from an unlisted grid's link."
+            "description": "The ID from an unlisted grid's link (a special or a practice grid)."
           }
         }
       },
@@ -3663,6 +3731,14 @@
               "string"
             ],
             "description": "The unlisted grid's name, shown as its title; null if it has none."
+          },
+          "practiceExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For a practice grid (an unlisted grid a player made, with the link\r\n    /p/{UnlistedId}), when it is deleted with every play of it; otherwise null.",
+            "format": "date-time"
           }
         },
         "description": "The player's state of a day's grid, or of an unlisted grid."
@@ -4073,6 +4149,82 @@
         },
         "description": "The current player's stats. Only finished grids of daily puzzles count; archive plays count too."
       },
+      "PracticeGridDto": {
+        "required": [
+          "linkId",
+          "createdAt",
+          "expiresAt",
+          "filled",
+          "slots",
+          "isFinished",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "filled": {
+            "type": "integer",
+            "description": "Cells the player has filled so far.",
+            "format": "int32"
+          },
+          "slots": {
+            "type": "integer",
+            "description": "Cells in the grid.",
+            "format": "int32"
+          },
+          "isFinished": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "integer",
+            "description": "The player's score so far.",
+            "format": "int32"
+          }
+        },
+        "description": "A practice grid the player made: playable at /p/{LinkId} until ExpiresAt, then deleted with\r\nevery play of it. It never counts for the archive, stats, streaks or leaderboards."
+      },
+      "PracticeOverviewDto": {
+        "required": [
+          "grids",
+          "maxGrids",
+          "lifetimeHours",
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "grids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PracticeGridDto"
+            },
+            "description": "The player's practice grids, newest first."
+          },
+          "maxGrids": {
+            "type": "integer",
+            "description": "How many one player can have at once; 0 if there is no limit.",
+            "format": "int32"
+          },
+          "lifetimeHours": {
+            "type": "integer",
+            "description": "How long a practice grid lasts.",
+            "format": "int32"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether new practice grids can be made right now."
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -4335,7 +4487,7 @@
               "null",
               "string"
             ],
-            "description": "The ID from an unlisted grid's link, to play that grid instead of a day's."
+            "description": "The ID from an unlisted grid's link (a special or a practice grid), to play that grid\r\n    instead of a day's."
           }
         }
       },
@@ -4678,6 +4830,9 @@
     },
     {
       "name": "Players"
+    },
+    {
+      "name": "Practice"
     },
     {
       "name": "SharedResult"

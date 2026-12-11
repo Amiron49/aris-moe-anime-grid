@@ -18,6 +18,8 @@ import { MetaRequestBuilderNavigationMetadata, type MetaRequestBuilder } from '.
 // @ts-ignore
 import { PlayersRequestBuilderNavigationMetadata, type PlayersRequestBuilder } from './players/index.js';
 // @ts-ignore
+import { PracticeRequestBuilderRequestsMetadata, type PracticeRequestBuilder } from './practice/index.js';
+// @ts-ignore
 import { SharedRequestBuilderNavigationMetadata, type SharedRequestBuilder } from './shared/index.js';
 // @ts-ignore
 import { type UnlistedRequestBuilder, UnlistedRequestBuilderNavigationMetadata } from './unlisted/index.js';
@@ -68,6 +70,10 @@ export interface AnimeGridClient extends BaseRequestBuilder<AnimeGridClient> {
      * The players property
      */
     get players(): PlayersRequestBuilder;
+    /**
+     * The Practice property
+     */
+    get practice(): PracticeRequestBuilder;
     /**
      * The shared property
      */
@@ -140,6 +146,9 @@ export const AnimeGridClientNavigationMetadata: Record<Exclude<keyof AnimeGridCl
     },
     players: {
         navigationMetadata: PlayersRequestBuilderNavigationMetadata,
+    },
+    practice: {
+        requestsMetadata: PracticeRequestBuilderRequestsMetadata,
     },
     shared: {
         navigationMetadata: SharedRequestBuilderNavigationMetadata,

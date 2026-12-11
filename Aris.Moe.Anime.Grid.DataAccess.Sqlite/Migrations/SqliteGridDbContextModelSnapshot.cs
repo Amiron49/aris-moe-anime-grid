@@ -393,6 +393,40 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.ToTable("Settings");
                 });
 
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbTemporaryGrid", b =>
+                {
+                    b.Property<Guid>("GridDefinitionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Token")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("GridDefinitionId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerId", "Kind");
+
+                    b.ToTable("TemporaryGrids");
+                });
+
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbUnlistedGrid", b =>
                 {
                     b.Property<Guid>("GridDefinitionId")
@@ -576,6 +610,17 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                         .IsRequired();
 
                     b.Navigation("AnimeGrid");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbTemporaryGrid", b =>
+                {
+                    b.HasOne("Aris.Moe.Anime.Grid.DataAccess.Models.DbGridDefinition", "GridDefinition")
+                        .WithMany()
+                        .HasForeignKey("GridDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GridDefinition");
                 });
 
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbUnlistedGrid", b =>

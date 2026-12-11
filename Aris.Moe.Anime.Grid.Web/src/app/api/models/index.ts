@@ -1199,6 +1199,24 @@ export function createPlayerStatsDtoFromDiscriminatorValue(parseNode: ParseNode 
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PracticeGridDto}
+ */
+// @ts-ignore
+export function createPracticeGridDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPracticeGridDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PracticeOverviewDto}
+ */
+// @ts-ignore
+export function createPracticeOverviewDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoPracticeOverviewDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ProblemDetails}
  */
 // @ts-ignore
@@ -1901,6 +1919,7 @@ export function deserializeIntoGridStateDto(gridStateDto: Partial<GridStateDto> 
         "maxScore": n => { gridStateDto.maxScore = n.getNumberValue(); },
         "mistakeCount": n => { gridStateDto.mistakeCount = n.getNumberValue(); },
         "nextGridAt": n => { gridStateDto.nextGridAt = n.getDateValue(); },
+        "practiceExpiresAt": n => { gridStateDto.practiceExpiresAt = n.getDateValue(); },
         "rows": n => { gridStateDto.rows = n.getCollectionOfObjectValues<RestrictionDto>(createRestrictionDtoFromDiscriminatorValue); },
         "shareId": n => { gridStateDto.shareId = n.getStringValue(); },
         "size": n => { gridStateDto.size = n.getNumberValue(); },
@@ -2094,6 +2113,37 @@ export function deserializeIntoPlayerStatsDto(playerStatsDto: Partial<PlayerStat
         "finished": n => { playerStatsDto.finished = n.getNumberValue(); },
         "played": n => { playerStatsDto.played = n.getNumberValue(); },
         "tierCounts": n => { playerStatsDto.tierCounts = n.getObjectValue<TierCountsDto>(createTierCountsDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PracticeGridDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPracticeGridDto(practiceGridDto: Partial<PracticeGridDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "createdAt": n => { practiceGridDto.createdAt = n.getDateValue(); },
+        "expiresAt": n => { practiceGridDto.expiresAt = n.getDateValue(); },
+        "filled": n => { practiceGridDto.filled = n.getNumberValue(); },
+        "isFinished": n => { practiceGridDto.isFinished = n.getBooleanValue(); },
+        "linkId": n => { practiceGridDto.linkId = n.getStringValue(); },
+        "score": n => { practiceGridDto.score = n.getNumberValue(); },
+        "slots": n => { practiceGridDto.slots = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param PracticeOverviewDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPracticeOverviewDto(practiceOverviewDto: Partial<PracticeOverviewDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "enabled": n => { practiceOverviewDto.enabled = n.getBooleanValue(); },
+        "grids": n => { practiceOverviewDto.grids = n.getCollectionOfObjectValues<PracticeGridDto>(createPracticeGridDtoFromDiscriminatorValue); },
+        "lifetimeHours": n => { practiceOverviewDto.lifetimeHours = n.getNumberValue(); },
+        "maxGrids": n => { practiceOverviewDto.maxGrids = n.getNumberValue(); },
     }
 }
 /**
@@ -2421,7 +2471,7 @@ export interface GiveUpRequest extends AdditionalDataHolder, Parsable {
      */
     date?: DateOnly | null;
     /**
-     * The ID from an unlisted grid's link.
+     * The ID from an unlisted grid's link (a special or a practice grid).
      */
     unlisted?: string | null;
 }
@@ -2492,6 +2542,10 @@ export interface GridStateDto extends AdditionalDataHolder, Parsable {
      * The nextGridAt property
      */
     nextGridAt?: Date | null;
+    /**
+     * For a practice grid (an unlisted grid a player made, with the link    /p/{UnlistedId}), when it is deleted with every play of it; otherwise null.
+     */
+    practiceExpiresAt?: Date | null;
     /**
      * The rows property
      */
@@ -2777,6 +2831,57 @@ export interface PlayerStatsDto extends AdditionalDataHolder, Parsable {
      * How many correct answers of each rarity tier, over all finished grids.
      */
     tierCounts?: TierCountsDto | null;
+}
+/**
+ * A practice grid the player made: playable at /p/{LinkId} until ExpiresAt, then deleted withevery play of it. It never counts for the archive, stats, streaks or leaderboards.
+ */
+export interface PracticeGridDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * The expiresAt property
+     */
+    expiresAt?: Date | null;
+    /**
+     * Cells the player has filled so far.
+     */
+    filled?: number | null;
+    /**
+     * The isFinished property
+     */
+    isFinished?: boolean | null;
+    /**
+     * The linkId property
+     */
+    linkId?: string | null;
+    /**
+     * The player's score so far.
+     */
+    score?: number | null;
+    /**
+     * Cells in the grid.
+     */
+    slots?: number | null;
+}
+export interface PracticeOverviewDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Whether new practice grids can be made right now.
+     */
+    enabled?: boolean | null;
+    /**
+     * The player's practice grids, newest first.
+     */
+    grids?: PracticeGridDto[] | null;
+    /**
+     * How long a practice grid lasts.
+     */
+    lifetimeHours?: number | null;
+    /**
+     * How many one player can have at once; 0 if there is no limit.
+     */
+    maxGrids?: number | null;
 }
 export interface ProblemDetails extends AdditionalDataHolder, ApiError, Parsable {
     /**
@@ -3514,6 +3619,7 @@ export function serializeGridStateDto(writer: SerializationWriter, gridStateDto:
     writer.writeNumberValue("maxScore", gridStateDto.maxScore);
     writer.writeNumberValue("mistakeCount", gridStateDto.mistakeCount);
     writer.writeDateValue("nextGridAt", gridStateDto.nextGridAt);
+    writer.writeDateValue("practiceExpiresAt", gridStateDto.practiceExpiresAt);
     writer.writeCollectionOfObjectValues<RestrictionDto>("rows", gridStateDto.rows, serializeRestrictionDto);
     writer.writeStringValue("shareId", gridStateDto.shareId);
     writer.writeNumberValue("size", gridStateDto.size);
@@ -3721,6 +3827,39 @@ export function serializePlayerStatsDto(writer: SerializationWriter, playerStats
     writer.writeNumberValue("played", playerStatsDto.played);
     writer.writeObjectValue<TierCountsDto>("tierCounts", playerStatsDto.tierCounts, serializeTierCountsDto);
     writer.writeAdditionalData(playerStatsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PracticeGridDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePracticeGridDto(writer: SerializationWriter, practiceGridDto: Partial<PracticeGridDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!practiceGridDto || isSerializingDerivedType) { return; }
+    writer.writeDateValue("createdAt", practiceGridDto.createdAt);
+    writer.writeDateValue("expiresAt", practiceGridDto.expiresAt);
+    writer.writeNumberValue("filled", practiceGridDto.filled);
+    writer.writeBooleanValue("isFinished", practiceGridDto.isFinished);
+    writer.writeStringValue("linkId", practiceGridDto.linkId);
+    writer.writeNumberValue("score", practiceGridDto.score);
+    writer.writeNumberValue("slots", practiceGridDto.slots);
+    writer.writeAdditionalData(practiceGridDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PracticeOverviewDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePracticeOverviewDto(writer: SerializationWriter, practiceOverviewDto: Partial<PracticeOverviewDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!practiceOverviewDto || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("enabled", practiceOverviewDto.enabled);
+    writer.writeCollectionOfObjectValues<PracticeGridDto>("grids", practiceOverviewDto.grids, serializePracticeGridDto);
+    writer.writeNumberValue("lifetimeHours", practiceOverviewDto.lifetimeHours);
+    writer.writeNumberValue("maxGrids", practiceOverviewDto.maxGrids);
+    writer.writeAdditionalData(practiceOverviewDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -3985,7 +4124,7 @@ export interface SetCellRequest extends AdditionalDataHolder, Parsable {
      */
     index?: number | null;
     /**
-     * The ID from an unlisted grid's link, to play that grid instead of a day's.
+     * The ID from an unlisted grid's link (a special or a practice grid), to play that grid    instead of a day's.
      */
     unlisted?: string | null;
 }

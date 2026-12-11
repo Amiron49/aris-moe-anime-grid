@@ -14,6 +14,11 @@ export const routes: Routes = [
     title: 'Archive · Anime Grid',
   },
   {
+    path: 'practice',
+    loadComponent: () => import('./practice/practice-page').then((m) => m.PracticePage),
+    title: 'Practice · Anime Grid',
+  },
+  {
     path: 'leaderboard',
     loadComponent: () => import('./leaderboard/leaderboard-page').then((m) => m.LeaderboardPage),
     title: 'Leaderboard · Anime Grid',
@@ -76,6 +81,7 @@ export const routes: Routes = [
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
     title: 'Privacy · Anime Grid',
   },
+  // Special grids and practice grids.
   { path: 'g/:id', component: GamePage, title: 'Special grid · Anime Grid' },
   {
     path: 'r/:id',
