@@ -103,7 +103,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
               <ul>
                 @for (example of [1, 2, 3]; track example) {
                   <li>
-                    <app-skeleton shape="image" width="28px" height="40px" />
+                    <app-skeleton shape="image" width="1.75rem" height="2.5rem" />
                     <span class="title"><app-skeleton [width]="example === 2 ? '55%' : '70%'" /></span>
                     <app-skeleton class="tier" width="5em" />
                   </li>
@@ -121,9 +121,9 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
     .score strong { font-size: 1.5rem; }
     .emoji { font-size: 1.4rem; line-height: 1.2; margin: 0.5rem 0; font-family: inherit; }
-    .share { min-height: 44px; min-width: 8rem; font: inherit; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
+    .share { min-height: 2.75rem; min-width: 8rem; font: inherit; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .copy { min-height: 44px; font: inherit; border: 1px solid var(--fg); background: var(--bg); color: var(--fg); cursor: pointer;
+    .copy { min-height: 2.75rem; font: inherit; border: 1px solid var(--fg); background: var(--bg); color: var(--fg); cursor: pointer;
       padding: 0 0.75rem; }
     .status { display: inline-block; margin-top: 0.35rem; }
     .legend { font-size: 0.8rem; color: var(--muted); }
@@ -132,8 +132,8 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     h3 { font-size: 0.95rem; margin: 0 0 0.25rem; }
     .count { font-weight: normal; color: var(--muted); margin-left: 0.25rem; }
     .reveal ul { list-style: none; padding: 0; margin: 0; }
-    .reveal ul li { display: flex; align-items: center; gap: 0.5rem; padding: 2px 0; }
-    .reveal img { width: 28px; height: 40px; object-fit: cover; }
+    .reveal ul li { display: flex; align-items: center; gap: 0.5rem; padding: 0.125rem 0; }
+    .reveal img { width: 1.75rem; height: 2.5rem; object-fit: cover; }
     .reveal ul li .title { flex: 1; }
     .title a { color: inherit; }
     .sources { font-size: 0.75rem; margin-left: 0.35rem; white-space: nowrap; }

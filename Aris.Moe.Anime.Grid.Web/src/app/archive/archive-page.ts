@@ -47,7 +47,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .days li { border-bottom: 1px solid var(--fg); }
     .days a {
       display: flex; justify-content: space-between; gap: 1rem; align-items: center;
-      min-height: 44px; padding: 0 0.5rem; text-decoration: none;
+      min-height: 2.75rem; padding: 0 0.5rem; text-decoration: none;
     }
     .days a:hover { background: var(--surface); }
     .date { font-weight: 600; }

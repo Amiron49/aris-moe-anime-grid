@@ -45,13 +45,14 @@
 }
 <footer class="site">
   A daily anime puzzle. Anime data from anime-offline-database and AniList.
+  <!-- Angular drops the spaces between these links; <wbr> lets the line wrap between them when large fonts make it too long. -->
   <button type="button" class="link" (click)="howToPlay.show()">How to play</button>
-  <a routerLink="/about">About</a>
-  <a routerLink="/discord">Discord bot</a>
-  <a routerLink="/imprint">Impressum</a>
-  <a routerLink="/privacy">Privacy</a>
-  <a routerLink="/terms">Terms</a>
-  <a href="https://github.com/Amiron49/aris-moe-anime-grid" rel="noopener">GitHub</a>
+  <wbr /><a routerLink="/about">About</a>
+  <wbr /><a routerLink="/discord">Discord bot</a>
+  <wbr /><a routerLink="/imprint">Impressum</a>
+  <wbr /><a routerLink="/privacy">Privacy</a>
+  <wbr /><a routerLink="/terms">Terms</a>
+  <wbr /><a href="https://github.com/Amiron49/aris-moe-anime-grid" rel="noopener">GitHub</a>
   @if (version(); as version) {
     <span class="version">v{{ version }}</span>
   }

@@ -25,7 +25,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
       <p class="note">The bot isn't available on this site right now.</p>
     } @else {
       <app-skeleton-region label="Loading the invite link…">
-        <p><app-skeleton shape="block" width="16rem" height="44px" /></p>
+        <p><app-skeleton shape="block" width="16rem" height="2.75rem" /></p>
       </app-skeleton-region>
     }
 
@@ -99,7 +99,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .example { margin-top: 0.25rem; font-size: 0.9rem; color: var(--muted); }
     .note { font-size: 0.85rem; color: var(--muted); }
     .button { display: inline-block; padding: 0.5rem 1rem; border: 1px solid var(--fg); background: var(--fg); color: var(--bg);
-      text-decoration: none; min-height: 44px; box-sizing: border-box; line-height: 1.6; }
+      text-decoration: none; min-height: 2.75rem; box-sizing: border-box; line-height: 1.6; }
   `,
 })
 export class DiscordPage implements OnInit {

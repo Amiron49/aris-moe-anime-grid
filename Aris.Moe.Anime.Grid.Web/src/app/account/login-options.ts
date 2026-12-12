@@ -52,10 +52,10 @@ export function providerLabel(provider: string): string {
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 0.5rem; }
-    .provider { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0.35rem 0.75rem;
+    .provider { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.35rem 0.75rem;
       border: 1px solid var(--fg); background: var(--bg); color: var(--fg); text-decoration: none; box-sizing: border-box; }
     .provider:hover { background: var(--surface); }
-    svg { width: 22px; height: 22px; flex: none; }
+    svg { width: 1.375rem; height: 1.375rem; flex: none; }
     .note { margin: 0; font-size: 0.8rem; color: var(--muted); }
   `,
 })

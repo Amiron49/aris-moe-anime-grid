@@ -100,7 +100,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
           </tbody>
         </table>
         <p class="legend">🟩 Common · 🟨 Uncommon · 🟥 Rare · 💎 Very rare · ⬜ Empty</p>
-        <p class="cta"><app-skeleton shape="block" width="10rem" height="44px" /></p>
+        <p class="cta"><app-skeleton shape="block" width="10rem" height="2.75rem" /></p>
       </app-skeleton-region>
     }
   `,
@@ -124,7 +124,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .points, .dash { position: relative; font-weight: 700; font-size: 1.3rem; }
     .legend, .note { font-size: 0.85rem; color: var(--muted); }
     .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
-    .button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; background: var(--fg);
+    .button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; background: var(--fg);
       color: var(--bg); text-decoration: none; border: 1px solid var(--fg); }
   `,
 })

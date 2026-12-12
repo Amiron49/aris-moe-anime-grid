@@ -15,13 +15,14 @@ footer.site .version { margin-left: 0.5rem; }
 /* Today sits beside the title; the rest of the links sit to the right on wide screens and in a menu on phones. */
 nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem; margin-left: auto; }
 nav a, header.site .today, nav .account-dummy {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; text-decoration: none;
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.5rem; text-decoration: none;
 }
-nav a.active, header.site .today.active { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+nav a.active, header.site .today.active { text-decoration: underline; text-underline-offset: 0.25em; font-weight: 600; }
 .account .icon { font-size: 1.1rem; }
 .account .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.menu-toggle svg { width: 1.375rem; height: 1.375rem; }
 .menu-toggle {
-  display: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+  display: none; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0;
   border: 0; background: none; cursor: pointer;
 }
 
