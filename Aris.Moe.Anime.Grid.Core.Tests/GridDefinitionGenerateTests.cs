@@ -156,6 +156,22 @@ public class GridDefinitionGenerationRulesTests
     }
 
     [Test]
+    public async Task CandidateClues_UseARangeInsteadOfDecadesBefore2000()
+    {
+        var pool = RichPool();
+        for (var i = 0; i < pool.Length; i += 3)
+            pool[i].Year = i % 2 == 0 ? 1985 : 1995;
+
+        var clues = GridDefinition.CandidateClues(pool, Options(0));
+        var decades = clues.OfType<ReleaseDecade>().Select(d => d.Config).ToList();
+
+        await Assert.That(decades).Contains(2000);
+        await Assert.That(decades).Contains(2010);
+        await Assert.That(decades.Any(d => d < ReleaseDecade.FirstGenerated)).IsFalse();
+        await Assert.That(clues.OfType<ReleasedBefore>().Select(r => r.Config)).Contains(2000);
+    }
+
+    [Test]
     public async Task Generate_NeverUsesSourceTagsAsTagRestriction()
     {
         var pool = RichPool();

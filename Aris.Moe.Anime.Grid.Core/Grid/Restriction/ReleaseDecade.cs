@@ -2,8 +2,17 @@ using Aris.Moe.Anime.Grid.Core.Anime;
 
 namespace Aris.Moe.Anime.Grid.Core.Grid.Restriction;
 
+/// <summary>
+/// First aired in the given decade. Only decades from <see cref="FirstGenerated"/> on are used in new grids; earlier ones
+/// still load and grade so older grids keep working. <see cref="ReleasedBefore"/> covers the years before.
+/// </summary>
 public class ReleaseDecade(int decade) : IAnimeRestriction<int, ReleaseDecade.Definition, ReleaseDecade>
 {
+    /// <summary>
+    /// The first decade new grids use.
+    /// </summary>
+    public const int FirstGenerated = 2000;
+
     public int Config { get; } = decade;
 
     public bool Matches(AnimeInfo animeInfo) => animeInfo.Year >= Config && animeInfo.Year < Config + 10;
