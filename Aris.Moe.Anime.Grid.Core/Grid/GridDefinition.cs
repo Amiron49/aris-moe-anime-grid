@@ -543,8 +543,13 @@ public class GridDefinition
         foreach (var source in Enum.GetValues<SourceMaterial>())
             yield return new BasedOn(source);
 
-        foreach (var decade in anime.Where(a => a.Year > 0).Select(a => a.Year / 10 * 10).Distinct())
+        // Decades before 2000 are too hard to fill; older anime come as one range instead.
+        foreach (var decade in anime.Where(a => a.Year >= ReleaseDecade.FirstGenerated).Select(a => a.Year / 10 * 10).Distinct())
             yield return new ReleaseDecade(decade);
+
+        foreach (var year in ReleasedBefore.Generated)
+            if (anime.Any(a => new ReleasedBefore(year).Matches(a)))
+                yield return new ReleasedBefore(year);
 
         foreach (var minScore in options.ScoreThresholds)
             yield return new Score(minScore);

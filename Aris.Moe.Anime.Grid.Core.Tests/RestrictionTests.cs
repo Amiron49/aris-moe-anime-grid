@@ -195,6 +195,7 @@ public class RestrictionTests
             new Tag("isekai"),
             new Studio("mappa"),
             new ReleaseDecade(1990),
+            new ReleasedBefore(2000),
             new Format(Anime.Format.Movie),
             new Season(AiringSeason.Fall),
             new EpisodeCount(EpisodeRange.TwoCour),
@@ -261,7 +262,28 @@ public class RestrictionTests
         await Assert.That(new Popular(8).RestrictionDefinitionOf().Family).IsEqualTo(RestrictionFamily.Popularity);
         await Assert.That(new BasedOn(SourceMaterial.Manga).RestrictionDefinitionOf().Family).IsEqualTo(RestrictionFamily.Source);
         await Assert.That(new ReleaseDecade(1990).RestrictionDefinitionOf().IsDateRelated).IsTrue();
+        await Assert.That(new ReleasedBefore(2000).RestrictionDefinitionOf().IsDateRelated).IsTrue();
+        await Assert.That(new ReleasedBefore(2000).RestrictionDefinitionOf().Family).IsEqualTo(RestrictionFamily.Time);
         await Assert.That(new Tag("x").RestrictionDefinitionOf().IsDateRelated).IsFalse();
+    }
+
+    [Test]
+    public async Task ReleasedBefore_MatchesEarlierYearsOnly()
+    {
+        var restriction = new ReleasedBefore(2000);
+        AnimeInfo Aired(int year) => new()
+        {
+            Id = 1, Title = "", Synonyms = [], Year = year, Format = Anime.Format.TV, ImageUrl = "", Tags = [],
+            Studios = [], Relations = [], Producers = []
+        };
+
+        await Assert.That(restriction.Matches(Aired(1963))).IsTrue();
+        await Assert.That(restriction.Matches(Aired(1999))).IsTrue();
+        await Assert.That(restriction.Matches(Aired(2000))).IsFalse();
+        await Assert.That(restriction.Matches(Aired(0))).IsFalse();
+        await Assert.That(restriction.Explain()).IsEqualTo("Released before 2000");
+        await Assert.That(restriction.Describe()).IsEqualTo("First aired in 1999 or earlier.");
+        await Assert.That(((IAnimeRestriction)restriction).Identity).IsEqualTo("ReleasedBefore:2000");
     }
 
     private static AnimeInfo Make(AiringSeason season = AiringSeason.Unknown, int episodes = 0, params string[] producers) => new()

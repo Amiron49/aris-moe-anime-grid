@@ -23,7 +23,7 @@ public class RestrictionOptions
     /// as "Format 3", however many tags there are.</remarks>
     public Dictionary<string, double> TypeWeights { get; set; } = new()
     {
-        ["Tag"] = 6, ["Format"] = 3, ["BasedOn"] = 3, ["ReleaseDecade"] = 3, ["Top"] = 3,
+        ["Tag"] = 6, ["Format"] = 3, ["BasedOn"] = 3, ["ReleaseDecade"] = 3, ["ReleasedBefore"] = 1, ["Top"] = 3,
         ["EpisodeCount"] = 2, ["Popular"] = 2, ["TitleTrait"] = 1.5, ["Unpopular"] = 1, ["TitleStartsWith"] = 1,
         ["Studio"] = 1, ["Score"] = 1, ["Producer"] = 0.5
     };
