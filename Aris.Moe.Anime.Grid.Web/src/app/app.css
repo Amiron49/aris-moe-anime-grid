@@ -7,8 +7,6 @@ h1 { font-size: 1.4rem; margin: 0; line-height: 1.2; }
 h1 a { color: inherit; text-decoration: none; }
 footer.site { margin-top: 2rem; padding-top: 0.5rem; border-top: 1px solid var(--fg); font-size: 0.8rem; color: var(--muted); }
 footer.site a, footer.site .link { margin-left: 0.5rem; }
-/* Angular drops the spaces between the links, so let each one wrap on its own when large fonts make the line too long. */
-footer.site a, footer.site .link, footer.site .version { display: inline-block; }
 footer.site .link { font: inherit; padding: 0; border: 0; background: none; color: var(--fg); text-decoration: underline;
   cursor: pointer; }
 footer.site app-theme-switch { display: flex; margin-top: 0.75rem; }
