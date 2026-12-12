@@ -74,10 +74,10 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     .warn { border: 2px solid var(--fg); padding: 0 0.75rem; margin: 1rem 0; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .button { display: inline-flex; align-items: center; font: inherit; padding: 0.35rem 0.75rem; border: 1px solid var(--fg);
-      background: var(--bg); color: var(--fg); text-decoration: none; min-height: 44px; box-sizing: border-box; }
+      background: var(--bg); color: var(--fg); text-decoration: none; min-height: 2.75rem; box-sizing: border-box; }
     .button.primary { background: var(--fg); color: var(--bg); }
     button { font: inherit; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer;
-      min-height: 44px; }
+      min-height: 2.75rem; }
     button:disabled { opacity: 0.5; cursor: default; }
     .note { font-size: 0.85rem; color: var(--muted); }
   `,

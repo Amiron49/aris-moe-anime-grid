@@ -47,7 +47,7 @@ import { LoginOptions } from './login-options';
   `,
   styles: `
     .box { display: flex; flex-direction: column; gap: 0.5rem; max-width: 22rem; }
-    .primary { font: inherit; min-height: 44px; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--fg);
+    .primary { font: inherit; min-height: 2.75rem; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--fg);
       color: var(--bg); cursor: pointer; }
     .primary:disabled { opacity: 0.5; cursor: default; }
     .or { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; color: var(--muted); font-size: 0.9rem; }

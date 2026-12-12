@@ -108,9 +108,9 @@ export class HowToPlay {
     .q { display: inline-flex; align-items: center; justify-content: center; width: 1.1rem; height: 1.1rem;
       border: 1px solid var(--fg); border-radius: 50%; font-size: 0.7rem; }
     .tiers { font-size: 0.9rem; }
-    .close { min-width: 44px; min-height: 44px; border: 1px solid var(--fg); background: var(--bg); color: var(--fg);
+    .close { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--fg); background: var(--bg); color: var(--fg);
       cursor: pointer; font: inherit; }
-    .primary { min-height: 44px; padding: 0 1.25rem; font: inherit; border: 1px solid var(--fg);
+    .primary { min-height: 2.75rem; padding: 0 1.25rem; font: inherit; border: 1px solid var(--fg);
       background: var(--fg); color: var(--bg); cursor: pointer; }
   `,
 })

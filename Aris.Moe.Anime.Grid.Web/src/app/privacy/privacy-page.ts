@@ -155,7 +155,7 @@ import { ApiService, errorMessage, exportUrl } from '../core/api.service';
   `,
   styles: `
     h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
-    button { min-height: 44px; padding: 0 1rem; font: inherit; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
+    button { min-height: 2.75rem; padding: 0 1rem; font: inherit; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
     button.danger { background: var(--fg); color: var(--bg); }
     .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   `,

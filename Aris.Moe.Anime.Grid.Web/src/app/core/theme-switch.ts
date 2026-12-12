@@ -18,7 +18,7 @@ import { Theme, ThemeService } from './theme';
   styles: `
     :host { display: inline-flex; align-items: center; gap: 0.4rem; }
     .options { display: inline-flex; }
-    button { font: inherit; font-size: 0.85rem; min-height: 32px; padding: 0 0.6rem; border: 1px solid var(--fg);
+    button { font: inherit; font-size: 0.85rem; min-height: 2rem; padding: 0 0.6rem; border: 1px solid var(--fg);
       background: var(--bg); color: var(--fg); cursor: pointer; }
     button + button { border-left: 0; }
     button[aria-pressed='true'] { background: var(--fg); color: var(--bg); }

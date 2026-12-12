@@ -9,25 +9,25 @@
 .grid { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .grid th, .grid td { border: 1px solid var(--fg); padding: 0; vertical-align: middle; }
 .grid th {
-  font-size: 0.75rem; font-weight: 600; padding: 4px; text-align: center; overflow-wrap: anywhere;
+  font-size: 0.75rem; font-weight: 600; padding: 0.25rem; text-align: center; overflow-wrap: anywhere;
 }
 .grid .corner { border: 0; }
 .grid thead th:first-child { width: 22%; }
 .help {
-  display: inline-flex; align-items: center; justify-content: center; margin-left: 2px;
+  display: inline-flex; align-items: center; justify-content: center; margin-left: 0.125rem;
   width: 1.3rem; height: 1.3rem; padding: 0; border: 1px solid var(--fg); border-radius: 50%;
   background: var(--bg); font-size: 0.7rem; cursor: pointer; vertical-align: middle;
 }
-.description { display: block; font-weight: normal; margin-top: 4px; text-align: left; }
+.description { display: block; font-weight: normal; margin-top: 0.25rem; text-align: left; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
 .actions button {
-  min-height: 44px; padding: 0 1rem; font: inherit; border: 1px solid var(--fg); background: var(--bg); cursor: pointer;
+  min-height: 2.75rem; padding: 0 1rem; font: inherit; border: 1px solid var(--fg); background: var(--bg); cursor: pointer;
 }
 .hint { font-size: 0.85rem; color: var(--muted); }
 .hint .link { font: inherit; padding: 0; border: 0; background: none; color: var(--fg); text-decoration: underline;
   cursor: pointer; }
-.grid .cell-dummy { aspect-ratio: 1; min-width: 44px; min-height: 44px; height: auto; border-radius: 0; }
-.grid .help-dot { margin-left: 2px; }
+.grid .cell-dummy { aspect-ratio: 1; min-width: 2.75rem; min-height: 2.75rem; height: auto; border-radius: 0; }
+.grid .help-dot { margin-left: 0.125rem; }
 .actions button:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 36rem) {
   .status { font-size: 0.8rem; gap: 0 0.5rem; }

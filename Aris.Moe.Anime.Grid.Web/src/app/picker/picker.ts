@@ -111,17 +111,17 @@ export const minQueryLength = 2;
     h2 { font-size: 1rem; margin: 0 0 0.5rem; flex: 1; }
     .x { font-weight: normal; }
     .current { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: -0.25rem 0 0.5rem; font-size: 0.9rem; }
-    .remove { min-height: 36px; border: 1px solid var(--fg); background: var(--bg); color: var(--fg); cursor: pointer; }
+    .remove { min-height: 2.25rem; border: 1px solid var(--fg); background: var(--bg); color: var(--fg); cursor: pointer; }
     .possible { margin: -0.25rem 0 0.5rem; font-size: 0.85rem; color: var(--muted); }
-    .close { min-width: 44px; min-height: 44px; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
+    .close { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--fg); background: var(--bg); cursor: pointer; }
     input { font: inherit; font-size: 1rem; padding: 0.6rem; border: 1px solid var(--fg); width: 100%; box-sizing: border-box; }
     .error { margin: 0.5rem 0 0; font-weight: bold; }
     ul { list-style: none; margin: 0.5rem 0 0; padding: 0; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
-    li { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 2px 4px; cursor: pointer; border-bottom: 1px solid var(--line); }
+    li { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.125rem 0.25rem; cursor: pointer; border-bottom: 1px solid var(--line); }
     li.active { background: var(--fg); color: var(--bg); }
     li.none { cursor: default; color: var(--muted); }
     li.dummy { cursor: default; pointer-events: none; }
-    img, .noimg { width: 32px; height: 44px; object-fit: cover; flex: none; background: var(--surface); }
+    img, .noimg { width: 2rem; height: 2.75rem; object-fit: cover; flex: none; background: var(--surface); }
     .name { flex: 1; }
     .year { color: inherit; opacity: 0.7; font-size: 0.85rem; }
   `,

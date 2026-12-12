@@ -53,8 +53,8 @@ import { LoginOptions } from './login-options';
   styles: `
     .box { display: flex; flex-direction: column; gap: 0.5rem; max-width: 22rem; }
     .column { display: flex; flex-direction: column; gap: 0.35rem; }
-    input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--fg); min-height: 44px; box-sizing: border-box; }
-    .primary { font: inherit; min-height: 44px; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--fg);
+    input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--fg); min-height: 2.75rem; box-sizing: border-box; }
+    .primary { font: inherit; min-height: 2.75rem; padding: 0.35rem 0.75rem; border: 1px solid var(--fg); background: var(--fg);
       color: var(--bg); cursor: pointer; }
     .primary:disabled { opacity: 0.5; cursor: default; }
     .or { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; color: var(--muted); font-size: 0.9rem; }

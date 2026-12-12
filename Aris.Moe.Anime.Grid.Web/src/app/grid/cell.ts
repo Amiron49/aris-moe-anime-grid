@@ -52,7 +52,7 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
     }
   `,
   styles: `
-    :host { display: block; aspect-ratio: 1; min-width: 44px; min-height: 44px; }
+    :host { display: block; aspect-ratio: 1; min-width: 2.75rem; min-height: 2.75rem; }
     .empty, .filled { width: 100%; height: 100%; box-sizing: border-box; }
     .empty {
       border: 0; background: var(--bg); font-size: 1.5rem; cursor: pointer; color: var(--fg);
@@ -63,7 +63,7 @@ import { animeOf, emojiFor, tierLabel } from '../core/tiers';
     .filled { position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
     .filled img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .title, .tier {
-      position: relative; background: color-mix(in srgb, var(--bg) 92%, transparent); color: var(--fg); padding: 1px 3px;
+      position: relative; background: color-mix(in srgb, var(--bg) 92%, transparent); color: var(--fg); padding: 0.1em 0.25em;
       font-size: 0.7rem; line-height: 1.15; overflow: hidden;
     }
     .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
