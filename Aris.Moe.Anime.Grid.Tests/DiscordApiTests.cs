@@ -404,6 +404,28 @@ public class DiscordApiTests
     }
 
     [Test]
+    public async Task OptingInToVotes_PostsTheVotesAlreadyOpen()
+    {
+        await using var bot = new Bot();
+        await bot.SetUpServer();
+        var admin = bot.App.CreateClient();
+        admin.DefaultRequestHeaders.Add("X-Admin-Key", TestApp.AdminKey);
+        var clues = (await admin.GetFromJsonAsync<AdminNerfClueDto[]>("/admin/clue-nerfs/clues?q=tag", Json))!;
+        await admin.PostAsJsonAsync("/admin/clue-votes", new AdminCreateNerfVoteRequest(clues[0].Identity, null, true), Json);
+        await admin.PostAsJsonAsync("/admin/clue-votes", new AdminCreateNerfVoteRequest(clues[1].Identity, null, false), Json);
+        await Assert.That(await bot.Send()).IsEqualTo(0);
+
+        var (answer, _) = await bot.Command("announce-votes", new() { ["state"] = "on" }, manager: true);
+        await Assert.That(answer).Contains("the vote that's open right now");
+        await Assert.That(await bot.Send()).IsEqualTo(1);
+        await Assert.That(bot.Discord.Sent.Last().Message.Content).Contains(clues[0].Label);
+
+        // Turning it on again doesn't post the same vote twice.
+        await bot.Command("announce-votes", new() { ["state"] = "on" }, manager: true);
+        await Assert.That(await bot.Send()).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Sending_WaitsOnRateLimits_AndStopsForAForbiddenChannel()
     {
         await using var bot = new Bot();

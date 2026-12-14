@@ -190,6 +190,10 @@ public class DiscordInteractions(
 
         config.UpdatedAt = timeProvider.GetUtcNow();
         await db.SaveChangesAsync(ct);
+
+        // Votes that opened before this server opted in (or had a channel) are posted now.
+        if (name is "announce-votes" or "channel" && await queue.QueueOpenVotes(config, ct) is var posted and > 0)
+            answer += posted == 1 ? " I'll post the vote that's open right now." : $" I'll post the {posted} votes that are open right now.";
         if (config.ChannelId == null)
             answer += " Pick a channel with `/animegrid channel` so I can post.";
         return Reply(answer);

@@ -105,6 +105,30 @@ public class DiscordOutboxQueue(
     }
 
     /// <summary>
+    /// Queues the open votes (those meant to be announced) for one server, for when it opts in or picks a channel after
+    /// they opened. Votes already posted there aren't posted again. Returns how many were queued.
+    /// </summary>
+    public async Task<int> QueueOpenVotes(DbDiscordGuild guild, CancellationToken ct = default)
+    {
+        if (!options.CurrentValue.Enabled || !guild.AnnounceVotes || guild.ChannelId is not { } channelId)
+            return 0;
+
+        var open = await db.NerfVotes.AsNoTracking()
+            .Where(v => v.ClosedAt == null && v.Announce)
+            .OrderBy(v => v.CreatedAt)
+            .Select(v => v.Id)
+            .ToListAsync(ct);
+
+        var queued = 0;
+        foreach (var voteId in open)
+            if (await Add(DiscordPostKind.VoteOpened, guild.GuildId, channelId, VoteKey(voteId, false, guild.GuildId),
+                    new VotePayload(voteId), ct) == QueueOutcome.Queued)
+                queued++;
+
+        return queued;
+    }
+
+    /// <summary>
     /// Queues a player's result for every server where they turned autopost on. Only today's puzzle is posted
     /// automatically.
     /// </summary>
