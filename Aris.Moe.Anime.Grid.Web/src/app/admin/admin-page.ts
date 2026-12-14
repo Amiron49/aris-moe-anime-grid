@@ -24,6 +24,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
           <a routerLink="/admin/anime" routerLinkActive="active">Anime</a>
           <a routerLink="/admin/players" routerLinkActive="active">Players</a>
           <a routerLink="/admin/nerfs" routerLinkActive="active">Nerfs</a>
+          <a routerLink="/admin/discord" routerLinkActive="active">Discord</a>
           <a routerLink="/admin/server" routerLinkActive="active">Server</a>
         </nav>
         <router-outlet />
@@ -46,7 +47,7 @@ import { Skeleton, SkeletonRegion } from '../shared/skeleton';
     } @else {
       <app-skeleton-region label="Loading your account…">
         <nav class="tabs">
-          @for (tab of ['Overview', 'Puzzles', 'Special grids', 'Anime', 'Players', 'Nerfs', 'Server']; track tab) {
+          @for (tab of ['Overview', 'Puzzles', 'Special grids', 'Anime', 'Players', 'Nerfs', 'Discord', 'Server']; track tab) {
             <a>{{ tab }}</a>
           }
         </nav>

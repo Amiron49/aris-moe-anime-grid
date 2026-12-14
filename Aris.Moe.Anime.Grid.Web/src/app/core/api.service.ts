@@ -6,6 +6,7 @@ import {
   AccountDto,
   AdminAnimeDto,
   AdminAnimeSearchResultDto,
+  AdminDiscordDto,
   AdminNerfClueDto,
   AdminNerfDto,
   AdminDailyPreviewDto,
@@ -331,6 +332,20 @@ export class ApiService {
     const status = await this.client.admin.scores.recalculation.post();
     if (!status) throw new Error('The server sent no status.');
     return status;
+  }
+
+  /** The Discord servers that set up the bot and its recent posts, filtered by name or ID. */
+  async adminDiscord(q: string, failedOnly = false): Promise<AdminDiscordDto> {
+    const overview = await this.client.admin.discordServers.get({
+      queryParameters: { q: q || undefined, failedOnly: failedOnly || undefined },
+    });
+    if (!overview) throw new Error('The server sent no Discord overview.');
+    return overview;
+  }
+
+  /** Sends a failed Discord post again, to the server's current channel. */
+  async retryDiscordPost(id: string): Promise<void> {
+    await this.client.admin.discordServers.posts.byId(id).retry.post();
   }
 
   /** Open and recently closed community votes on nerfing clues. */

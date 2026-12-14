@@ -41,6 +41,11 @@ public class FakeDiscord : IDiscordRestClient
         Commands = commands;
         return Task.FromResult(new DiscordSendResult(HttpStatusCode.OK));
     }
+
+    public Dictionary<ulong, string> Names { get; } = new();
+
+    public Task<string?> Name(DiscordNameKind kind, ulong id, CancellationToken ct) =>
+        Task.FromResult(Names.TryGetValue(id, out var name) ? name : null);
 }
 
 public class NoCovers : ICoverSource
@@ -423,6 +428,52 @@ public class DiscordApiTests
         // Turning it on again doesn't post the same vote twice.
         await bot.Command("announce-votes", new() { ["state"] = "on" }, manager: true);
         await Assert.That(await bot.Send()).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Admin_SeesServersWithNames_FiltersThem_AndRetriesFailedPosts()
+    {
+        await using var bot = new Bot();
+        await bot.SetUpServer();
+        await bot.Command("announce-votes", new() { ["state"] = "on" }, manager: true);
+        bot.Discord.Names[Guild] = "Anime Club";
+        bot.Discord.Names[Channel] = "grid-posts";
+        var today = bot.Scoped(sp => sp.GetRequiredService<IPuzzleClock>().Today);
+        await bot.Scoped(sp => sp.GetRequiredService<DiscordOutboxQueue>().QueueAnnouncements(today));
+        bot.Discord.Answers.Enqueue(new DiscordSendResult(HttpStatusCode.Forbidden, null, "Missing Access"));
+        await bot.Send();
+
+        var admin = bot.App.CreateClient();
+        admin.DefaultRequestHeaders.Add("X-Admin-Key", TestApp.AdminKey);
+        var overview = (await admin.GetFromJsonAsync<AdminDiscordDto>("/admin/discord-servers", Json))!;
+        var server = overview.Servers.Single();
+        await Assert.That(server.Name).IsEqualTo("Anime Club");
+        // A forbidden channel is dropped, so the server shows without one.
+        await Assert.That(server.ChannelId).IsNull();
+        await Assert.That(server.AnnounceVotes).IsTrue();
+        await Assert.That(server.Failed).IsEqualTo(1);
+        var failed = overview.Posts.Single();
+        await Assert.That(failed.Error).Contains("403");
+
+        await Assert.That((await admin.GetFromJsonAsync<AdminDiscordDto>("/admin/discord-servers?q=club", Json))!.Servers).HasCount(1);
+        var none = (await admin.GetFromJsonAsync<AdminDiscordDto>("/admin/discord-servers?q=nothing", Json))!;
+        await Assert.That(none.Servers).IsEmpty();
+        await Assert.That(none.Posts).IsEmpty();
+
+        // No channel: nowhere to retry to. Once the server picks one again, it works.
+        await Assert.That((await admin.PostAsync($"/admin/discord-servers/posts/{failed.Id}/retry", null)).StatusCode)
+            .IsEqualTo(HttpStatusCode.Conflict);
+        await bot.SetUpServer();
+        var again = (await admin.GetFromJsonAsync<AdminDiscordDto>("/admin/discord-servers", Json))!.Servers.Single();
+        await Assert.That(again.ChannelName).IsEqualTo("grid-posts");
+        await Assert.That((await admin.PostAsync($"/admin/discord-servers/posts/{failed.Id}/retry", null)).StatusCode)
+            .IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(await bot.Send()).IsEqualTo(1);
+        await Assert.That((await admin.PostAsync($"/admin/discord-servers/posts/{failed.Id}/retry", null)).StatusCode)
+            .IsEqualTo(HttpStatusCode.Conflict);
+
+        var player = bot.App.CreateClient();
+        await Assert.That((await player.GetAsync("/admin/discord-servers")).StatusCode).IsNotEqualTo(HttpStatusCode.OK);
     }
 
     [Test]

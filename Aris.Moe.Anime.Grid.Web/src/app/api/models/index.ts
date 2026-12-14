@@ -370,6 +370,130 @@ export interface AdminDayStatsDto extends AdditionalDataHolder, Parsable {
      */
     stats?: AdminPuzzleStatsDto | null;
 }
+export interface AdminDiscordDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Whether the bot is on.
+     */
+    enabled?: boolean | null;
+    /**
+     * Discord users linked to a player.
+     */
+    linkedUsers?: number | null;
+    /**
+     * The most recent posts, newest first.
+     */
+    posts?: AdminDiscordPostDto[] | null;
+    /**
+     * The servers property
+     */
+    servers?: AdminDiscordServerDto[] | null;
+}
+/**
+ * A queued, sent or failed post.
+ */
+export interface AdminDiscordPostDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The attempts property
+     */
+    attempts?: number | null;
+    /**
+     * The channelId property
+     */
+    channelId?: string | null;
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * Why it was given up on.
+     */
+    errorEscaped?: string | null;
+    /**
+     * The guildId property
+     */
+    guildId?: string | null;
+    /**
+     * The guildName property
+     */
+    guildName?: string | null;
+    /**
+     * The id property
+     */
+    id?: Guid | null;
+    /**
+     * Announcement, Result, VoteOpened or VoteClosed.
+     */
+    kind?: string | null;
+    /**
+     * The nextAttemptAt property
+     */
+    nextAttemptAt?: Date | null;
+    /**
+     * The sentAt property
+     */
+    sentAt?: Date | null;
+}
+/**
+ * A Discord server that set up the bot, for admins.
+ */
+export interface AdminDiscordServerDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The announceEnabled property
+     */
+    announceEnabled?: boolean | null;
+    /**
+     * The announceLabels property
+     */
+    announceLabels?: boolean | null;
+    /**
+     * The announceRoleId property
+     */
+    announceRoleId?: string | null;
+    /**
+     * The announceVotes property
+     */
+    announceVotes?: boolean | null;
+    /**
+     * Players who have their results posted there.
+     */
+    autopostPlayers?: number | null;
+    /**
+     * The channelId property
+     */
+    channelId?: string | null;
+    /**
+     * The posting channel's name from Discord, if known.
+     */
+    channelName?: string | null;
+    /**
+     * Posts given up on.
+     */
+    failed?: number | null;
+    /**
+     * The guildId property
+     */
+    guildId?: string | null;
+    /**
+     * The server's name from Discord; null when Discord won't say (for example the bot was removed).
+     */
+    name?: string | null;
+    /**
+     * Posts waiting to be sent.
+     */
+    pending?: number | null;
+    /**
+     * The resultsEnabled property
+     */
+    resultsEnabled?: boolean | null;
+    /**
+     * Posts sent there in total.
+     */
+    sent?: number | null;
+    /**
+     * The updatedAt property
+     */
+    updatedAt?: Date | null;
+}
 /**
  * A generated grid that isn't stored yet. It is forgotten after an hour or a restart unless an admin keeps it, as aday's grid or a special grid.
  */
@@ -987,6 +1111,33 @@ export function createAdminDailyPreviewDtoFromDiscriminatorValue(parseNode: Pars
 // @ts-ignore
 export function createAdminDayStatsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAdminDayStatsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminDiscordDto}
+ */
+// @ts-ignore
+export function createAdminDiscordDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminDiscordDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminDiscordPostDto}
+ */
+// @ts-ignore
+export function createAdminDiscordPostDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminDiscordPostDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminDiscordServerDto}
+ */
+// @ts-ignore
+export function createAdminDiscordServerDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminDiscordServerDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1798,6 +1949,64 @@ export function deserializeIntoAdminDayStatsDto(adminDayStatsDto: Partial<AdminD
     return {
         "date": n => { adminDayStatsDto.date = n.getDateOnlyValue(); },
         "stats": n => { adminDayStatsDto.stats = n.getObjectValue<AdminPuzzleStatsDto>(createAdminPuzzleStatsDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminDiscordDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminDiscordDto(adminDiscordDto: Partial<AdminDiscordDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "enabled": n => { adminDiscordDto.enabled = n.getBooleanValue(); },
+        "linkedUsers": n => { adminDiscordDto.linkedUsers = n.getNumberValue(); },
+        "posts": n => { adminDiscordDto.posts = n.getCollectionOfObjectValues<AdminDiscordPostDto>(createAdminDiscordPostDtoFromDiscriminatorValue); },
+        "servers": n => { adminDiscordDto.servers = n.getCollectionOfObjectValues<AdminDiscordServerDto>(createAdminDiscordServerDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminDiscordPostDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminDiscordPostDto(adminDiscordPostDto: Partial<AdminDiscordPostDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "attempts": n => { adminDiscordPostDto.attempts = n.getNumberValue(); },
+        "channelId": n => { adminDiscordPostDto.channelId = n.getStringValue(); },
+        "createdAt": n => { adminDiscordPostDto.createdAt = n.getDateValue(); },
+        "error": n => { adminDiscordPostDto.errorEscaped = n.getStringValue(); },
+        "guildId": n => { adminDiscordPostDto.guildId = n.getStringValue(); },
+        "guildName": n => { adminDiscordPostDto.guildName = n.getStringValue(); },
+        "id": n => { adminDiscordPostDto.id = n.getGuidValue(); },
+        "kind": n => { adminDiscordPostDto.kind = n.getStringValue(); },
+        "nextAttemptAt": n => { adminDiscordPostDto.nextAttemptAt = n.getDateValue(); },
+        "sentAt": n => { adminDiscordPostDto.sentAt = n.getDateValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminDiscordServerDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminDiscordServerDto(adminDiscordServerDto: Partial<AdminDiscordServerDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "announceEnabled": n => { adminDiscordServerDto.announceEnabled = n.getBooleanValue(); },
+        "announceLabels": n => { adminDiscordServerDto.announceLabels = n.getBooleanValue(); },
+        "announceRoleId": n => { adminDiscordServerDto.announceRoleId = n.getStringValue(); },
+        "announceVotes": n => { adminDiscordServerDto.announceVotes = n.getBooleanValue(); },
+        "autopostPlayers": n => { adminDiscordServerDto.autopostPlayers = n.getNumberValue(); },
+        "channelId": n => { adminDiscordServerDto.channelId = n.getStringValue(); },
+        "channelName": n => { adminDiscordServerDto.channelName = n.getStringValue(); },
+        "failed": n => { adminDiscordServerDto.failed = n.getNumberValue(); },
+        "guildId": n => { adminDiscordServerDto.guildId = n.getStringValue(); },
+        "name": n => { adminDiscordServerDto.name = n.getStringValue(); },
+        "pending": n => { adminDiscordServerDto.pending = n.getNumberValue(); },
+        "resultsEnabled": n => { adminDiscordServerDto.resultsEnabled = n.getBooleanValue(); },
+        "sent": n => { adminDiscordServerDto.sent = n.getNumberValue(); },
+        "updatedAt": n => { adminDiscordServerDto.updatedAt = n.getDateValue(); },
     }
 }
 /**
@@ -3760,6 +3969,67 @@ export function serializeAdminDayStatsDto(writer: SerializationWriter, adminDayS
     writer.writeDateOnlyValue("date", adminDayStatsDto.date);
     writer.writeObjectValue<AdminPuzzleStatsDto>("stats", adminDayStatsDto.stats, serializeAdminPuzzleStatsDto);
     writer.writeAdditionalData(adminDayStatsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminDiscordDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminDiscordDto(writer: SerializationWriter, adminDiscordDto: Partial<AdminDiscordDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminDiscordDto || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("enabled", adminDiscordDto.enabled);
+    writer.writeNumberValue("linkedUsers", adminDiscordDto.linkedUsers);
+    writer.writeCollectionOfObjectValues<AdminDiscordPostDto>("posts", adminDiscordDto.posts, serializeAdminDiscordPostDto);
+    writer.writeCollectionOfObjectValues<AdminDiscordServerDto>("servers", adminDiscordDto.servers, serializeAdminDiscordServerDto);
+    writer.writeAdditionalData(adminDiscordDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminDiscordPostDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminDiscordPostDto(writer: SerializationWriter, adminDiscordPostDto: Partial<AdminDiscordPostDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminDiscordPostDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("attempts", adminDiscordPostDto.attempts);
+    writer.writeStringValue("channelId", adminDiscordPostDto.channelId);
+    writer.writeDateValue("createdAt", adminDiscordPostDto.createdAt);
+    writer.writeStringValue("error", adminDiscordPostDto.errorEscaped);
+    writer.writeStringValue("guildId", adminDiscordPostDto.guildId);
+    writer.writeStringValue("guildName", adminDiscordPostDto.guildName);
+    writer.writeGuidValue("id", adminDiscordPostDto.id);
+    writer.writeStringValue("kind", adminDiscordPostDto.kind);
+    writer.writeDateValue("nextAttemptAt", adminDiscordPostDto.nextAttemptAt);
+    writer.writeDateValue("sentAt", adminDiscordPostDto.sentAt);
+    writer.writeAdditionalData(adminDiscordPostDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminDiscordServerDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminDiscordServerDto(writer: SerializationWriter, adminDiscordServerDto: Partial<AdminDiscordServerDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminDiscordServerDto || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("announceEnabled", adminDiscordServerDto.announceEnabled);
+    writer.writeBooleanValue("announceLabels", adminDiscordServerDto.announceLabels);
+    writer.writeStringValue("announceRoleId", adminDiscordServerDto.announceRoleId);
+    writer.writeBooleanValue("announceVotes", adminDiscordServerDto.announceVotes);
+    writer.writeNumberValue("autopostPlayers", adminDiscordServerDto.autopostPlayers);
+    writer.writeStringValue("channelId", adminDiscordServerDto.channelId);
+    writer.writeStringValue("channelName", adminDiscordServerDto.channelName);
+    writer.writeNumberValue("failed", adminDiscordServerDto.failed);
+    writer.writeStringValue("guildId", adminDiscordServerDto.guildId);
+    writer.writeStringValue("name", adminDiscordServerDto.name);
+    writer.writeNumberValue("pending", adminDiscordServerDto.pending);
+    writer.writeBooleanValue("resultsEnabled", adminDiscordServerDto.resultsEnabled);
+    writer.writeNumberValue("sent", adminDiscordServerDto.sent);
+    writer.writeDateValue("updatedAt", adminDiscordServerDto.updatedAt);
+    writer.writeAdditionalData(adminDiscordServerDto.additionalData);
 }
 /**
  * Serializes information the current object

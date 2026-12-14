@@ -114,3 +114,38 @@ describe('AdminNerfs', () => {
     expect(text(el.querySelector('.tally')!)).toContain('Ban it: 5');
   });
 });
+
+describe('AdminDiscord', () => {
+  it('lists servers with their settings, flags a missing channel, and sends a failed post again', async () => {
+    const overview = {
+      enabled: true,
+      linkedUsers: 3,
+      servers: [
+        { guildId: '1', name: 'Anime Club', channelId: null, announceEnabled: true, announceVotes: true, resultsEnabled: true,
+          autopostPlayers: 2, sent: 4, pending: 0, failed: 1 },
+      ],
+      posts: [{ id: 'p1', kind: 'VoteOpened', guildId: '1', guildName: 'Anime Club', attempts: 1, errorEscaped: 'Channel not reachable (403).' }],
+    };
+    const adminDiscord = vi.fn().mockResolvedValue(overview);
+    const retryDiscordPost = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { adminDiscord, retryDiscordPost } }],
+    });
+    const { AdminDiscord } = await import('./admin/admin-discord');
+    const fixture = TestBed.createComponent(AdminDiscord);
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(text(el)).toContain('Anime Club');
+    expect(text(el)).toContain('No channel');
+    expect(text(el)).toContain('Failed: Channel not reachable (403).');
+
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Send again'))!.click();
+    await settle(fixture);
+    expect(retryDiscordPost).toHaveBeenCalledWith('p1');
+
+    fixture.componentInstance.query = 'club';
+    await fixture.componentInstance.load();
+    expect(adminDiscord).toHaveBeenLastCalledWith('club', false);
+  });
+});

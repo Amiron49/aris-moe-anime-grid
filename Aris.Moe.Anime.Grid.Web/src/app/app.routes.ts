@@ -59,6 +59,7 @@ export const routes: Routes = [
       { path: 'anime', loadComponent: () => import('./admin/admin-anime').then((m) => m.AdminAnime) },
       { path: 'players', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
       { path: 'nerfs', loadComponent: () => import('./admin/admin-nerfs').then((m) => m.AdminNerfs) },
+      { path: 'discord', loadComponent: () => import('./admin/admin-discord').then((m) => m.AdminDiscord) },
       { path: 'server', loadComponent: () => import('./admin/admin-server').then((m) => m.AdminServer) },
     ],
   },
