@@ -369,6 +369,41 @@ public class DiscordApiTests
     }
 
     [Test]
+    public async Task Votes_AreOnlyAnnouncedInServersThatOptedIn()
+    {
+        await using var bot = new Bot();
+        await bot.SetUpServer();
+        var admin = bot.App.CreateClient();
+        admin.DefaultRequestHeaders.Add("X-Admin-Key", TestApp.AdminKey);
+        var clue = (await admin.GetFromJsonAsync<AdminNerfClueDto[]>("/admin/nerfs/clues?q=tag", Json))![0];
+
+        // Off by default.
+        await admin.PostAsJsonAsync("/admin/votes", new AdminCreateNerfVoteRequest(clue.Identity, null, true), Json);
+        await Assert.That(await bot.Send()).IsEqualTo(0);
+        var first = (await admin.GetFromJsonAsync<NerfVoteDto[]>("/admin/votes", Json))!.Single();
+        await admin.DeleteAsync($"/admin/votes/{first.Id}");
+
+        var (answer, _) = await bot.Command("announce-votes", new() { ["state"] = "on" }, manager: true);
+        await Assert.That(answer).Contains("community votes");
+
+        await admin.PostAsJsonAsync("/admin/votes", new AdminCreateNerfVoteRequest(clue.Identity, null, true), Json);
+        await Assert.That(await bot.Send()).IsEqualTo(1);
+        var opened = bot.Discord.Sent.Last().Message.Content;
+        await Assert.That(opened).Contains(clue.Label);
+        await Assert.That(opened).Contains("in the top 100");
+        await Assert.That(opened).Contains("https://grid.example/votes");
+
+        var vote = (await admin.GetFromJsonAsync<NerfVoteDto[]>("/admin/votes", Json))!.Single();
+        await admin.PostAsync($"/admin/votes/{vote.Id}/close", null);
+        await Assert.That(await bot.Send()).IsEqualTo(1);
+        await Assert.That(bot.Discord.Sent.Last().Message.Content).Contains("no change (0 votes)");
+
+        // A vote the admin didn't want announced isn't.
+        await admin.PostAsJsonAsync("/admin/votes", new AdminCreateNerfVoteRequest(clue.Identity, null, false), Json);
+        await Assert.That(await bot.Send()).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Sending_WaitsOnRateLimits_AndStopsForAForbiddenChannel()
     {
         await using var bot = new Bot();

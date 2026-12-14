@@ -211,6 +211,9 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.Property<long?>("AnnounceRoleId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("AnnounceVotes")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("ChannelId")
                         .HasColumnType("INTEGER");
 
@@ -350,6 +353,77 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.ToTable("Guesses");
                 });
 
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbNerfBallot", b =>
+                {
+                    b.Property<Guid>("VoteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CastAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("VoteId", "PlayerId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.ToTable("NerfBallots");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbNerfVote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Announce")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Identity")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RestrictionJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClosedAt");
+
+                    b.ToTable("NerfVotes");
+                });
+
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbPlayer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -376,6 +450,39 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.HasIndex("LastSeenAt");
 
                     b.ToTable("Players");
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbRestrictionNerf", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("DropChance")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Identity")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("VoteId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Identity")
+                        .IsUnique();
+
+                    b.ToTable("RestrictionNerfs");
                 });
 
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbSetting", b =>
@@ -612,6 +719,17 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
                     b.Navigation("AnimeGrid");
                 });
 
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbNerfBallot", b =>
+                {
+                    b.HasOne("Aris.Moe.Anime.Grid.DataAccess.Models.DbNerfVote", "Vote")
+                        .WithMany("Ballots")
+                        .HasForeignKey("VoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Vote");
+                });
+
             modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbTemporaryGrid", b =>
                 {
                     b.HasOne("Aris.Moe.Anime.Grid.DataAccess.Models.DbGridDefinition", "GridDefinition")
@@ -720,6 +838,11 @@ namespace Aris.Moe.Anime.Grid.DataAccess.Sqlite.Migrations
 
                     b.Navigation("Owner")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Aris.Moe.Anime.Grid.DataAccess.Models.DbNerfVote", b =>
+                {
+                    b.Navigation("Ballots");
                 });
 #pragma warning restore 612, 618
         }

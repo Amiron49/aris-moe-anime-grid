@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Grid;
+using Aris.Moe.Anime.Grid.Core.Nerfs;
 using Aris.Moe.Anime.Grid.Core.Scoring;
 using Aris.Moe.Anime.Grid.DataAccess.Models;
 using Aris.Moe.Anime.Grid.Dtos;
@@ -20,6 +21,7 @@ public class DiscordPosts(
     IAnimeGridRepository grids,
     PlayerGridService gridDtos,
     IGridImageRenderer renderer,
+    NerfVoteService votes,
     IOptionsMonitor<DiscordOptions> options)
 {
     /// <summary>
@@ -34,6 +36,9 @@ public class DiscordPosts(
                 JsonSerializer.Deserialize<AnnouncementPayload>(row.PayloadJson, DiscordOutboxQueue.Json)!),
             DiscordPostKind.Result => await Result(
                 JsonSerializer.Deserialize<ResultPayload>(row.PayloadJson, DiscordOutboxQueue.Json)!, ct),
+            DiscordPostKind.VoteOpened or DiscordPostKind.VoteClosed => await Vote(
+                JsonSerializer.Deserialize<VotePayload>(row.PayloadJson, DiscordOutboxQueue.Json)!,
+                row.Kind == DiscordPostKind.VoteClosed, ct),
             _ => null
         };
     }
@@ -61,6 +66,46 @@ public class DiscordPosts(
             mentions["roles"] = new JsonArray(roleId.ToString());
 
         return new DiscordMessage(text.ToString(), mentions);
+    }
+
+    public async Task<DiscordMessage?> Vote(VotePayload payload, bool closed, CancellationToken ct)
+    {
+        var vote = await votes.Get(payload.VoteId, ct);
+        if (vote == null || (closed && vote.Result == null))
+            return null;
+
+        return new DiscordMessage(VoteText(vote, closed, options.CurrentValue.SiteUrl), new JsonObject { ["parse"] = new JsonArray() });
+    }
+
+    /// <summary>
+    /// The text of a nerf vote announcement: the clue, how many anime match it, and where to vote; or the result.
+    /// </summary>
+    public static string VoteText(NerfVoteDto vote, bool closed, string siteUrl)
+    {
+        var link = $"{siteUrl.TrimEnd('/')}/votes";
+        if (closed)
+        {
+            var result = vote.Result switch
+            {
+                NerfLevel.ChangeNothing or null => "no change",
+                NerfLevel.Ban => "banned from new grids",
+                _ => $"{vote.ResultPercentLess}% less likely in new grids"
+            };
+            return $"🗳️ Community vote closed: **{vote.Label}** → {result} ({Plural(vote.TotalVotes, "vote")}).\n{link}";
+        }
+
+        var lines = new List<string>
+        {
+            $"🗳️ New community vote: should **{vote.Label}** show up less often in Anime Grid?",
+            vote.Description
+        };
+        if (vote.MatchCounts is { } counts)
+            lines.Add($"Matches {counts.Total} anime: " +
+                      string.Join(", ", counts.Tops.Select(t => $"{t.Matches} in the top {t.Top}")) + " rated.");
+        lines.Add(vote.EndsAt is { } endsAt
+            ? $"Players with an account can vote until <t:{endsAt.ToUnixTimeSeconds()}:f>: {link}"
+            : $"Players with an account can vote here: {link}");
+        return string.Join('\n', lines);
     }
 
     public async Task<DiscordMessage?> Result(ResultPayload payload, CancellationToken ct)

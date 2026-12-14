@@ -237,6 +237,58 @@ public class GridDefinitionGenerationRulesTests
     }
 
     [Test]
+    public async Task Generate_BannedNerf_NeverPicksTheClue()
+    {
+        var pool = RichPool();
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var options = Options(seed);
+            options.Nerfs = new Dictionary<string, double> { ["tag:ACTION"] = 1 };
+            var grid = GridDefinition.Generate(pool, options);
+            await Assert.That(grid.Restrictions.Select(r => r.Identity)).DoesNotContain("Tag:action");
+        }
+    }
+
+    [Test]
+    public async Task Generate_HalfNerf_RoughlyHalvesHowOftenTheClueShowsUp()
+    {
+        var pool = RichPool();
+
+        int Count(double chance)
+        {
+            var count = 0;
+            for (var seed = 0; seed < 300; seed++)
+            {
+                var options = Options(seed);
+                options.Nerfs = new Dictionary<string, double> { ["Tag:action"] = chance };
+                if (GridDefinition.Generate(pool, options).Restrictions.Any(r => r.Identity == "Tag:action"))
+                    count++;
+            }
+
+            return count;
+        }
+
+        var normal = Count(0);
+        var nerfed = Count(0.5);
+        await Assert.That(normal).IsGreaterThan(30);
+        await Assert.That((double)nerfed / normal).IsBetween(0.3, 0.7);
+    }
+
+    [Test]
+    public async Task GenerateHardest_BannedNerf_NeverPicksTheClue()
+    {
+        var pool = RichPool();
+        for (var seed = 0; seed < 5; seed++)
+        {
+            var options = Options(seed);
+            options.Nerfs = new Dictionary<string, double> { ["Tag:action"] = 1 };
+            var grid = GridDefinition.GenerateHardest(pool, options, new HardestGridOptions { SampleGrids = 5, Seeds = 2 },
+                a => a.Top is { } top ? Math.Min(1, top / 1000.0) : 1);
+            await Assert.That(grid.Restrictions.Select(r => r.Identity)).DoesNotContain("Tag:action");
+        }
+    }
+
+    [Test]
     public async Task Generate_ZeroWeightDisablesType()
     {
         var pool = RichPool();

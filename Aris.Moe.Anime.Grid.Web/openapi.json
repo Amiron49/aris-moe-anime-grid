@@ -57,7 +57,7 @@
         "tags": [
           "Discord"
         ],
-        "summary": "Links the Discord user in the token to this browser's player. Linking again from another browser moves the link,\r\nunless an account holds it (409).",
+        "summary": "Links the Discord user in the token to this browser's player. Linking again from another browser moves the link,\nunless an account holds it (409).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -376,7 +376,7 @@
         "tags": [
           "AdminAnime"
         ],
-        "summary": "Every fact about one anime: its data, whether it's playable, its popularity and rarity, and the clues it satisfies.\r\nMay make one AniList request for anime outside the popularity list.",
+        "summary": "Every fact about one anime: its data, whether it's playable, its popularity and rarity, and the clues it satisfies.\nMay make one AniList request for anime outside the popularity list.",
         "parameters": [
           {
             "name": "id",
@@ -513,7 +513,7 @@
           {
             "name": "draftId",
             "in": "query",
-            "description": "A draft (from `POST /admin/drafts`) to use instead of generating a new grid. 404 if it\r\n    has expired or was already used. Mode and minimum are ignored then.",
+            "description": "A draft (from `POST /admin/drafts`) to use instead of generating a new grid. 404 if it\n    has expired or was already used. Mode and minimum are ignored then.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -530,7 +530,7 @@
           {
             "name": "minMatches",
             "in": "query",
-            "description": "Cell minimum for this grid instead of the configured one (no random drop). 400 if it is\r\n    not between 1 and the cell maximum.",
+            "description": "Cell minimum for this grid instead of the configured one (no random drop). 400 if it is\n    not between 1 and the cell maximum.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -586,7 +586,7 @@
         "tags": [
           "AdminDaily"
         ],
-        "summary": "Replaces the grid of a date with a new one. 409 if it has already been played, unless force\r\nis set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,\r\nleaderboards and share links, and players get the new grid fresh.",
+        "summary": "Replaces the grid of a date with a new one. 409 if it has already been played, unless force\nis set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,\nleaderboards and share links, and players get the new grid fresh.",
         "parameters": [
           {
             "name": "date",
@@ -753,7 +753,7 @@
           {
             "name": "date",
             "in": "query",
-            "description": "The day the grid is for, so it avoids the clues of the days around it (today if none is\r\n    given, as for special grids).",
+            "description": "The day the grid is for, so it avoids the clues of the days around it (today if none is\n    given, as for special grids).",
             "schema": {
               "type": "string",
               "format": "date"
@@ -770,7 +770,7 @@
           {
             "name": "minMatches",
             "in": "query",
-            "description": "Cell minimum for this grid instead of the configured one. 400 if it is not between 1 and\r\n    the cell maximum.",
+            "description": "Cell minimum for this grid instead of the configured one. 400 if it is not between 1 and\n    the cell maximum.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -804,6 +804,342 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/nerfs/clues": {
+      "get": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Clues the generator can pick whose label contains q, with how many anime match them.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of a label, like \"drama\" or \"MAPPA\".",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "description": "1 to 50, default 20.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminNerfClueDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/nerfs": {
+      "get": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "The active nerfs.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminNerfDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Sets how much less often a clue shows up (1 to 100, 100 bans it), or removes its nerf with 0.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetNerfRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetNerfRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetNerfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminNerfDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/nerfs/{id}": {
+      "delete": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/votes": {
+      "get": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Every vote, newest first, with the turnout among accounts active in the last 7 days. The tally of a running vote\nis only included with revealRunning.",
+        "parameters": [
+          {
+            "name": "revealRunning",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NerfVoteDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Opens a vote on a clue. 409 if one is already open for it.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateNerfVoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateNerfVoteRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateNerfVoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NerfVoteDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/votes/{id}/close": {
+      "post": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Closes a vote now and applies its result.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NerfVoteDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/votes/{id}": {
+      "delete": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Deletes a vote and its ballots. A nerf it already set stays.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1116,7 +1452,7 @@
         "tags": [
           "AdminScores"
         ],
-        "summary": "Starts recalculating every stored cell score with the current formula and popularity, in the background and in\r\nbatches. 409 while one is already running.",
+        "summary": "Starts recalculating every stored cell score with the current formula and popularity, in the background and in\nbatches. 409 while one is already running.",
         "responses": {
           "202": {
             "description": "Accepted",
@@ -1167,7 +1503,7 @@
         "tags": [
           "AdminUnlisted"
         ],
-        "summary": "Saves a draft as a permanent unlisted grid and returns it with its link ID. 404 if the draft is unknown, expired\r\nor already saved.",
+        "summary": "Saves a draft as a permanent unlisted grid and returns it with its link ID. 404 if the draft is unknown, expired\nor already saved.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1294,7 +1630,7 @@
         "tags": [
           "AdminUnlisted"
         ],
-        "summary": "Turns off an unlisted grid's link. An unplayed grid is deleted; a played one is kept with its plays but can't be\r\nopened any more.",
+        "summary": "Turns off an unlisted grid's link. An unplayed grid is deleted; a played one is kept with its plays but can't be\nopened any more.",
         "parameters": [
           {
             "name": "gridId",
@@ -1331,7 +1667,7 @@
         "tags": [
           "Anime"
         ],
-        "summary": "Searches all anime by title or synonym. Returns only the title, cover and year. The year is left out on days whose\r\ngrid has a date-related requirement.",
+        "summary": "Searches all anime by title or synonym. Returns only the title, cover and year. The year is left out on days whose\ngrid has a date-related requirement.",
         "parameters": [
           {
             "name": "q",
@@ -1390,7 +1726,7 @@
         "tags": [
           "Archive"
         ],
-        "summary": "Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows future\r\npuzzles or puzzles before the launch cutoff.",
+        "summary": "Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows future\npuzzles or puzzles before the launch cutoff.",
         "parameters": [
           {
             "name": "from",
@@ -1438,7 +1774,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "WebAuthn options for creating a passkey (`PublicKeyCredentialCreationOptionsJSON`). Adds to the signed-in\r\naccount, or creates an account for the current player, which needs a display name.",
+        "summary": "WebAuthn options for creating a passkey (`PublicKeyCredentialCreationOptionsJSON`). Adds to the signed-in\naccount, or creates an account for the current player, which needs a display name.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1764,7 +2100,7 @@
         "tags": [
           "DailyAnimeGrid"
         ],
-        "summary": "Removes the pick from a cell. Only on practice grids, whose picks can be changed until the player gives up\r\n(also once every cell is filled; then the grid is open again). Picking a filled cell there replaces its pick.",
+        "summary": "Removes the pick from a cell. Only on practice grids, whose picks can be changed until the player gives up\n(also once every cell is filled; then the grid is open again). Picking a filled cell there replaces its pick.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2144,7 +2480,7 @@
         "tags": [
           "Practice"
         ],
-        "summary": "Generates a new practice grid for the player (a guest gets a player cookie, as when playing). 429 when the player\r\nalready has as many as they may have at once, 503 when practice is off or the server has no room for more.",
+        "summary": "Generates a new practice grid for the player (a guest gets a player cookie, as when playing). 429 when the player\nalready has as many as they may have at once, 503 when practice is off or the server has no room for more.",
         "responses": {
           "201": {
             "description": "Created",
@@ -2322,6 +2658,113 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VersionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/votes": {
+      "get": {
+        "tags": [
+          "Votes"
+        ],
+        "summary": "Open votes and recently closed ones. The counts of an open vote stay hidden until it closes, so early votes don't\nsway later ones.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NerfVotesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/votes/{id}/ballot": {
+      "put": {
+        "tags": [
+          "Votes"
+        ],
+        "summary": "Casts or changes the player's vote. 403 for guests: only players with an account can vote.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastNerfBallotRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastNerfBallotRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastNerfBallotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
                 }
               }
             }
@@ -2775,8 +3218,34 @@
           },
           "difficulty": {
             "type": "integer",
-            "description": "How hard the cell is, 0 (trivial) to 100: how obscure its best-known answers are, and a little\r\n    how few answers it has.",
+            "description": "How hard the cell is, 0 (trivial) to 100: how obscure its best-known answers are, and a little\n    how few answers it has.",
             "format": "int32"
+          }
+        }
+      },
+      "AdminCreateNerfVoteRequest": {
+        "required": [
+          "identity",
+          "endsAt",
+          "announce"
+        ],
+        "type": "object",
+        "properties": {
+          "identity": {
+            "type": "string",
+            "description": "The clue's identity (from the clue search)."
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it closes by itself; null to close it by hand.",
+            "format": "date-time"
+          },
+          "announce": {
+            "type": "boolean",
+            "description": "Tell Discord servers that opted in to vote announcements."
           }
         }
       },
@@ -2848,7 +3317,7 @@
           },
           "difficulty": {
             "type": "integer",
-            "description": "How hard the whole grid is, 0 to 100: mostly the mean of its cells, partly its easiest\r\n    cell.",
+            "description": "How hard the whole grid is, 0 to 100: mostly the mean of its cells, partly its easiest\n    cell.",
             "format": "int32"
           }
         },
@@ -2910,7 +3379,7 @@
             "format": "int32"
           }
         },
-        "description": "A generated grid that isn't stored yet. It is forgotten after an hour or a restart unless an admin keeps it, as a\r\nday's grid or a special grid."
+        "description": "A generated grid that isn't stored yet. It is forgotten after an hour or a restart unless an admin keeps it, as a\nday's grid or a special grid."
       },
       "AdminLaunchCutoffDto": {
         "required": [
@@ -2923,11 +3392,95 @@
               "null",
               "string"
             ],
-            "description": "The first puzzle date players can see; earlier grids are hidden from play, the\r\n    archive, leaderboards, stats and share links. Null shows every date.",
+            "description": "The first puzzle date players can see; earlier grids are hidden from play, the\n    archive, leaderboards, stats and share links. Null shows every date.",
             "format": "date"
           }
         },
         "description": "The launch cutoff."
+      },
+      "AdminNerfClueDto": {
+        "required": [
+          "identity",
+          "label",
+          "description",
+          "percentLess",
+          "hasOpenVote",
+          "matchCounts"
+        ],
+        "type": "object",
+        "properties": {
+          "identity": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "percentLess": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The clue's active nerf, if any.",
+            "format": "int32"
+          },
+          "hasOpenVote": {
+            "type": "boolean",
+            "description": "Whether a vote on it is open."
+          },
+          "matchCounts": {
+            "$ref": "#/components/schemas/ClueMatchCountsDto"
+          }
+        },
+        "description": "A clue the generator can pick, for choosing what to nerf or vote on."
+      },
+      "AdminNerfDto": {
+        "required": [
+          "id",
+          "identity",
+          "label",
+          "percentLess",
+          "voteId",
+          "updatedAt",
+          "isCandidate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "percentLess": {
+            "type": "integer",
+            "description": "How much less often the clue shows up in new grids: 1 to 99, or 100 for a ban.",
+            "format": "int32"
+          },
+          "voteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The vote that set it last, if any.",
+            "format": "uuid"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isCandidate": {
+            "type": "boolean",
+            "description": "Whether the clue can still be generated at all with the current data and settings."
+          }
+        },
+        "description": "An active nerf."
       },
       "AdminPlayerDto": {
         "required": [
@@ -3130,6 +3683,24 @@
           }
         }
       },
+      "AdminSetNerfRequest": {
+        "required": [
+          "identity",
+          "percentLess"
+        ],
+        "type": "object",
+        "properties": {
+          "identity": {
+            "type": "string",
+            "description": "The clue's identity (from the clue search)."
+          },
+          "percentLess": {
+            "type": "integer",
+            "description": "1 to 100 (100 bans it). 0 removes the nerf.",
+            "format": "int32"
+          }
+        }
+      },
       "AdminStatsDto": {
         "required": [
           "today",
@@ -3302,7 +3873,7 @@
             "format": "int32"
           }
         },
-        "description": "A grid made outside the daily schedule, playable by anyone with its link. Its plays never count for the archive,\r\nstats, streaks or leaderboards."
+        "description": "A grid made outside the daily schedule, playable by anyone with its link. Its plays never count for the archive,\nstats, streaks or leaderboards."
       },
       "AnimeDto": {
         "required": [
@@ -3428,6 +3999,17 @@
           "Finished"
         ]
       },
+      "CastNerfBallotRequest": {
+        "required": [
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/NerfLevel"
+          }
+        }
+      },
       "CellDto": {
         "required": [
           "index",
@@ -3495,6 +4077,47 @@
           "unlisted": {
             "type": "string",
             "description": "The ID from the practice grid's link. Only practice grids let picks be removed."
+          }
+        }
+      },
+      "ClueMatchCountsDto": {
+        "required": [
+          "total",
+          "tops"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "All playable anime that match.",
+            "format": "int32"
+          },
+          "tops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClueTopMatchesDto"
+            },
+            "description": "Matches among the top rated anime, largest limit first."
+          }
+        },
+        "description": "How many playable anime match a clue."
+      },
+      "ClueTopMatchesDto": {
+        "required": [
+          "top",
+          "matches"
+        ],
+        "type": "object",
+        "properties": {
+          "top": {
+            "type": "integer",
+            "description": "The rating rank limit, for example 100 for the top 100 rated.",
+            "format": "int32"
+          },
+          "matches": {
+            "type": "integer",
+            "description": "Anime within it that match the clue.",
+            "format": "int32"
           }
         }
       },
@@ -3800,7 +4423,7 @@
               "null",
               "string"
             ],
-            "description": "For an unlisted grid, the ID from its link (the grid's link is /g/{UnlistedId}); otherwise\r\n    null."
+            "description": "For an unlisted grid, the ID from its link (the grid's link is /g/{UnlistedId}); otherwise\n    null."
           },
           "unlistedName": {
             "type": [
@@ -3814,7 +4437,7 @@
               "null",
               "string"
             ],
-            "description": "For a practice grid (an unlisted grid a player made, with the link\r\n    /g/{UnlistedId} like a special grid), when it is deleted with every play of it; otherwise null.",
+            "description": "For a practice grid (an unlisted grid a player made, with the link\n    /g/{UnlistedId} like a special grid), when it is deleted with every play of it; otherwise null.",
             "format": "date-time"
           }
         },
@@ -3864,7 +4487,7 @@
             ]
           }
         },
-        "description": "A leaderboard over the daily puzzles from DateOnly LeaderboardDto.From to DateOnly LeaderboardDto.To. Only signed-in players with a\r\ndisplay name appear."
+        "description": "A leaderboard over the daily puzzles from DateOnly LeaderboardDto.From to DateOnly LeaderboardDto.To. Only signed-in players with a\ndisplay name appear."
       },
       "LeaderboardLineDto": {
         "required": [
@@ -3907,6 +4530,227 @@
           "Week",
           "Month"
         ]
+      },
+      "NerfLevel": {
+        "enum": [
+          "ChangeNothing",
+          "Less10",
+          "Less25",
+          "Less50",
+          "Less75",
+          "Ban"
+        ]
+      },
+      "NerfVoteCountDto": {
+        "required": [
+          "level",
+          "percentLess",
+          "votes"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "description": "A choice of the vote.",
+            "$ref": "#/components/schemas/NerfLevel"
+          },
+          "percentLess": {
+            "type": "integer",
+            "description": "How much less often the clue would show up: 0 for change nothing, 100 for a ban.",
+            "format": "int32"
+          },
+          "votes": {
+            "type": "integer",
+            "description": "Votes for it.",
+            "format": "int32"
+          }
+        }
+      },
+      "NerfVoteDto": {
+        "required": [
+          "id",
+          "identity",
+          "label",
+          "description",
+          "createdAt",
+          "endsAt",
+          "closedAt",
+          "isOpen",
+          "totalVotes",
+          "counts",
+          "result",
+          "resultPercentLess",
+          "myVote",
+          "announce",
+          "matchCounts",
+          "turnout"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity": {
+            "type": "string",
+            "description": "The clue's identity, for example \"Tag:action drama\"."
+          },
+          "label": {
+            "type": "string",
+            "description": "The clue as players see it on the grid."
+          },
+          "description": {
+            "type": "string",
+            "description": "One sentence about the clue."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it closes by itself; null when only an admin closes it.",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "totalVotes": {
+            "type": "integer",
+            "description": "Votes cast so far.",
+            "format": "int32"
+          },
+          "counts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NerfVoteCountDto"
+            },
+            "description": "Votes per choice. Only for closed votes, or when an admin reveals a running tally."
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The median vote, once closed.",
+                "$ref": "#/components/schemas/NerfLevel"
+              }
+            ]
+          },
+          "resultPercentLess": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The result as a percentage, once closed.",
+            "format": "int32"
+          },
+          "myVote": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The current player's vote, if any.",
+                "$ref": "#/components/schemas/NerfLevel"
+              }
+            ]
+          },
+          "announce": {
+            "type": "boolean",
+            "description": "Whether Discord servers that opted in are told about it."
+          },
+          "matchCounts": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How many playable anime match the clue now; null if it can't be read.",
+                "$ref": "#/components/schemas/ClueMatchCountsDto"
+              }
+            ]
+          },
+          "turnout": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For admins: turnout among accounts active in the last 7 days.",
+                "$ref": "#/components/schemas/NerfVoteTurnoutDto"
+              }
+            ]
+          }
+        },
+        "description": "A vote on nerfing one clue."
+      },
+      "NerfVotesDto": {
+        "required": [
+          "open",
+          "closed",
+          "canVote"
+        ],
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NerfVoteDto"
+            },
+            "description": "Votes players can vote in now, newest first."
+          },
+          "closed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NerfVoteDto"
+            },
+            "description": "Recently closed votes, newest first."
+          },
+          "canVote": {
+            "type": "boolean",
+            "description": "Whether the current player may vote (signed in with an account)."
+          }
+        }
+      },
+      "NerfVoteTurnoutDto": {
+        "required": [
+          "activeAccounts",
+          "voted",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "activeAccounts": {
+            "type": "integer",
+            "description": "Accounts (not guests) seen in the last 7 days.",
+            "format": "int32"
+          },
+          "voted": {
+            "type": "integer",
+            "description": "Of those, how many voted.",
+            "format": "int32"
+          },
+          "percent": {
+            "type": "number",
+            "description": "Voted out of active accounts, 0 to 100.",
+            "format": "double"
+          }
+        },
+        "description": "For admins: how many of the accounts active in the last 7 days voted."
       },
       "PasskeyCreationRequest": {
         "required": [
@@ -4268,7 +5112,7 @@
             "format": "int32"
           }
         },
-        "description": "A practice grid the player made: playable at /g/{LinkId} (like a special grid) until ExpiresAt, then deleted with\r\nevery play of it. It never counts for the archive, stats, streaks or leaderboards."
+        "description": "A practice grid the player made: playable at /g/{LinkId} (like a special grid) until ExpiresAt, then deleted with\nevery play of it. It never counts for the archive, stats, streaks or leaderboards."
       },
       "PracticeOverviewDto": {
         "required": [
@@ -4564,7 +5408,7 @@
               "null",
               "string"
             ],
-            "description": "The ID from an unlisted grid's link (a special or a practice grid), to play that grid\r\n    instead of a day's."
+            "description": "The ID from an unlisted grid's link (a special or a practice grid), to play that grid\n    instead of a day's."
           }
         }
       },
@@ -4876,6 +5720,9 @@
       "name": "AdminDrafts"
     },
     {
+      "name": "AdminNerfs"
+    },
+    {
       "name": "AdminPlayers"
     },
     {
@@ -4919,6 +5766,9 @@
     },
     {
       "name": "Version"
+    },
+    {
+      "name": "Votes"
     }
   ]
 }
