@@ -12,6 +12,8 @@ import { ClueVotesRequestBuilderNavigationMetadata, ClueVotesRequestBuilderReque
 // @ts-ignore
 import { DailyRequestBuilderNavigationMetadata, DailyRequestBuilderRequestsMetadata, type DailyRequestBuilder } from './daily/index.js';
 // @ts-ignore
+import { DiscordServersRequestBuilderNavigationMetadata, DiscordServersRequestBuilderRequestsMetadata, type DiscordServersRequestBuilder } from './discordServers/index.js';
+// @ts-ignore
 import { DraftsRequestBuilderRequestsMetadata, type DraftsRequestBuilder } from './drafts/index.js';
 // @ts-ignore
 import { LaunchCutoffRequestBuilderRequestsMetadata, type LaunchCutoffRequestBuilder } from './launchCutoff/index.js';
@@ -50,6 +52,10 @@ export interface AdminRequestBuilder extends BaseRequestBuilder<AdminRequestBuil
      * The daily property
      */
     get daily(): DailyRequestBuilder;
+    /**
+     * The discordServers property
+     */
+    get discordServers(): DiscordServersRequestBuilder;
     /**
      * The drafts property
      */
@@ -101,6 +107,10 @@ export const AdminRequestBuilderNavigationMetadata: Record<Exclude<keyof AdminRe
     daily: {
         requestsMetadata: DailyRequestBuilderRequestsMetadata,
         navigationMetadata: DailyRequestBuilderNavigationMetadata,
+    },
+    discordServers: {
+        requestsMetadata: DiscordServersRequestBuilderRequestsMetadata,
+        navigationMetadata: DiscordServersRequestBuilderNavigationMetadata,
     },
     drafts: {
         requestsMetadata: DraftsRequestBuilderRequestsMetadata,

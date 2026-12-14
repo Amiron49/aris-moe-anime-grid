@@ -238,6 +238,7 @@ public static class DiscordServiceCollectionExtensions
         services.AddScoped<DiscordOutboxQueue>();
         services.AddScoped<DiscordPosts>();
         services.AddScoped<DiscordInteractions>();
+        services.AddScoped<AdminDiscordService>();
         services.AddHostedService<DiscordCommandRegistrar>();
         services.AddSingleton<DiscordAnnouncer>();
         services.AddHostedService(sp => sp.GetRequiredService<DiscordAnnouncer>());

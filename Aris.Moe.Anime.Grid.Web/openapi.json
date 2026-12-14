@@ -743,6 +743,90 @@
         }
       }
     },
+    "/admin/discord-servers": {
+      "get": {
+        "tags": [
+          "AdminDiscord"
+        ],
+        "summary": "Every server with its settings and post counts, and the most recent posts (sent ones are kept for 7 days).\r\nServer and channel names come from Discord and are cached for a few hours.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of a server or channel name, or an ID. Filters servers and their posts.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "failedOnly",
+            "in": "query",
+            "description": "Only posts that were given up on.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "maxPosts",
+            "in": "query",
+            "description": "1 to 200, default 50.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDiscordDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/discord-servers/posts/{id}/retry": {
+      "post": {
+        "tags": [
+          "AdminDiscord"
+        ],
+        "summary": "Sends a failed or waiting post again, to the server's current channel. 409 if it was already sent or the server\r\nhas no channel.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/drafts": {
       "post": {
         "tags": [
@@ -3340,6 +3424,190 @@
         },
         "description": "The daily grid of one date and how it was played."
       },
+      "AdminDiscordDto": {
+        "required": [
+          "enabled",
+          "servers",
+          "linkedUsers",
+          "posts"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the bot is on."
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDiscordServerDto"
+            }
+          },
+          "linkedUsers": {
+            "type": "integer",
+            "description": "Discord users linked to a player.",
+            "format": "int32"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDiscordPostDto"
+            },
+            "description": "The most recent posts, newest first."
+          }
+        }
+      },
+      "AdminDiscordPostDto": {
+        "required": [
+          "id",
+          "kind",
+          "guildId",
+          "guildName",
+          "channelId",
+          "createdAt",
+          "sentAt",
+          "attempts",
+          "nextAttemptAt",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Announcement, Result, VoteOpened or VoteClosed."
+          },
+          "guildId": {
+            "type": "string"
+          },
+          "guildName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "channelId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextAttemptAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it was given up on."
+          }
+        },
+        "description": "A queued, sent or failed post."
+      },
+      "AdminDiscordServerDto": {
+        "required": [
+          "guildId",
+          "name",
+          "channelId",
+          "channelName",
+          "announceEnabled",
+          "announceLabels",
+          "announceRoleId",
+          "resultsEnabled",
+          "announceVotes",
+          "autopostPlayers",
+          "sent",
+          "pending",
+          "failed",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "guildId": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The server's name from Discord; null when Discord won't say (for example the bot was removed)."
+          },
+          "channelId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "channelName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The posting channel's name from Discord, if known."
+          },
+          "announceEnabled": {
+            "type": "boolean"
+          },
+          "announceLabels": {
+            "type": "boolean"
+          },
+          "announceRoleId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resultsEnabled": {
+            "type": "boolean"
+          },
+          "announceVotes": {
+            "type": "boolean"
+          },
+          "autopostPlayers": {
+            "type": "integer",
+            "description": "Players who have their results posted there.",
+            "format": "int32"
+          },
+          "sent": {
+            "type": "integer",
+            "description": "Posts sent there in total.",
+            "format": "int32"
+          },
+          "pending": {
+            "type": "integer",
+            "description": "Posts waiting to be sent.",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Posts given up on.",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A Discord server that set up the bot, for admins."
+      },
       "AdminGridDraftDto": {
         "required": [
           "draftId",
@@ -5715,6 +5983,9 @@
     },
     {
       "name": "AdminDaily"
+    },
+    {
+      "name": "AdminDiscord"
     },
     {
       "name": "AdminDrafts"

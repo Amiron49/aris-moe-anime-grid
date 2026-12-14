@@ -39,6 +39,17 @@ public interface IDiscordRestClient
     /// Replaces all global slash commands of the application.
     /// </summary>
     Task<DiscordSendResult> OverwriteCommands(JsonArray commands, CancellationToken ct);
+
+    /// <summary>
+    /// The name of a server the bot is in, or a channel it can see; null if Discord won't say.
+    /// </summary>
+    Task<string?> Name(DiscordNameKind kind, ulong id, CancellationToken ct);
+}
+
+public enum DiscordNameKind
+{
+    Guild,
+    Channel
 }
 
 public class DiscordRestClient(HttpClient http, IOptionsMonitor<DiscordOptions> options) : IDiscordRestClient
@@ -83,6 +94,24 @@ public class DiscordRestClient(HttpClient http, IOptionsMonitor<DiscordOptions> 
             Content = new StringContent(commands.ToJsonString(), Encoding.UTF8, "application/json")
         };
         return await Send(request, ct);
+    }
+
+    public async Task<string?> Name(DiscordNameKind kind, ulong id, CancellationToken ct)
+    {
+        var path = kind == DiscordNameKind.Guild ? "guilds" : "channels";
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseAddress}{path}/{id}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bot", options.CurrentValue.BotToken);
+        try
+        {
+            using var response = await http.SendAsync(request, ct);
+            if (!response.IsSuccessStatusCode)
+                return null;
+            return JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))?["name"]?.GetValue<string>();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private async Task<DiscordSendResult> Send(HttpRequestMessage request, CancellationToken ct)
