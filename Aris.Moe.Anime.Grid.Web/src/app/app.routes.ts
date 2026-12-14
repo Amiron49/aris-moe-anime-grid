@@ -24,6 +24,11 @@ export const routes: Routes = [
     title: 'Leaderboard · Anime Grid',
   },
   {
+    path: 'votes',
+    loadComponent: () => import('./votes/votes-page').then((m) => m.VotesPage),
+    title: 'Votes · Anime Grid',
+  },
+  {
     path: 'account',
     loadComponent: () => import('./account/account-page').then((m) => m.AccountPage),
     title: 'Account · Anime Grid',
@@ -53,6 +58,7 @@ export const routes: Routes = [
       { path: 'special', loadComponent: () => import('./admin/admin-unlisted').then((m) => m.AdminUnlisted) },
       { path: 'anime', loadComponent: () => import('./admin/admin-anime').then((m) => m.AdminAnime) },
       { path: 'players', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
+      { path: 'nerfs', loadComponent: () => import('./admin/admin-nerfs').then((m) => m.AdminNerfs) },
       { path: 'server', loadComponent: () => import('./admin/admin-server').then((m) => m.AdminServer) },
     ],
   },

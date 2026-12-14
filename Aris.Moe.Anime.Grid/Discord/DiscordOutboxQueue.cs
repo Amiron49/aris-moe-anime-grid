@@ -11,6 +11,8 @@ public record AnnouncementPayload(DateOnly Date, ulong? RoleId, bool Labels);
 
 public record ResultPayload(Guid PlayerId, ulong DiscordUserId, DateOnly Date);
 
+public record VotePayload(Guid VoteId);
+
 /// <summary>
 /// Wakes the outbox sender when something was queued, so posts go out within seconds.
 /// </summary>
@@ -68,6 +70,34 @@ public class DiscordOutboxQueue(
         {
             var payload = new AnnouncementPayload(date, guild.AnnounceRoleId, guild.AnnounceLabels);
             if (await Add(DiscordPostKind.Announcement, guild.GuildId, guild.ChannelId!.Value, AnnouncementKey(date, guild.GuildId), payload, ct) == QueueOutcome.Queued)
+                queued++;
+        }
+
+        return queued;
+    }
+
+    public static string VoteKey(Guid voteId, bool closed, ulong guildId) =>
+        $"vote:{voteId:N}:{(closed ? "closed" : "opened")}:{guildId}";
+
+    /// <summary>
+    /// Queues a nerf vote's opening or result for every server that opted in to vote announcements. Returns how many
+    /// were queued.
+    /// </summary>
+    public async Task<int> QueueVote(Guid voteId, bool closed, CancellationToken ct = default)
+    {
+        if (!options.CurrentValue.Enabled)
+            return 0;
+
+        var guilds = await db.DiscordGuilds.AsNoTracking()
+            .Where(g => g.AnnounceVotes && g.ChannelId != null)
+            .ToListAsync(ct);
+
+        var queued = 0;
+        foreach (var guild in guilds)
+        {
+            var kind = closed ? DiscordPostKind.VoteClosed : DiscordPostKind.VoteOpened;
+            if (await Add(kind, guild.GuildId, guild.ChannelId!.Value, VoteKey(voteId, closed, guild.GuildId),
+                    new VotePayload(voteId), ct) == QueueOutcome.Queued)
                 queued++;
         }
 

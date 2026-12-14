@@ -34,6 +34,9 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
     public DbSet<DbDiscordOutbox> DiscordOutbox { get; set; } = null!;
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
     public DbSet<DbSetting> Settings { get; set; } = null!;
+    public DbSet<DbRestrictionNerf> RestrictionNerfs { get; set; } = null!;
+    public DbSet<DbNerfVote> NerfVotes { get; set; } = null!;
+    public DbSet<DbNerfBallot> NerfBallots { get; set; } = null!;
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -104,6 +107,18 @@ public abstract class GridDbContext : IdentityUserContext<DbAccount, Guid>, IDat
         modelBuilder.Entity<DbDiscordOutbox>().HasIndex(o => o.DedupKey).IsUnique();
         modelBuilder.Entity<DbDiscordOutbox>().HasIndex(o => o.SentAt);
         modelBuilder.Entity<DbDiscordOutbox>().Property(o => o.Kind).HasConversion<string>().HasMaxLength(16);
+
+        modelBuilder.Entity<DbRestrictionNerf>().HasIndex(n => n.Identity).IsUnique();
+        modelBuilder.Entity<DbNerfVote>().HasIndex(v => v.ClosedAt);
+        modelBuilder.Entity<DbNerfVote>().Property(v => v.Result).HasConversion<string>().HasMaxLength(16);
+        modelBuilder.Entity<DbNerfBallot>().HasKey(b => new { b.VoteId, b.PlayerId });
+        modelBuilder.Entity<DbNerfBallot>().HasIndex(b => b.PlayerId);
+        modelBuilder.Entity<DbNerfBallot>().Property(b => b.Level).HasConversion<string>().HasMaxLength(16);
+        modelBuilder.Entity<DbNerfBallot>()
+            .HasOne(b => b.Vote)
+            .WithMany(v => v.Ballots)
+            .HasForeignKey(b => b.VoteId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<DbAccount>().ToTable("Accounts");
         modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("ExternalLogins");

@@ -146,8 +146,11 @@ public class GridDefinition
         var recentlyUsed = options.RecentlyUsed.Select(r => r.Identity).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var noBoost = options.NoBoost.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        var nerfs = new Dictionary<string, double>(options.Nerfs, StringComparer.OrdinalIgnoreCase);
+
         var viable = BuildCandidates(anime, options)
             .Where(r => !recentlyUsed.Contains(r.Identity))
+            .Where(r => !IsNerfedAway(r, nerfs, options.Random))
             .Select(r => (Restriction: r, TypeWeight: WeightOf(r, options)))
             .Where(c => c.TypeWeight > 0)
             .Select(c => (c.Restriction, c.TypeWeight, Matches: anime.Where(c.Restriction.Matches).ToHashSet()))
@@ -176,6 +179,14 @@ public class GridDefinition
 
         return candidates;
     }
+
+    /// <summary>
+    /// Rolls whether a nerfed clue sits out this generation. Leaving it out with chance p (rather than lowering its
+    /// weight) makes it show up exactly p less often, whatever the other candidates are.
+    /// </summary>
+    private static bool IsNerfedAway(IAnimeRestriction restriction, Dictionary<string, double> nerfs, Random random) =>
+        nerfs.TryGetValue(restriction.Identity, out var chance) && chance > 0 &&
+        (chance >= 1 || random.NextDouble() < chance);
 
     /// <summary>
     /// One attempt: a weighted random order of the candidates, then a backtracking search. Null if it hit a dead end.

@@ -125,6 +125,7 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
         var grids = await DeleteGrids(db.AnimeGrids.Where(g => g.Owner.OwnerId == id));
         var accounts = await DeleteAccount(id);
         var discord = await DeleteDiscord([id]);
+        await db.NerfBallots.Where(b => b.PlayerId == id).ExecuteDeleteAsync();
         var players = await db.Players.Where(p => p.Id == id).ExecuteDeleteAsync();
         await transaction.CommitAsync();
         return grids + accounts + discord + players > 0;
@@ -188,6 +189,7 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
 
         await DeleteDiscord([from]);
         await DeleteAccount(from);
+        await db.NerfBallots.Where(b => b.PlayerId == from).ExecuteDeleteAsync();
         await db.Players.Where(p => p.Id == from).ExecuteDeleteAsync();
         await transaction.CommitAsync();
         db.ChangeTracker.Clear();
@@ -221,6 +223,7 @@ public class PlayerRepository(GridDbContext db, IGridRepository gridRepository, 
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             await DeleteGrids(db.AnimeGrids.Where(g => batch.Contains(g.Owner.OwnerId)), ct);
             await DeleteDiscord(batch, ct);
+            await db.NerfBallots.Where(b => batch.Contains(b.PlayerId)).ExecuteDeleteAsync(ct);
             await db.Players.Where(p => batch.Contains(p.Id)).ExecuteDeleteAsync(ct);
             await transaction.CommitAsync(ct);
         }

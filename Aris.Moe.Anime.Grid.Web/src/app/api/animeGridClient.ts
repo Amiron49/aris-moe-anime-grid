@@ -16,6 +16,8 @@ import { GridDefinitionRequestBuilderNavigationMetadata, type GridDefinitionRequ
 // @ts-ignore
 import { MetaRequestBuilderNavigationMetadata, type MetaRequestBuilder } from './meta/index.js';
 // @ts-ignore
+import { NerfVotesRequestBuilderNavigationMetadata, NerfVotesRequestBuilderRequestsMetadata, type NerfVotesRequestBuilder } from './nerfVotes/index.js';
+// @ts-ignore
 import { PlayersRequestBuilderNavigationMetadata, type PlayersRequestBuilder } from './players/index.js';
 // @ts-ignore
 import { PracticeRequestBuilderRequestsMetadata, type PracticeRequestBuilder } from './practice/index.js';
@@ -66,6 +68,10 @@ export interface AnimeGridClient extends BaseRequestBuilder<AnimeGridClient> {
      * The meta property
      */
     get meta(): MetaRequestBuilder;
+    /**
+     * The nerfVotes property
+     */
+    get nerfVotes(): NerfVotesRequestBuilder;
     /**
      * The players property
      */
@@ -143,6 +149,10 @@ export const AnimeGridClientNavigationMetadata: Record<Exclude<keyof AnimeGridCl
     },
     meta: {
         navigationMetadata: MetaRequestBuilderNavigationMetadata,
+    },
+    nerfVotes: {
+        requestsMetadata: NerfVotesRequestBuilderRequestsMetadata,
+        navigationMetadata: NerfVotesRequestBuilderNavigationMetadata,
     },
     players: {
         navigationMetadata: PlayersRequestBuilderNavigationMetadata,

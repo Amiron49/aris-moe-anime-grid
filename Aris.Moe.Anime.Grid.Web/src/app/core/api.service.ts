@@ -6,6 +6,8 @@ import {
   AccountDto,
   AdminAnimeDto,
   AdminAnimeSearchResultDto,
+  AdminNerfClueDto,
+  AdminNerfDto,
   AdminDailyPreviewDto,
   AdminPlayerDto,
   AdminPlayerFilter,
@@ -20,6 +22,9 @@ import {
   ArchiveDto,
   LeaderboardDto,
   LeaderboardPeriod,
+  NerfLevel,
+  NerfVoteDto,
+  NerfVotesDto,
   PlayerStatsDto,
   PracticeGridDto,
   PracticeOverviewDto,
@@ -326,6 +331,56 @@ export class ApiService {
     const status = await this.client.admin.scores.recalculation.post();
     if (!status) throw new Error('The server sent no status.');
     return status;
+  }
+
+  /** Open and recently closed community votes on nerfing clues. */
+  async votes(): Promise<NerfVotesDto> {
+    const votes = await this.client.nerfVotes.get();
+    if (!votes) throw new Error('The server sent no votes.');
+    return votes;
+  }
+
+  /** Casts or changes the player's vote. Only players with an account can vote. */
+  async castVote(id: string, level: NerfLevel): Promise<void> {
+    await this.client.nerfVotes.byId(id).ballot.put({ level });
+  }
+
+  /** Clues the generator can pick whose label contains the query, with how many anime match them. */
+  async adminNerfClues(q: string, max = 20): Promise<AdminNerfClueDto[]> {
+    return (await this.client.admin.clueNerfs.clues.get({ queryParameters: { q: q || undefined, max } })) ?? [];
+  }
+
+  /** The active nerfs. */
+  async adminNerfs(): Promise<AdminNerfDto[]> {
+    return (await this.client.admin.clueNerfs.get()) ?? [];
+  }
+
+  /** Sets how much less often a clue shows up (1 to 100, 100 bans it); 0 removes the nerf. Returns every nerf. */
+  async setNerf(identity: string, percentLess: number): Promise<AdminNerfDto[]> {
+    return (await this.client.admin.clueNerfs.put({ identity, percentLess })) ?? [];
+  }
+
+  async deleteNerf(id: string): Promise<void> {
+    await this.client.admin.clueNerfs.byId(id).delete();
+  }
+
+  /** Every vote with its turnout. The tally of a running vote is only included when revealed. */
+  async adminVotes(revealRunning = false): Promise<NerfVoteDto[]> {
+    return (await this.client.admin.clueVotes.get({ queryParameters: { revealRunning: revealRunning || undefined } })) ?? [];
+  }
+
+  /** Opens a vote on a clue. Returns every vote. */
+  async openVote(identity: string, endsAt: Date | null, announce: boolean): Promise<NerfVoteDto[]> {
+    return (await this.client.admin.clueVotes.post({ identity, endsAt, announce })) ?? [];
+  }
+
+  /** Closes a vote now and applies its result. Returns every vote. */
+  async closeVote(id: string): Promise<NerfVoteDto[]> {
+    return (await this.client.admin.clueVotes.byId(id).close.post()) ?? [];
+  }
+
+  async deleteVote(id: string): Promise<void> {
+    await this.client.admin.clueVotes.byId(id).delete();
   }
 
   /** The first puzzle date players can see (yyyy-mm-dd), or null when every date is visible. */

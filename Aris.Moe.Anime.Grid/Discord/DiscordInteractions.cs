@@ -104,7 +104,9 @@ public class DiscordInteractions(
                     }),
                 Sub("announce-labels", "(Server managers) Show the puzzle's rows and columns in the announcement",
                     OnOff("Show labels?")),
-                Sub("results", "(Server managers) Allow players' results in this server", OnOff("Allow results?")))
+                Sub("results", "(Server managers) Allow players' results in this server", OnOff("Allow results?")),
+                Sub("announce-votes", "(Server managers) Post community votes on clues and their results",
+                    OnOff("Post votes?")))
         });
     }
 
@@ -175,6 +177,12 @@ public class DiscordInteractions(
             case "results":
                 config.ResultsEnabled = On();
                 answer = config.ResultsEnabled ? "Players can post their results here." : "No results will be posted here.";
+                break;
+            case "announce-votes":
+                config.AnnounceVotes = On();
+                answer = config.AnnounceVotes
+                    ? "I'll post community votes on clues here, and their results."
+                    : "Community votes won't be posted here.";
                 break;
             default:
                 return Reply("I don't know that command.");

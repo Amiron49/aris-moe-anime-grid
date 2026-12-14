@@ -1,5 +1,6 @@
 using Aris.Moe.Anime.Grid.Core.Anime;
 using Aris.Moe.Anime.Grid.Core.Grid;
+using Aris.Moe.Anime.Grid.Core.Nerfs;
 using Aris.Moe.Anime.Grid.Core.Scoring;
 using Aris.Moe.Anime.Grid.Core.Search;
 using FluentResults;
@@ -107,7 +108,8 @@ public class DailyPuzzleService(
     IOptionsMonitor<DailyPuzzleOptions> dailyOptions,
     IOptionsMonitor<RestrictionOptions> restrictionOptions,
     ILogger<DailyPuzzleService> logger,
-    IAnimeRarity? rarity = null) : IDailyPuzzleService
+    IAnimeRarity? rarity = null,
+    IRestrictionNerfs? nerfs = null) : IDailyPuzzleService
 {
     private static readonly SemaphoreSlim GenerationLock = new(1, 1);
 
@@ -321,6 +323,8 @@ public class DailyPuzzleService(
             : [];
 
         var options = GenerationOptions(daily, restrictions, recentlyUsed);
+        if (nerfs != null)
+            options.Nerfs = await nerfs.DropChances();
         if (request?.MinMatchesPerCell is { } minimum)
         {
             if (minimum < 1 || minimum >= options.MaxMatchesPerCell)

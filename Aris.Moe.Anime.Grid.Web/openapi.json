@@ -811,6 +811,342 @@
         }
       }
     },
+    "/admin/clue-nerfs/clues": {
+      "get": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Clues the generator can pick whose label contains q, with how many anime match them.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Part of a label, like \"drama\" or \"MAPPA\".",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "description": "1 to 50, default 20.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminNerfClueDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/clue-nerfs": {
+      "get": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "The active nerfs.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminNerfDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Sets how much less often a clue shows up (1 to 100, 100 bans it), or removes its nerf with 0.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetNerfRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetNerfRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetNerfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminNerfDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/clue-nerfs/{id}": {
+      "delete": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/clue-votes": {
+      "get": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Every vote, newest first, with the turnout among accounts active in the last 7 days. The tally of a running vote\r\nis only included with revealRunning.",
+        "parameters": [
+          {
+            "name": "revealRunning",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NerfVoteDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Opens a vote on a clue. 409 if one is already open for it.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateNerfVoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateNerfVoteRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateNerfVoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NerfVoteDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/clue-votes/{id}/close": {
+      "post": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Closes a vote now and applies its result.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NerfVoteDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/clue-votes/{id}": {
+      "delete": {
+        "tags": [
+          "AdminNerfs"
+        ],
+        "summary": "Deletes a vote and its ballots. A nerf it already set stays.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/stats": {
       "get": {
         "tags": [
@@ -2328,6 +2664,113 @@
           }
         }
       }
+    },
+    "/nerf-votes": {
+      "get": {
+        "tags": [
+          "Votes"
+        ],
+        "summary": "Open votes and recently closed ones. The counts of an open vote stay hidden until it closes, so early votes don't\r\nsway later ones.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NerfVotesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nerf-votes/{id}/ballot": {
+      "put": {
+        "tags": [
+          "Votes"
+        ],
+        "summary": "Casts or changes the player's vote. 403 for guests: only players with an account can vote.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastNerfBallotRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastNerfBallotRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastNerfBallotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2780,6 +3223,32 @@
           }
         }
       },
+      "AdminCreateNerfVoteRequest": {
+        "required": [
+          "identity",
+          "endsAt",
+          "announce"
+        ],
+        "type": "object",
+        "properties": {
+          "identity": {
+            "type": "string",
+            "description": "The clue's identity (from the clue search)."
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it closes by itself; null to close it by hand.",
+            "format": "date-time"
+          },
+          "announce": {
+            "type": "boolean",
+            "description": "Tell Discord servers that opted in to vote announcements."
+          }
+        }
+      },
       "AdminCreateUnlistedGridRequest": {
         "required": [
           "draftId",
@@ -2928,6 +3397,90 @@
           }
         },
         "description": "The launch cutoff."
+      },
+      "AdminNerfClueDto": {
+        "required": [
+          "identity",
+          "label",
+          "description",
+          "percentLess",
+          "hasOpenVote",
+          "matchCounts"
+        ],
+        "type": "object",
+        "properties": {
+          "identity": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "percentLess": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The clue's active nerf, if any.",
+            "format": "int32"
+          },
+          "hasOpenVote": {
+            "type": "boolean",
+            "description": "Whether a vote on it is open."
+          },
+          "matchCounts": {
+            "$ref": "#/components/schemas/ClueMatchCountsDto"
+          }
+        },
+        "description": "A clue the generator can pick, for choosing what to nerf or vote on."
+      },
+      "AdminNerfDto": {
+        "required": [
+          "id",
+          "identity",
+          "label",
+          "percentLess",
+          "voteId",
+          "updatedAt",
+          "isCandidate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "percentLess": {
+            "type": "integer",
+            "description": "How much less often the clue shows up in new grids: 1 to 99, or 100 for a ban.",
+            "format": "int32"
+          },
+          "voteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The vote that set it last, if any.",
+            "format": "uuid"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isCandidate": {
+            "type": "boolean",
+            "description": "Whether the clue can still be generated at all with the current data and settings."
+          }
+        },
+        "description": "An active nerf."
       },
       "AdminPlayerDto": {
         "required": [
@@ -3127,6 +3680,24 @@
         "properties": {
           "isAdmin": {
             "type": "boolean"
+          }
+        }
+      },
+      "AdminSetNerfRequest": {
+        "required": [
+          "identity",
+          "percentLess"
+        ],
+        "type": "object",
+        "properties": {
+          "identity": {
+            "type": "string",
+            "description": "The clue's identity (from the clue search)."
+          },
+          "percentLess": {
+            "type": "integer",
+            "description": "1 to 100 (100 bans it). 0 removes the nerf.",
+            "format": "int32"
           }
         }
       },
@@ -3428,6 +3999,17 @@
           "Finished"
         ]
       },
+      "CastNerfBallotRequest": {
+        "required": [
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/NerfLevel"
+          }
+        }
+      },
       "CellDto": {
         "required": [
           "index",
@@ -3495,6 +4077,47 @@
           "unlisted": {
             "type": "string",
             "description": "The ID from the practice grid's link. Only practice grids let picks be removed."
+          }
+        }
+      },
+      "ClueMatchCountsDto": {
+        "required": [
+          "total",
+          "tops"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "All playable anime that match.",
+            "format": "int32"
+          },
+          "tops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClueTopMatchesDto"
+            },
+            "description": "Matches among the top rated anime, largest limit first."
+          }
+        },
+        "description": "How many playable anime match a clue."
+      },
+      "ClueTopMatchesDto": {
+        "required": [
+          "top",
+          "matches"
+        ],
+        "type": "object",
+        "properties": {
+          "top": {
+            "type": "integer",
+            "description": "The rating rank limit, for example 100 for the top 100 rated.",
+            "format": "int32"
+          },
+          "matches": {
+            "type": "integer",
+            "description": "Anime within it that match the clue.",
+            "format": "int32"
           }
         }
       },
@@ -3907,6 +4530,227 @@
           "Week",
           "Month"
         ]
+      },
+      "NerfLevel": {
+        "enum": [
+          "ChangeNothing",
+          "Less10",
+          "Less25",
+          "Less50",
+          "Less75",
+          "Ban"
+        ]
+      },
+      "NerfVoteCountDto": {
+        "required": [
+          "level",
+          "percentLess",
+          "votes"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "description": "A choice of the vote.",
+            "$ref": "#/components/schemas/NerfLevel"
+          },
+          "percentLess": {
+            "type": "integer",
+            "description": "How much less often the clue would show up: 0 for change nothing, 100 for a ban.",
+            "format": "int32"
+          },
+          "votes": {
+            "type": "integer",
+            "description": "Votes for it.",
+            "format": "int32"
+          }
+        }
+      },
+      "NerfVoteDto": {
+        "required": [
+          "id",
+          "identity",
+          "label",
+          "description",
+          "createdAt",
+          "endsAt",
+          "closedAt",
+          "isOpen",
+          "totalVotes",
+          "counts",
+          "result",
+          "resultPercentLess",
+          "myVote",
+          "announce",
+          "matchCounts",
+          "turnout"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identity": {
+            "type": "string",
+            "description": "The clue's identity, for example \"Tag:action drama\"."
+          },
+          "label": {
+            "type": "string",
+            "description": "The clue as players see it on the grid."
+          },
+          "description": {
+            "type": "string",
+            "description": "One sentence about the clue."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it closes by itself; null when only an admin closes it.",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "totalVotes": {
+            "type": "integer",
+            "description": "Votes cast so far.",
+            "format": "int32"
+          },
+          "counts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NerfVoteCountDto"
+            },
+            "description": "Votes per choice. Only for closed votes, or when an admin reveals a running tally."
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The median vote, once closed.",
+                "$ref": "#/components/schemas/NerfLevel"
+              }
+            ]
+          },
+          "resultPercentLess": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The result as a percentage, once closed.",
+            "format": "int32"
+          },
+          "myVote": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The current player's vote, if any.",
+                "$ref": "#/components/schemas/NerfLevel"
+              }
+            ]
+          },
+          "announce": {
+            "type": "boolean",
+            "description": "Whether Discord servers that opted in are told about it."
+          },
+          "matchCounts": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How many playable anime match the clue now; null if it can't be read.",
+                "$ref": "#/components/schemas/ClueMatchCountsDto"
+              }
+            ]
+          },
+          "turnout": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For admins: turnout among accounts active in the last 7 days.",
+                "$ref": "#/components/schemas/NerfVoteTurnoutDto"
+              }
+            ]
+          }
+        },
+        "description": "A vote on nerfing one clue."
+      },
+      "NerfVotesDto": {
+        "required": [
+          "open",
+          "closed",
+          "canVote"
+        ],
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NerfVoteDto"
+            },
+            "description": "Votes players can vote in now, newest first."
+          },
+          "closed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NerfVoteDto"
+            },
+            "description": "Recently closed votes, newest first."
+          },
+          "canVote": {
+            "type": "boolean",
+            "description": "Whether the current player may vote (signed in with an account)."
+          }
+        }
+      },
+      "NerfVoteTurnoutDto": {
+        "required": [
+          "activeAccounts",
+          "voted",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "activeAccounts": {
+            "type": "integer",
+            "description": "Accounts (not guests) seen in the last 7 days.",
+            "format": "int32"
+          },
+          "voted": {
+            "type": "integer",
+            "description": "Of those, how many voted.",
+            "format": "int32"
+          },
+          "percent": {
+            "type": "number",
+            "description": "Voted out of active accounts, 0 to 100.",
+            "format": "double"
+          }
+        },
+        "description": "For admins: how many of the accounts active in the last 7 days voted."
       },
       "PasskeyCreationRequest": {
         "required": [
@@ -4876,6 +5720,9 @@
       "name": "AdminDrafts"
     },
     {
+      "name": "AdminNerfs"
+    },
+    {
       "name": "AdminPlayers"
     },
     {
@@ -4919,6 +5766,9 @@
     },
     {
       "name": "Version"
+    },
+    {
+      "name": "Votes"
     }
   ]
 }

@@ -1,6 +1,7 @@
 using Aris.Moe.Anime.Grid.Core;
 using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Grid;
+using Aris.Moe.Anime.Grid.Core.Nerfs;
 using Aris.Moe.Anime.Grid.Core.Players;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILeaderboardRepository, LeaderboardRepository>();
         services.TryAddSingleton<LaunchCutoffCache>();
         services.AddScoped<ILaunchCutoff, LaunchCutoffStore>();
+        services.AddScoped<IRestrictionNerfs, RestrictionNerfStore>();
 
         return services;
     }

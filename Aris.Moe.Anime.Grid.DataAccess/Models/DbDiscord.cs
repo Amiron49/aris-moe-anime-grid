@@ -32,6 +32,11 @@ public class DbDiscordGuild
 
     public bool ResultsEnabled { get; set; } = true;
 
+    /// <summary>
+    /// Whether the bot posts community nerf votes (opened and closed) here. Off until a server manager opts in.
+    /// </summary>
+    public bool AnnounceVotes { get; set; }
+
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
@@ -67,7 +72,9 @@ public class DbDiscordAutopost
 public enum DiscordPostKind
 {
     Announcement,
-    Result
+    Result,
+    VoteOpened,
+    VoteClosed
 }
 
 /// <summary>

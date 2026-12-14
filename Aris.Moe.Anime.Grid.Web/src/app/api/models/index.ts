@@ -296,6 +296,20 @@ export interface AdminCellPreviewDto extends AdditionalDataHolder, Parsable {
      */
     possibleMatches?: number | null;
 }
+export interface AdminCreateNerfVoteRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * Tell Discord servers that opted in to vote announcements.
+     */
+    announce?: boolean | null;
+    /**
+     * When it closes by itself; null to close it by hand.
+     */
+    endsAt?: Date | null;
+    /**
+     * The clue's identity (from the clue search).
+     */
+    identity?: string | null;
+}
 export interface AdminCreateUnlistedGridRequest extends AdditionalDataHolder, Parsable {
     /**
      * The draft to save, from generating one.
@@ -389,6 +403,68 @@ export interface AdminLaunchCutoffDto extends AdditionalDataHolder, Parsable {
      * The first puzzle date players can see; earlier grids are hidden from play, the    archive, leaderboards, stats and share links. Null shows every date.
      */
     firstVisibleDate?: DateOnly | null;
+}
+/**
+ * A clue the generator can pick, for choosing what to nerf or vote on.
+ */
+export interface AdminNerfClueDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The description property
+     */
+    description?: string | null;
+    /**
+     * Whether a vote on it is open.
+     */
+    hasOpenVote?: boolean | null;
+    /**
+     * The identity property
+     */
+    identity?: string | null;
+    /**
+     * The label property
+     */
+    label?: string | null;
+    /**
+     * How many playable anime match a clue.
+     */
+    matchCounts?: ClueMatchCountsDto | null;
+    /**
+     * The clue's active nerf, if any.
+     */
+    percentLess?: number | null;
+}
+/**
+ * An active nerf.
+ */
+export interface AdminNerfDto extends AdditionalDataHolder, Parsable {
+    /**
+     * The id property
+     */
+    id?: Guid | null;
+    /**
+     * The identity property
+     */
+    identity?: string | null;
+    /**
+     * Whether the clue can still be generated at all with the current data and settings.
+     */
+    isCandidate?: boolean | null;
+    /**
+     * The label property
+     */
+    label?: string | null;
+    /**
+     * How much less often the clue shows up in new grids: 1 to 99, or 100 for a ban.
+     */
+    percentLess?: number | null;
+    /**
+     * The updatedAt property
+     */
+    updatedAt?: Date | null;
+    /**
+     * The vote that set it last, if any.
+     */
+    voteId?: Guid | null;
 }
 export interface AdminPlayerDto extends AdditionalDataHolder, Parsable {
     /**
@@ -516,6 +592,16 @@ export interface AdminSetAdminRequest extends AdditionalDataHolder, Parsable {
      * The isAdmin property
      */
     isAdmin?: boolean | null;
+}
+export interface AdminSetNerfRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The clue's identity (from the clue search).
+     */
+    identity?: string | null;
+    /**
+     * 1 to 100 (100 bans it). 0 removes the nerf.
+     */
+    percentLess?: number | null;
 }
 /**
  * Numbers about the whole instance.
@@ -717,6 +803,12 @@ export interface ArchiveEntryDto extends AdditionalDataHolder, Parsable {
     status?: ArchiveStatus | null;
 }
 export type ArchiveStatus = (typeof ArchiveStatusObject)[keyof typeof ArchiveStatusObject];
+export interface CastNerfBallotRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The level property
+     */
+    level?: NerfLevel | null;
+}
 /**
  * One cell of the player's grid. Index runs row by row: index = row * size + column.
  */
@@ -755,6 +847,29 @@ export interface ClearCellRequest extends AdditionalDataHolder, Parsable {
      * The ID from the practice grid's link. Only practice grids let picks be removed.
      */
     unlisted?: string | null;
+}
+/**
+ * How many playable anime match a clue.
+ */
+export interface ClueMatchCountsDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Matches among the top rated anime, largest limit first.
+     */
+    tops?: ClueTopMatchesDto[] | null;
+    /**
+     * All playable anime that match.
+     */
+    total?: number | null;
+}
+export interface ClueTopMatchesDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Anime within it that match the clue.
+     */
+    matches?: number | null;
+    /**
+     * The rating rank limit, for example 100 for the top 100 rated.
+     */
+    top?: number | null;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -840,6 +955,15 @@ export function createAdminCellPreviewDtoFromDiscriminatorValue(parseNode: Parse
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminCreateNerfVoteRequest}
+ */
+// @ts-ignore
+export function createAdminCreateNerfVoteRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminCreateNerfVoteRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {AdminCreateUnlistedGridRequest}
  */
 // @ts-ignore
@@ -881,6 +1005,24 @@ export function createAdminGridDraftDtoFromDiscriminatorValue(parseNode: ParseNo
 // @ts-ignore
 export function createAdminLaunchCutoffDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoAdminLaunchCutoffDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminNerfClueDto}
+ */
+// @ts-ignore
+export function createAdminNerfClueDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminNerfClueDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminNerfDto}
+ */
+// @ts-ignore
+export function createAdminNerfDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminNerfDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -939,6 +1081,15 @@ export function createAdminSetAdminRequestFromDiscriminatorValue(parseNode: Pars
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AdminSetNerfRequest}
+ */
+// @ts-ignore
+export function createAdminSetNerfRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoAdminSetNerfRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {AdminStatsDto}
  */
 // @ts-ignore
@@ -993,6 +1144,15 @@ export function createArchiveEntryDtoFromDiscriminatorValue(parseNode: ParseNode
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CastNerfBallotRequest}
+ */
+// @ts-ignore
+export function createCastNerfBallotRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCastNerfBallotRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CellDto}
  */
 // @ts-ignore
@@ -1007,6 +1167,24 @@ export function createCellDtoFromDiscriminatorValue(parseNode: ParseNode | undef
 // @ts-ignore
 export function createClearCellRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoClearCellRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ClueMatchCountsDto}
+ */
+// @ts-ignore
+export function createClueMatchCountsDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoClueMatchCountsDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ClueTopMatchesDto}
+ */
+// @ts-ignore
+export function createClueTopMatchesDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoClueTopMatchesDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1115,6 +1293,42 @@ export function createLeaderboardDtoFromDiscriminatorValue(parseNode: ParseNode 
 // @ts-ignore
 export function createLeaderboardLineDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoLeaderboardLineDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {NerfVoteCountDto}
+ */
+// @ts-ignore
+export function createNerfVoteCountDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoNerfVoteCountDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {NerfVoteDto}
+ */
+// @ts-ignore
+export function createNerfVoteDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoNerfVoteDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {NerfVotesDto}
+ */
+// @ts-ignore
+export function createNerfVotesDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoNerfVotesDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {NerfVoteTurnoutDto}
+ */
+// @ts-ignore
+export function createNerfVoteTurnoutDtoFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoNerfVoteTurnoutDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1533,6 +1747,19 @@ export function deserializeIntoAdminCellPreviewDto(adminCellPreviewDto: Partial<
 }
 /**
  * The deserialization information for the current model
+ * @param AdminCreateNerfVoteRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminCreateNerfVoteRequest(adminCreateNerfVoteRequest: Partial<AdminCreateNerfVoteRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "announce": n => { adminCreateNerfVoteRequest.announce = n.getBooleanValue(); },
+        "endsAt": n => { adminCreateNerfVoteRequest.endsAt = n.getDateValue(); },
+        "identity": n => { adminCreateNerfVoteRequest.identity = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param AdminCreateUnlistedGridRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -1597,6 +1824,39 @@ export function deserializeIntoAdminGridDraftDto(adminGridDraftDto: Partial<Admi
 export function deserializeIntoAdminLaunchCutoffDto(adminLaunchCutoffDto: Partial<AdminLaunchCutoffDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "firstVisibleDate": n => { adminLaunchCutoffDto.firstVisibleDate = n.getDateOnlyValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminNerfClueDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminNerfClueDto(adminNerfClueDto: Partial<AdminNerfClueDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "description": n => { adminNerfClueDto.description = n.getStringValue(); },
+        "hasOpenVote": n => { adminNerfClueDto.hasOpenVote = n.getBooleanValue(); },
+        "identity": n => { adminNerfClueDto.identity = n.getStringValue(); },
+        "label": n => { adminNerfClueDto.label = n.getStringValue(); },
+        "matchCounts": n => { adminNerfClueDto.matchCounts = n.getObjectValue<ClueMatchCountsDto>(createClueMatchCountsDtoFromDiscriminatorValue); },
+        "percentLess": n => { adminNerfClueDto.percentLess = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminNerfDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminNerfDto(adminNerfDto: Partial<AdminNerfDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "id": n => { adminNerfDto.id = n.getGuidValue(); },
+        "identity": n => { adminNerfDto.identity = n.getStringValue(); },
+        "isCandidate": n => { adminNerfDto.isCandidate = n.getBooleanValue(); },
+        "label": n => { adminNerfDto.label = n.getStringValue(); },
+        "percentLess": n => { adminNerfDto.percentLess = n.getNumberValue(); },
+        "updatedAt": n => { adminNerfDto.updatedAt = n.getDateValue(); },
+        "voteId": n => { adminNerfDto.voteId = n.getGuidValue(); },
     }
 }
 /**
@@ -1684,6 +1944,18 @@ export function deserializeIntoAdminRestrictionDto(adminRestrictionDto: Partial<
 export function deserializeIntoAdminSetAdminRequest(adminSetAdminRequest: Partial<AdminSetAdminRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
     return {
         "isAdmin": n => { adminSetAdminRequest.isAdmin = n.getBooleanValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param AdminSetNerfRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAdminSetNerfRequest(adminSetNerfRequest: Partial<AdminSetNerfRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "identity": n => { adminSetNerfRequest.identity = n.getStringValue(); },
+        "percentLess": n => { adminSetNerfRequest.percentLess = n.getNumberValue(); },
     }
 }
 /**
@@ -1791,6 +2063,17 @@ export function deserializeIntoArchiveEntryDto(archiveEntryDto: Partial<ArchiveE
 }
 /**
  * The deserialization information for the current model
+ * @param CastNerfBallotRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCastNerfBallotRequest(castNerfBallotRequest: Partial<CastNerfBallotRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "level": n => { castNerfBallotRequest.level = n.getEnumValue<NerfLevel>(NerfLevelObject); },
+    }
+}
+/**
+ * The deserialization information for the current model
  * @param CellDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -1815,6 +2098,30 @@ export function deserializeIntoClearCellRequest(clearCellRequest: Partial<ClearC
     return {
         "index": n => { clearCellRequest.index = n.getNumberValue(); },
         "unlisted": n => { clearCellRequest.unlisted = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ClueMatchCountsDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoClueMatchCountsDto(clueMatchCountsDto: Partial<ClueMatchCountsDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "tops": n => { clueMatchCountsDto.tops = n.getCollectionOfObjectValues<ClueTopMatchesDto>(createClueTopMatchesDtoFromDiscriminatorValue); },
+        "total": n => { clueMatchCountsDto.total = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param ClueTopMatchesDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoClueTopMatchesDto(clueTopMatchesDto: Partial<ClueTopMatchesDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "matches": n => { clueTopMatchesDto.matches = n.getNumberValue(); },
+        "top": n => { clueTopMatchesDto.top = n.getNumberValue(); },
     }
 }
 /**
@@ -1990,6 +2297,71 @@ export function deserializeIntoLeaderboardLineDto(leaderboardLineDto: Partial<Le
         "played": n => { leaderboardLineDto.played = n.getNumberValue(); },
         "rank": n => { leaderboardLineDto.rank = n.getNumberValue(); },
         "score": n => { leaderboardLineDto.score = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param NerfVoteCountDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoNerfVoteCountDto(nerfVoteCountDto: Partial<NerfVoteCountDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "level": n => { nerfVoteCountDto.level = n.getEnumValue<NerfLevel>(NerfLevelObject); },
+        "percentLess": n => { nerfVoteCountDto.percentLess = n.getNumberValue(); },
+        "votes": n => { nerfVoteCountDto.votes = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param NerfVoteDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoNerfVoteDto(nerfVoteDto: Partial<NerfVoteDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "announce": n => { nerfVoteDto.announce = n.getBooleanValue(); },
+        "closedAt": n => { nerfVoteDto.closedAt = n.getDateValue(); },
+        "counts": n => { nerfVoteDto.counts = n.getCollectionOfObjectValues<NerfVoteCountDto>(createNerfVoteCountDtoFromDiscriminatorValue); },
+        "createdAt": n => { nerfVoteDto.createdAt = n.getDateValue(); },
+        "description": n => { nerfVoteDto.description = n.getStringValue(); },
+        "endsAt": n => { nerfVoteDto.endsAt = n.getDateValue(); },
+        "id": n => { nerfVoteDto.id = n.getGuidValue(); },
+        "identity": n => { nerfVoteDto.identity = n.getStringValue(); },
+        "isOpen": n => { nerfVoteDto.isOpen = n.getBooleanValue(); },
+        "label": n => { nerfVoteDto.label = n.getStringValue(); },
+        "matchCounts": n => { nerfVoteDto.matchCounts = n.getObjectValue<ClueMatchCountsDto>(createClueMatchCountsDtoFromDiscriminatorValue); },
+        "myVote": n => { nerfVoteDto.myVote = n.getEnumValue<NerfLevel>(NerfLevelObject); },
+        "result": n => { nerfVoteDto.result = n.getEnumValue<NerfLevel>(NerfLevelObject); },
+        "resultPercentLess": n => { nerfVoteDto.resultPercentLess = n.getNumberValue(); },
+        "totalVotes": n => { nerfVoteDto.totalVotes = n.getNumberValue(); },
+        "turnout": n => { nerfVoteDto.turnout = n.getObjectValue<NerfVoteTurnoutDto>(createNerfVoteTurnoutDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param NerfVotesDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoNerfVotesDto(nerfVotesDto: Partial<NerfVotesDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "canVote": n => { nerfVotesDto.canVote = n.getBooleanValue(); },
+        "closed": n => { nerfVotesDto.closed = n.getCollectionOfObjectValues<NerfVoteDto>(createNerfVoteDtoFromDiscriminatorValue); },
+        "open": n => { nerfVotesDto.open = n.getCollectionOfObjectValues<NerfVoteDto>(createNerfVoteDtoFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param NerfVoteTurnoutDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoNerfVoteTurnoutDto(nerfVoteTurnoutDto: Partial<NerfVoteTurnoutDto> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "activeAccounts": n => { nerfVoteTurnoutDto.activeAccounts = n.getNumberValue(); },
+        "percent": n => { nerfVoteTurnoutDto.percent = n.getNumberValue(); },
+        "voted": n => { nerfVoteTurnoutDto.voted = n.getNumberValue(); },
     }
 }
 /**
@@ -2662,6 +3034,121 @@ export interface LeaderboardLineDto extends AdditionalDataHolder, Parsable {
     score?: number | null;
 }
 export type LeaderboardPeriod = (typeof LeaderboardPeriodObject)[keyof typeof LeaderboardPeriodObject];
+export type NerfLevel = (typeof NerfLevelObject)[keyof typeof NerfLevelObject];
+export interface NerfVoteCountDto extends AdditionalDataHolder, Parsable {
+    /**
+     * A choice of the vote.
+     */
+    level?: NerfLevel | null;
+    /**
+     * How much less often the clue would show up: 0 for change nothing, 100 for a ban.
+     */
+    percentLess?: number | null;
+    /**
+     * Votes for it.
+     */
+    votes?: number | null;
+}
+/**
+ * A vote on nerfing one clue.
+ */
+export interface NerfVoteDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Whether Discord servers that opted in are told about it.
+     */
+    announce?: boolean | null;
+    /**
+     * The closedAt property
+     */
+    closedAt?: Date | null;
+    /**
+     * Votes per choice. Only for closed votes, or when an admin reveals a running tally.
+     */
+    counts?: NerfVoteCountDto[] | null;
+    /**
+     * The createdAt property
+     */
+    createdAt?: Date | null;
+    /**
+     * One sentence about the clue.
+     */
+    description?: string | null;
+    /**
+     * When it closes by itself; null when only an admin closes it.
+     */
+    endsAt?: Date | null;
+    /**
+     * The id property
+     */
+    id?: Guid | null;
+    /**
+     * The clue's identity, for example "Tag:action drama".
+     */
+    identity?: string | null;
+    /**
+     * The isOpen property
+     */
+    isOpen?: boolean | null;
+    /**
+     * The clue as players see it on the grid.
+     */
+    label?: string | null;
+    /**
+     * The matchCounts property
+     */
+    matchCounts?: ClueMatchCountsDto | null;
+    /**
+     * The myVote property
+     */
+    myVote?: NerfLevel | null;
+    /**
+     * The result property
+     */
+    result?: NerfLevel | null;
+    /**
+     * The result as a percentage, once closed.
+     */
+    resultPercentLess?: number | null;
+    /**
+     * Votes cast so far.
+     */
+    totalVotes?: number | null;
+    /**
+     * The turnout property
+     */
+    turnout?: NerfVoteTurnoutDto | null;
+}
+export interface NerfVotesDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Whether the current player may vote (signed in with an account).
+     */
+    canVote?: boolean | null;
+    /**
+     * Recently closed votes, newest first.
+     */
+    closed?: NerfVoteDto[] | null;
+    /**
+     * Votes players can vote in now, newest first.
+     */
+    open?: NerfVoteDto[] | null;
+}
+/**
+ * For admins: how many of the accounts active in the last 7 days voted.
+ */
+export interface NerfVoteTurnoutDto extends AdditionalDataHolder, Parsable {
+    /**
+     * Accounts (not guests) seen in the last 7 days.
+     */
+    activeAccounts?: number | null;
+    /**
+     * Voted out of active accounts, 0 to 100.
+     */
+    percent?: number | null;
+    /**
+     * Of those, how many voted.
+     */
+    voted?: number | null;
+}
 export interface PasskeyCreationRequest extends AdditionalDataHolder, Parsable {
     /**
      * The displayName property
@@ -3217,6 +3704,20 @@ export function serializeAdminCellPreviewDto(writer: SerializationWriter, adminC
 }
 /**
  * Serializes information the current object
+ * @param AdminCreateNerfVoteRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminCreateNerfVoteRequest(writer: SerializationWriter, adminCreateNerfVoteRequest: Partial<AdminCreateNerfVoteRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminCreateNerfVoteRequest || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("announce", adminCreateNerfVoteRequest.announce);
+    writer.writeDateValue("endsAt", adminCreateNerfVoteRequest.endsAt);
+    writer.writeStringValue("identity", adminCreateNerfVoteRequest.identity);
+    writer.writeAdditionalData(adminCreateNerfVoteRequest.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param AdminCreateUnlistedGridRequest The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -3287,6 +3788,41 @@ export function serializeAdminLaunchCutoffDto(writer: SerializationWriter, admin
     if (!adminLaunchCutoffDto || isSerializingDerivedType) { return; }
     writer.writeDateOnlyValue("firstVisibleDate", adminLaunchCutoffDto.firstVisibleDate);
     writer.writeAdditionalData(adminLaunchCutoffDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminNerfClueDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminNerfClueDto(writer: SerializationWriter, adminNerfClueDto: Partial<AdminNerfClueDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminNerfClueDto || isSerializingDerivedType) { return; }
+    writer.writeStringValue("description", adminNerfClueDto.description);
+    writer.writeBooleanValue("hasOpenVote", adminNerfClueDto.hasOpenVote);
+    writer.writeStringValue("identity", adminNerfClueDto.identity);
+    writer.writeStringValue("label", adminNerfClueDto.label);
+    writer.writeObjectValue<ClueMatchCountsDto>("matchCounts", adminNerfClueDto.matchCounts, serializeClueMatchCountsDto);
+    writer.writeNumberValue("percentLess", adminNerfClueDto.percentLess);
+    writer.writeAdditionalData(adminNerfClueDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminNerfDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminNerfDto(writer: SerializationWriter, adminNerfDto: Partial<AdminNerfDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminNerfDto || isSerializingDerivedType) { return; }
+    writer.writeGuidValue("id", adminNerfDto.id);
+    writer.writeStringValue("identity", adminNerfDto.identity);
+    writer.writeBooleanValue("isCandidate", adminNerfDto.isCandidate);
+    writer.writeStringValue("label", adminNerfDto.label);
+    writer.writeNumberValue("percentLess", adminNerfDto.percentLess);
+    writer.writeDateValue("updatedAt", adminNerfDto.updatedAt);
+    writer.writeGuidValue("voteId", adminNerfDto.voteId);
+    writer.writeAdditionalData(adminNerfDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -3380,6 +3916,19 @@ export function serializeAdminSetAdminRequest(writer: SerializationWriter, admin
     if (!adminSetAdminRequest || isSerializingDerivedType) { return; }
     writer.writeBooleanValue("isAdmin", adminSetAdminRequest.isAdmin);
     writer.writeAdditionalData(adminSetAdminRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AdminSetNerfRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAdminSetNerfRequest(writer: SerializationWriter, adminSetNerfRequest: Partial<AdminSetNerfRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!adminSetNerfRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("identity", adminSetNerfRequest.identity);
+    writer.writeNumberValue("percentLess", adminSetNerfRequest.percentLess);
+    writer.writeAdditionalData(adminSetNerfRequest.additionalData);
 }
 /**
  * Serializes information the current object
@@ -3492,6 +4041,18 @@ export function serializeArchiveEntryDto(writer: SerializationWriter, archiveEnt
 }
 /**
  * Serializes information the current object
+ * @param CastNerfBallotRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCastNerfBallotRequest(writer: SerializationWriter, castNerfBallotRequest: Partial<CastNerfBallotRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!castNerfBallotRequest || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<NerfLevel>("level", castNerfBallotRequest.level);
+    writer.writeAdditionalData(castNerfBallotRequest.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param CellDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -3519,6 +4080,32 @@ export function serializeClearCellRequest(writer: SerializationWriter, clearCell
     writer.writeNumberValue("index", clearCellRequest.index);
     writer.writeStringValue("unlisted", clearCellRequest.unlisted);
     writer.writeAdditionalData(clearCellRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param ClueMatchCountsDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeClueMatchCountsDto(writer: SerializationWriter, clueMatchCountsDto: Partial<ClueMatchCountsDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!clueMatchCountsDto || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<ClueTopMatchesDto>("tops", clueMatchCountsDto.tops, serializeClueTopMatchesDto);
+    writer.writeNumberValue("total", clueMatchCountsDto.total);
+    writer.writeAdditionalData(clueMatchCountsDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param ClueTopMatchesDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeClueTopMatchesDto(writer: SerializationWriter, clueTopMatchesDto: Partial<ClueTopMatchesDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!clueTopMatchesDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("matches", clueTopMatchesDto.matches);
+    writer.writeNumberValue("top", clueTopMatchesDto.top);
+    writer.writeAdditionalData(clueTopMatchesDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -3706,6 +4293,75 @@ export function serializeLeaderboardLineDto(writer: SerializationWriter, leaderb
     writer.writeNumberValue("rank", leaderboardLineDto.rank);
     writer.writeNumberValue("score", leaderboardLineDto.score);
     writer.writeAdditionalData(leaderboardLineDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param NerfVoteCountDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeNerfVoteCountDto(writer: SerializationWriter, nerfVoteCountDto: Partial<NerfVoteCountDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!nerfVoteCountDto || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<NerfLevel>("level", nerfVoteCountDto.level);
+    writer.writeNumberValue("percentLess", nerfVoteCountDto.percentLess);
+    writer.writeNumberValue("votes", nerfVoteCountDto.votes);
+    writer.writeAdditionalData(nerfVoteCountDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param NerfVoteDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeNerfVoteDto(writer: SerializationWriter, nerfVoteDto: Partial<NerfVoteDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!nerfVoteDto || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("announce", nerfVoteDto.announce);
+    writer.writeDateValue("closedAt", nerfVoteDto.closedAt);
+    writer.writeCollectionOfObjectValues<NerfVoteCountDto>("counts", nerfVoteDto.counts, serializeNerfVoteCountDto);
+    writer.writeDateValue("createdAt", nerfVoteDto.createdAt);
+    writer.writeStringValue("description", nerfVoteDto.description);
+    writer.writeDateValue("endsAt", nerfVoteDto.endsAt);
+    writer.writeGuidValue("id", nerfVoteDto.id);
+    writer.writeStringValue("identity", nerfVoteDto.identity);
+    writer.writeBooleanValue("isOpen", nerfVoteDto.isOpen);
+    writer.writeStringValue("label", nerfVoteDto.label);
+    writer.writeObjectValue<ClueMatchCountsDto>("matchCounts", nerfVoteDto.matchCounts, serializeClueMatchCountsDto);
+    writer.writeEnumValue<NerfLevel>("myVote", nerfVoteDto.myVote);
+    writer.writeEnumValue<NerfLevel>("result", nerfVoteDto.result);
+    writer.writeNumberValue("resultPercentLess", nerfVoteDto.resultPercentLess);
+    writer.writeNumberValue("totalVotes", nerfVoteDto.totalVotes);
+    writer.writeObjectValue<NerfVoteTurnoutDto>("turnout", nerfVoteDto.turnout, serializeNerfVoteTurnoutDto);
+    writer.writeAdditionalData(nerfVoteDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param NerfVotesDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeNerfVotesDto(writer: SerializationWriter, nerfVotesDto: Partial<NerfVotesDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!nerfVotesDto || isSerializingDerivedType) { return; }
+    writer.writeBooleanValue("canVote", nerfVotesDto.canVote);
+    writer.writeCollectionOfObjectValues<NerfVoteDto>("closed", nerfVotesDto.closed, serializeNerfVoteDto);
+    writer.writeCollectionOfObjectValues<NerfVoteDto>("open", nerfVotesDto.open, serializeNerfVoteDto);
+    writer.writeAdditionalData(nerfVotesDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param NerfVoteTurnoutDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeNerfVoteTurnoutDto(writer: SerializationWriter, nerfVoteTurnoutDto: Partial<NerfVoteTurnoutDto> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!nerfVoteTurnoutDto || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("activeAccounts", nerfVoteTurnoutDto.activeAccounts);
+    writer.writeNumberValue("percent", nerfVoteTurnoutDto.percent);
+    writer.writeNumberValue("voted", nerfVoteTurnoutDto.voted);
+    writer.writeAdditionalData(nerfVoteTurnoutDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -4384,6 +5040,17 @@ export const LeaderboardPeriodObject = {
     Day: "Day",
     Week: "Week",
     Month: "Month",
+} as const;
+/**
+ * A choice of the vote.
+ */
+export const NerfLevelObject = {
+    ChangeNothing: "ChangeNothing",
+    Less10: "Less10",
+    Less25: "Less25",
+    Less50: "Less50",
+    Less75: "Less75",
+    Ban: "Ban",
 } as const;
 export const RarityTierObject = {
     Common: "Common",

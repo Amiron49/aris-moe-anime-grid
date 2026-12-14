@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Aris.Moe.Anime.Grid.Core;
 using Aris.Moe.Anime.Grid.Core.Anime;
 using Aris.Moe.Anime.Grid.Core.Daily;
@@ -218,6 +219,60 @@ public class AdminAnimeService(
         var local = (await proxyProvider.Get()).Get(anime);
         return new AdminAnimeRarityDto(obscurity, cellScore, rarity.Tier(cellScore).ToString(), source, local);
     }
+
+    /// <summary>
+    /// The generator's candidate clues whose label or identity contains <paramref name="query"/>, shortest label first.
+    /// </summary>
+    public async Task<IAnimeRestriction[]> SearchClues(string? query, int max)
+    {
+        var q = query?.Trim() ?? string.Empty;
+        var clues = await Clues();
+        return clues.Candidates
+            .Where(c => q.Length == 0 ||
+                        c.Explain().Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                        c.Identity.Contains(q, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(c => c.Explain().Length)
+            .ThenBy(c => c.Explain(), StringComparer.OrdinalIgnoreCase)
+            .Take(Math.Clamp(max, 1, MaxResults))
+            .ToArray();
+    }
+
+    /// <summary>
+    /// The candidate clue with this identity, or null if the generator would never pick it.
+    /// </summary>
+    public async Task<IAnimeRestriction?> FindClue(string identity)
+    {
+        var clues = await Clues();
+        return clues.Candidates.FirstOrDefault(c => string.Equals(c.Identity, identity, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The rating ranks that <see cref="MatchCounts"/> counts within.
+    /// </summary>
+    public static readonly int[] MatchCountTops = [1000, 500, 250, 100];
+
+    /// <summary>
+    /// How many playable anime match the clue, in all and within each of <see cref="MatchCountTops"/> (by rating rank).
+    /// Cached per clue until the playable pool changes.
+    /// </summary>
+    public async Task<ClueMatchCountsDto> MatchCounts(IAnimeRestriction clue)
+    {
+        var pool = await repository.GetAll();
+        var cache = _matchCounts;
+        if (!ReferenceEquals(cache.Pool, pool))
+            _matchCounts = cache = new MatchCountCache(pool, new ConcurrentDictionary<string, ClueMatchCountsDto>(StringComparer.OrdinalIgnoreCase));
+
+        return cache.Counts.GetOrAdd(clue.Identity, _ =>
+        {
+            var matches = pool.Where(clue.Matches).ToList();
+            return new ClueMatchCountsDto(matches.Count,
+                MatchCountTops.Select(top => new ClueTopMatchesDto(top, matches.Count(a => a.Top is { } rank && rank <= top))).ToArray());
+        });
+    }
+
+    private MatchCountCache _matchCounts = new([], new ConcurrentDictionary<string, ClueMatchCountsDto>());
+
+    private sealed record MatchCountCache(AnimeInfo[] Pool, ConcurrentDictionary<string, ClueMatchCountsDto> Counts);
 
     /// <summary>
     /// The generator's candidate clues for the current playable pool and settings. Rebuilt when either changes.

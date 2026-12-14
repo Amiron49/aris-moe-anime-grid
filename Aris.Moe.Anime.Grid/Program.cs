@@ -116,6 +116,8 @@ builder.Services.AddScoped<IDailyPuzzleService, DailyPuzzleService>();
 builder.Services.AddScoped<PlayerIdentity>();
 builder.Services.AddScoped<PlayerGridService>();
 builder.Services.AddScoped<GridDrafts>();
+builder.Services.AddScoped<NerfVoteService>();
+builder.Services.AddHostedService<NerfVoteCloser>();
 builder.Services.AddOptions<TemporaryGridOptions>().BindConfiguration(TemporaryGridOptions.SectionName);
 builder.Services.AddHostedService<TemporaryGridCleanupService>();
 builder.Services.AddMemoryCache(o => o.SizeLimit = 100_000);

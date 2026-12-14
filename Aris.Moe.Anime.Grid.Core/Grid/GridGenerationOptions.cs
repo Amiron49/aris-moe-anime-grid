@@ -111,5 +111,11 @@ public class GridGenerationOptions
 
     public IReadOnlyCollection<int> TopThresholds { get; set; } = [10, 50, 100, 250, 500, 1000];
 
+    /// <summary>
+    /// Nerfed clues: identity (<see cref="IAnimeRestriction.Identity"/>) to the chance, 0 to 1, that the clue is left out
+    /// of the candidates of one generation. 0.5 makes it show up half as often, 1 bans it.
+    /// </summary>
+    public IReadOnlyDictionary<string, double> Nerfs { get; set; } = new Dictionary<string, double>();
+
     public Random Random { get; set; } = Random.Shared;
 }
