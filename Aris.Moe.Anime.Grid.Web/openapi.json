@@ -57,7 +57,7 @@
         "tags": [
           "Discord"
         ],
-        "summary": "Links the Discord user in the token to this browser's player. Linking again from another browser moves the link,\nunless an account holds it (409).",
+        "summary": "Links the Discord user in the token to this browser's player. Linking again from another browser moves the link,\r\nunless an account holds it (409).",
         "requestBody": {
           "content": {
             "application/json": {
@@ -376,7 +376,7 @@
         "tags": [
           "AdminAnime"
         ],
-        "summary": "Every fact about one anime: its data, whether it's playable, its popularity and rarity, and the clues it satisfies.\nMay make one AniList request for anime outside the popularity list.",
+        "summary": "Every fact about one anime: its data, whether it's playable, its popularity and rarity, and the clues it satisfies.\r\nMay make one AniList request for anime outside the popularity list.",
         "parameters": [
           {
             "name": "id",
@@ -513,7 +513,7 @@
           {
             "name": "draftId",
             "in": "query",
-            "description": "A draft (from `POST /admin/drafts`) to use instead of generating a new grid. 404 if it\n    has expired or was already used. Mode and minimum are ignored then.",
+            "description": "A draft (from `POST /admin/drafts`) to use instead of generating a new grid. 404 if it\r\n    has expired or was already used. Mode and minimum are ignored then.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -530,7 +530,7 @@
           {
             "name": "minMatches",
             "in": "query",
-            "description": "Cell minimum for this grid instead of the configured one (no random drop). 400 if it is\n    not between 1 and the cell maximum.",
+            "description": "Cell minimum for this grid instead of the configured one (no random drop). 400 if it is\r\n    not between 1 and the cell maximum.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -586,7 +586,7 @@
         "tags": [
           "AdminDaily"
         ],
-        "summary": "Replaces the grid of a date with a new one. 409 if it has already been played, unless force\nis set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,\nleaderboards and share links, and players get the new grid fresh.",
+        "summary": "Replaces the grid of a date with a new one. 409 if it has already been played, unless force\r\nis set: then the old grid's plays are voided. They are kept in the database but drop out of the archive, stats,\r\nleaderboards and share links, and players get the new grid fresh.",
         "parameters": [
           {
             "name": "date",
@@ -753,7 +753,7 @@
           {
             "name": "date",
             "in": "query",
-            "description": "The day the grid is for, so it avoids the clues of the days around it (today if none is\n    given, as for special grids).",
+            "description": "The day the grid is for, so it avoids the clues of the days around it (today if none is\r\n    given, as for special grids).",
             "schema": {
               "type": "string",
               "format": "date"
@@ -770,7 +770,7 @@
           {
             "name": "minMatches",
             "in": "query",
-            "description": "Cell minimum for this grid instead of the configured one. 400 if it is not between 1 and\n    the cell maximum.",
+            "description": "Cell minimum for this grid instead of the configured one. 400 if it is not between 1 and\r\n    the cell maximum.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -811,7 +811,7 @@
         }
       }
     },
-    "/admin/nerfs/clues": {
+    "/admin/clue-nerfs/clues": {
       "get": {
         "tags": [
           "AdminNerfs"
@@ -853,7 +853,7 @@
         }
       }
     },
-    "/admin/nerfs": {
+    "/admin/clue-nerfs": {
       "get": {
         "tags": [
           "AdminNerfs"
@@ -927,7 +927,7 @@
         }
       }
     },
-    "/admin/nerfs/{id}": {
+    "/admin/clue-nerfs/{id}": {
       "delete": {
         "tags": [
           "AdminNerfs"
@@ -963,12 +963,12 @@
         }
       }
     },
-    "/admin/votes": {
+    "/admin/clue-votes": {
       "get": {
         "tags": [
           "AdminNerfs"
         ],
-        "summary": "Every vote, newest first, with the turnout among accounts active in the last 7 days. The tally of a running vote\nis only included with revealRunning.",
+        "summary": "Every vote, newest first, with the turnout among accounts active in the last 7 days. The tally of a running vote\r\nis only included with revealRunning.",
         "parameters": [
           {
             "name": "revealRunning",
@@ -1056,7 +1056,7 @@
         }
       }
     },
-    "/admin/votes/{id}/close": {
+    "/admin/clue-votes/{id}/close": {
       "post": {
         "tags": [
           "AdminNerfs"
@@ -1110,7 +1110,7 @@
         }
       }
     },
-    "/admin/votes/{id}": {
+    "/admin/clue-votes/{id}": {
       "delete": {
         "tags": [
           "AdminNerfs"
@@ -1452,7 +1452,7 @@
         "tags": [
           "AdminScores"
         ],
-        "summary": "Starts recalculating every stored cell score with the current formula and popularity, in the background and in\nbatches. 409 while one is already running.",
+        "summary": "Starts recalculating every stored cell score with the current formula and popularity, in the background and in\r\nbatches. 409 while one is already running.",
         "responses": {
           "202": {
             "description": "Accepted",
@@ -1503,7 +1503,7 @@
         "tags": [
           "AdminUnlisted"
         ],
-        "summary": "Saves a draft as a permanent unlisted grid and returns it with its link ID. 404 if the draft is unknown, expired\nor already saved.",
+        "summary": "Saves a draft as a permanent unlisted grid and returns it with its link ID. 404 if the draft is unknown, expired\r\nor already saved.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1630,7 +1630,7 @@
         "tags": [
           "AdminUnlisted"
         ],
-        "summary": "Turns off an unlisted grid's link. An unplayed grid is deleted; a played one is kept with its plays but can't be\nopened any more.",
+        "summary": "Turns off an unlisted grid's link. An unplayed grid is deleted; a played one is kept with its plays but can't be\r\nopened any more.",
         "parameters": [
           {
             "name": "gridId",
@@ -1667,7 +1667,7 @@
         "tags": [
           "Anime"
         ],
-        "summary": "Searches all anime by title or synonym. Returns only the title, cover and year. The year is left out on days whose\ngrid has a date-related requirement.",
+        "summary": "Searches all anime by title or synonym. Returns only the title, cover and year. The year is left out on days whose\r\ngrid has a date-related requirement.",
         "parameters": [
           {
             "name": "q",
@@ -1726,7 +1726,7 @@
         "tags": [
           "Archive"
         ],
-        "summary": "Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows future\npuzzles or puzzles before the launch cutoff.",
+        "summary": "Past puzzles (newest first) with the current player's status. Defaults to the last 30 days; never shows future\r\npuzzles or puzzles before the launch cutoff.",
         "parameters": [
           {
             "name": "from",
@@ -1774,7 +1774,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "WebAuthn options for creating a passkey (`PublicKeyCredentialCreationOptionsJSON`). Adds to the signed-in\naccount, or creates an account for the current player, which needs a display name.",
+        "summary": "WebAuthn options for creating a passkey (`PublicKeyCredentialCreationOptionsJSON`). Adds to the signed-in\r\naccount, or creates an account for the current player, which needs a display name.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2100,7 +2100,7 @@
         "tags": [
           "DailyAnimeGrid"
         ],
-        "summary": "Removes the pick from a cell. Only on practice grids, whose picks can be changed until the player gives up\n(also once every cell is filled; then the grid is open again). Picking a filled cell there replaces its pick.",
+        "summary": "Removes the pick from a cell. Only on practice grids, whose picks can be changed until the player gives up\r\n(also once every cell is filled; then the grid is open again). Picking a filled cell there replaces its pick.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2480,7 +2480,7 @@
         "tags": [
           "Practice"
         ],
-        "summary": "Generates a new practice grid for the player (a guest gets a player cookie, as when playing). 429 when the player\nalready has as many as they may have at once, 503 when practice is off or the server has no room for more.",
+        "summary": "Generates a new practice grid for the player (a guest gets a player cookie, as when playing). 429 when the player\r\nalready has as many as they may have at once, 503 when practice is off or the server has no room for more.",
         "responses": {
           "201": {
             "description": "Created",
@@ -2665,12 +2665,12 @@
         }
       }
     },
-    "/votes": {
+    "/nerf-votes": {
       "get": {
         "tags": [
           "Votes"
         ],
-        "summary": "Open votes and recently closed ones. The counts of an open vote stay hidden until it closes, so early votes don't\nsway later ones.",
+        "summary": "Open votes and recently closed ones. The counts of an open vote stay hidden until it closes, so early votes don't\r\nsway later ones.",
         "responses": {
           "200": {
             "description": "OK",
@@ -2685,7 +2685,7 @@
         }
       }
     },
-    "/votes/{id}/ballot": {
+    "/nerf-votes/{id}/ballot": {
       "put": {
         "tags": [
           "Votes"
@@ -3218,7 +3218,7 @@
           },
           "difficulty": {
             "type": "integer",
-            "description": "How hard the cell is, 0 (trivial) to 100: how obscure its best-known answers are, and a little\n    how few answers it has.",
+            "description": "How hard the cell is, 0 (trivial) to 100: how obscure its best-known answers are, and a little\r\n    how few answers it has.",
             "format": "int32"
           }
         }
@@ -3317,7 +3317,7 @@
           },
           "difficulty": {
             "type": "integer",
-            "description": "How hard the whole grid is, 0 to 100: mostly the mean of its cells, partly its easiest\n    cell.",
+            "description": "How hard the whole grid is, 0 to 100: mostly the mean of its cells, partly its easiest\r\n    cell.",
             "format": "int32"
           }
         },
@@ -3379,7 +3379,7 @@
             "format": "int32"
           }
         },
-        "description": "A generated grid that isn't stored yet. It is forgotten after an hour or a restart unless an admin keeps it, as a\nday's grid or a special grid."
+        "description": "A generated grid that isn't stored yet. It is forgotten after an hour or a restart unless an admin keeps it, as a\r\nday's grid or a special grid."
       },
       "AdminLaunchCutoffDto": {
         "required": [
@@ -3392,7 +3392,7 @@
               "null",
               "string"
             ],
-            "description": "The first puzzle date players can see; earlier grids are hidden from play, the\n    archive, leaderboards, stats and share links. Null shows every date.",
+            "description": "The first puzzle date players can see; earlier grids are hidden from play, the\r\n    archive, leaderboards, stats and share links. Null shows every date.",
             "format": "date"
           }
         },
@@ -3873,7 +3873,7 @@
             "format": "int32"
           }
         },
-        "description": "A grid made outside the daily schedule, playable by anyone with its link. Its plays never count for the archive,\nstats, streaks or leaderboards."
+        "description": "A grid made outside the daily schedule, playable by anyone with its link. Its plays never count for the archive,\r\nstats, streaks or leaderboards."
       },
       "AnimeDto": {
         "required": [
@@ -4423,7 +4423,7 @@
               "null",
               "string"
             ],
-            "description": "For an unlisted grid, the ID from its link (the grid's link is /g/{UnlistedId}); otherwise\n    null."
+            "description": "For an unlisted grid, the ID from its link (the grid's link is /g/{UnlistedId}); otherwise\r\n    null."
           },
           "unlistedName": {
             "type": [
@@ -4437,7 +4437,7 @@
               "null",
               "string"
             ],
-            "description": "For a practice grid (an unlisted grid a player made, with the link\n    /g/{UnlistedId} like a special grid), when it is deleted with every play of it; otherwise null.",
+            "description": "For a practice grid (an unlisted grid a player made, with the link\r\n    /g/{UnlistedId} like a special grid), when it is deleted with every play of it; otherwise null.",
             "format": "date-time"
           }
         },
@@ -4487,7 +4487,7 @@
             ]
           }
         },
-        "description": "A leaderboard over the daily puzzles from DateOnly LeaderboardDto.From to DateOnly LeaderboardDto.To. Only signed-in players with a\ndisplay name appear."
+        "description": "A leaderboard over the daily puzzles from DateOnly LeaderboardDto.From to DateOnly LeaderboardDto.To. Only signed-in players with a\r\ndisplay name appear."
       },
       "LeaderboardLineDto": {
         "required": [
@@ -5112,7 +5112,7 @@
             "format": "int32"
           }
         },
-        "description": "A practice grid the player made: playable at /g/{LinkId} (like a special grid) until ExpiresAt, then deleted with\nevery play of it. It never counts for the archive, stats, streaks or leaderboards."
+        "description": "A practice grid the player made: playable at /g/{LinkId} (like a special grid) until ExpiresAt, then deleted with\r\nevery play of it. It never counts for the archive, stats, streaks or leaderboards."
       },
       "PracticeOverviewDto": {
         "required": [
@@ -5408,7 +5408,7 @@
               "null",
               "string"
             ],
-            "description": "The ID from an unlisted grid's link (a special or a practice grid), to play that grid\n    instead of a day's."
+            "description": "The ID from an unlisted grid's link (a special or a practice grid), to play that grid\r\n    instead of a day's."
           }
         }
       },

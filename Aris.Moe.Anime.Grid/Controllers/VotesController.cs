@@ -8,7 +8,8 @@ namespace Aris.Moe.Anime.Grid.Controllers;
 /// Community votes on making a clue show up less often. Everyone can see them; players with an account can vote.
 /// </summary>
 [ApiController]
-[Route("votes")]
+// Not "votes": that is the players' page, and a reload there must get the app, not this API.
+[Route("nerf-votes")]
 [Produces("application/json")]
 public class VotesController(NerfVoteService votes, PlayerIdentity player) : ControllerBase
 {

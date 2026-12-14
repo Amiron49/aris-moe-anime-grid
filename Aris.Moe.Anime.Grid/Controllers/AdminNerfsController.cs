@@ -11,7 +11,8 @@ namespace Aris.Moe.Anime.Grid.Controllers;
 /// account or the X-Admin-Key header).
 /// </summary>
 [ApiController]
-[Route("admin")]
+// Not "admin/nerfs" or "admin/votes": those paths belong to the admin pages of the app.
+[Route("admin/clue-nerfs")]
 [Authorize(Policy = AdminKey.Policy)]
 [Produces("application/json")]
 public class AdminNerfsController(NerfVoteService votes) : ControllerBase
@@ -21,7 +22,7 @@ public class AdminNerfsController(NerfVoteService votes) : ControllerBase
     /// </summary>
     /// <param name="q">Part of a label, like "drama" or "MAPPA".</param>
     /// <param name="max">1 to 50, default 20.</param>
-    [HttpGet("nerfs/clues")]
+    [HttpGet("clues")]
     [ProducesResponseType<AdminNerfClueDto[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<AdminNerfClueDto[]>> Clues(string? q, int? max, CancellationToken ct) =>
         Ok(await votes.SearchClues(q, max ?? 20, ct));
@@ -29,14 +30,14 @@ public class AdminNerfsController(NerfVoteService votes) : ControllerBase
     /// <summary>
     /// The active nerfs.
     /// </summary>
-    [HttpGet("nerfs")]
+    [HttpGet]
     [ProducesResponseType<AdminNerfDto[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<AdminNerfDto[]>> Nerfs(CancellationToken ct) => Ok(await votes.Nerfs(ct));
 
     /// <summary>
     /// Sets how much less often a clue shows up (1 to 100, 100 bans it), or removes its nerf with 0.
     /// </summary>
-    [HttpPut("nerfs")]
+    [HttpPut]
     [ProducesResponseType<AdminNerfDto[]>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AdminNerfDto[]>> SetNerf(AdminSetNerfRequest request, CancellationToken ct) =>
@@ -47,7 +48,7 @@ public class AdminNerfsController(NerfVoteService votes) : ControllerBase
             _ => Ok(await votes.Nerfs(ct))
         };
 
-    [HttpDelete("nerfs/{id:guid}")]
+    [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteNerf(Guid id, CancellationToken ct) =>
@@ -57,7 +58,7 @@ public class AdminNerfsController(NerfVoteService votes) : ControllerBase
     /// Every vote, newest first, with the turnout among accounts active in the last 7 days. The tally of a running vote
     /// is only included with <paramref name="revealRunning"/>.
     /// </summary>
-    [HttpGet("votes")]
+    [HttpGet("/admin/clue-votes")]
     [ProducesResponseType<NerfVoteDto[]>(StatusCodes.Status200OK)]
     public async Task<ActionResult<NerfVoteDto[]>> Votes(bool? revealRunning, CancellationToken ct) =>
         Ok(await votes.All(revealRunning ?? false, ct));
@@ -65,7 +66,7 @@ public class AdminNerfsController(NerfVoteService votes) : ControllerBase
     /// <summary>
     /// Opens a vote on a clue. 409 if one is already open for it.
     /// </summary>
-    [HttpPost("votes")]
+    [HttpPost("/admin/clue-votes")]
     [ProducesResponseType<NerfVoteDto[]>(StatusCodes.Status201Created)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status409Conflict)]
@@ -84,7 +85,7 @@ public class AdminNerfsController(NerfVoteService votes) : ControllerBase
     /// <summary>
     /// Closes a vote now and applies its result.
     /// </summary>
-    [HttpPost("votes/{id:guid}/close")]
+    [HttpPost("/admin/clue-votes/{id:guid}/close")]
     [ProducesResponseType<NerfVoteDto[]>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ErrorDto>(StatusCodes.Status409Conflict)]
@@ -99,7 +100,7 @@ public class AdminNerfsController(NerfVoteService votes) : ControllerBase
     /// <summary>
     /// Deletes a vote and its ballots. A nerf it already set stays.
     /// </summary>
-    [HttpDelete("votes/{id:guid}")]
+    [HttpDelete("/admin/clue-votes/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteVote(Guid id, CancellationToken ct) =>

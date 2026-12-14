@@ -6,6 +6,10 @@ import { AnimeRequestBuilderNavigationMetadata, AnimeRequestBuilderRequestsMetad
 // @ts-ignore
 import { ClaimRequestBuilderRequestsMetadata, type ClaimRequestBuilder } from './claim/index.js';
 // @ts-ignore
+import { ClueNerfsRequestBuilderNavigationMetadata, ClueNerfsRequestBuilderRequestsMetadata, type ClueNerfsRequestBuilder } from './clueNerfs/index.js';
+// @ts-ignore
+import { ClueVotesRequestBuilderNavigationMetadata, ClueVotesRequestBuilderRequestsMetadata, type ClueVotesRequestBuilder } from './clueVotes/index.js';
+// @ts-ignore
 import { DailyRequestBuilderNavigationMetadata, DailyRequestBuilderRequestsMetadata, type DailyRequestBuilder } from './daily/index.js';
 // @ts-ignore
 import { DraftsRequestBuilderRequestsMetadata, type DraftsRequestBuilder } from './drafts/index.js';
@@ -34,6 +38,14 @@ export interface AdminRequestBuilder extends BaseRequestBuilder<AdminRequestBuil
      * The claim property
      */
     get claim(): ClaimRequestBuilder;
+    /**
+     * The clueNerfs property
+     */
+    get clueNerfs(): ClueNerfsRequestBuilder;
+    /**
+     * The clueVotes property
+     */
+    get clueVotes(): ClueVotesRequestBuilder;
     /**
      * The daily property
      */
@@ -77,6 +89,14 @@ export const AdminRequestBuilderNavigationMetadata: Record<Exclude<keyof AdminRe
     },
     claim: {
         requestsMetadata: ClaimRequestBuilderRequestsMetadata,
+    },
+    clueNerfs: {
+        requestsMetadata: ClueNerfsRequestBuilderRequestsMetadata,
+        navigationMetadata: ClueNerfsRequestBuilderNavigationMetadata,
+    },
+    clueVotes: {
+        requestsMetadata: ClueVotesRequestBuilderRequestsMetadata,
+        navigationMetadata: ClueVotesRequestBuilderNavigationMetadata,
     },
     daily: {
         requestsMetadata: DailyRequestBuilderRequestsMetadata,
