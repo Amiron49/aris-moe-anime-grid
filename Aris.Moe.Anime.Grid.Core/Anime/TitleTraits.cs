@@ -18,7 +18,11 @@ public enum TitleTraits
     /// <summary>A single word: no spaces ("Naruto", "Toradora!", "Steins;Gate").</summary>
     OneWord = 2,
 
-    /// <summary>Has a Japanese honorific after a hyphen: -san, -kun, -chan, -sama, -senpai, -sensei, -dono.</summary>
+    /// <summary>
+    /// Has a Japanese honorific: -san, -kun, -chan, -sama, -senpai, -sensei or -dono after a hyphen ("Komi-san"), or
+    /// Senpai or Sensei as a word of its own ("Chiisai Senpai no Hanashi"). The short ones don't count on their own,
+    /// because "san", "kun" and "chan" are also ordinary words in romanized Japanese and Chinese ("San no Shou").
+    /// </summary>
     Honorific = 4
 }
 
@@ -27,7 +31,7 @@ public static partial class TitleTraitsOf
     [GeneratedRegex(@"(?<![A-Za-z])(?:II|III|IV|VI|VII|VIII|IX|XI|XII|XIII)(?![A-Za-z])")]
     private static partial Regex RomanNumeral();
 
-    [GeneratedRegex(@"-(?:san|kun|chan|sama|senpai|sempai|sensei|dono)(?![A-Za-z])", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"-(?:san|kun|chan|sama|senpai|sempai|sensei|dono)(?![A-Za-z])|(?<![A-Za-z])(?:senpai|sempai|sensei)(?![A-Za-z])", RegexOptions.IgnoreCase)]
     private static partial Regex Honorific();
 
     public static TitleTraits Compute(string? title)

@@ -30,7 +30,7 @@ public class TitleTrait(TitleTraits trait) : IAnimeRestriction<TitleTraits, Titl
     {
         TitleTraits.HasNumber => "The title contains a digit or a roman numeral (II, III, IV …), like Mob Psycho 100 or Overlord II." + ShownTitle,
         TitleTraits.OneWord => "The title is a single word, like Naruto or Toradora!." + ShownTitle,
-        TitleTraits.Honorific => "The title has -san, -kun, -chan, -sama, -senpai, -sensei or -dono, like Komi-san or Kaguya-sama." + ShownTitle,
+        TitleTraits.Honorific => "The title has -san, -kun, -chan, -sama, -senpai, -sensei or -dono, like Komi-san or Kaguya-sama. Senpai and Sensei also count as words of their own, like Bunny Girl Senpai." + ShownTitle,
         _ => throw new ArgumentOutOfRangeException()
     };
 

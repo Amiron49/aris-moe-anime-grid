@@ -354,6 +354,13 @@ public class RestrictionTests
     [Arguments("Kaguya-sama wa Kokurasetai", TitleTraits.Honorific)]
     [Arguments("Jibaku Shounen Hanako-kun", TitleTraits.Honorific)]
     [Arguments("Sansha Sanyou", TitleTraits.None)]
+    [Arguments("Uchi no Kaisha no Chiisai Senpai no Hanashi", TitleTraits.Honorific)]
+    [Arguments("Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai", TitleTraits.Honorific)]
+    [Arguments("Mahou Sensei Negima!", TitleTraits.Honorific)]
+    [Arguments("Enen no Shouboutai: San no Shou", TitleTraits.None)]
+    [Arguments("Wu Dong Qian Kun", TitleTraits.None)]
+    [Arguments("Jackie Chan Adventures", TitleTraits.None)]
+    [Arguments("Senseis", TitleTraits.OneWord)]
     [Arguments("K-On!", TitleTraits.OneWord)]
     [Arguments("Mob Psycho 100 II", TitleTraits.HasNumber)]
     public async Task TitleTraits_AreReadFromTheMainTitle(string title, TitleTraits expected)
