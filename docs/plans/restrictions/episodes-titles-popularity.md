@@ -166,7 +166,7 @@ Search matches substrings of every title, so a player can type "no" or "-kun" an
 - **`TitleTrait`** restriction, family `Title` (limited to one per grid). First version, as chosen:
   - `HasNumber`: a digit, or a standalone roman numeral II to XIII.
   - `OneWord`: no spaces.
-  - `Honorific`: a hyphen followed by san, kun, chan, sama, senpai, sempai, sensei or dono, at the end of a word.
+  - `Honorific`: a hyphen followed by san, kun, chan, sama, senpai, sempai, sensei or dono, at the end of a word, or senpai, sempai or sensei as a word of its own (added Dec 2026: "Chiisai Senpai no Hanashi" was rejected). Standalone san, kun, chan and sama stay out: 91, 11 and 16 titles on the 2026-50 data, nearly all Chinese words or Japanese numbers ("San no Shou", "Wu Dong Qian Kun", "Jackie Chan").
 - **Later, if the first ones play well:** `LongTitle` (10+ words), `HasNo` (the particle "no"), `Exclaims` (`!` or `?`), `HasColon`. They are measured above, so adding one is an enum member, a label and a test.
 - **`TitleStartsWith`** restriction, same family, value is one letter.
 - Labels and descriptions, for example `Title has a number` / "The title shown in search contains a digit or a roman numeral (II, III …).", `One-word title` / "The title shown in search is a single word, like Naruto or Toradora!.", `Title has an honorific` / "The title has -san, -kun, -chan, -sama, -senpai or -sensei, like Komi-san.", `Title starts with K`.
