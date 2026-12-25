@@ -41,7 +41,7 @@ export class HowToPlay {
 
         <h3>The clues</h3>
         <ul>
-          <li><strong>Tag</strong>, <strong>Studio</strong> or <strong>Producer</strong>: what the anime databases list for it.</li>
+          <li><strong>Tag</strong> or <strong>Studio</strong>: what the anime databases list for it.</li>
           <li><strong>Released in the 2000s</strong>, <strong>Released before 2000</strong>: when it first aired.</li>
           <li><strong>Based on a manga</strong>, <strong>Movie</strong>: where it comes from and its format.</li>
           <li><strong>One cour (9–14 episodes)</strong>, <strong>Long-runner (50+ episodes)</strong>: episodes of that entry. Each season counts on its own.</li>
