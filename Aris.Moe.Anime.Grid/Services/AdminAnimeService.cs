@@ -228,6 +228,7 @@ public class AdminAnimeService(
         var q = query?.Trim() ?? string.Empty;
         var clues = await Clues();
         return clues.Candidates
+            .Where(c => GridDefinition.WeightOf(c, clues.Options) > 0)
             .Where(c => q.Length == 0 ||
                         c.Explain().Contains(q, StringComparison.OrdinalIgnoreCase) ||
                         c.Identity.Contains(q, StringComparison.OrdinalIgnoreCase))
@@ -243,7 +244,8 @@ public class AdminAnimeService(
     public async Task<IAnimeRestriction?> FindClue(string identity)
     {
         var clues = await Clues();
-        return clues.Candidates.FirstOrDefault(c => string.Equals(c.Identity, identity, StringComparison.OrdinalIgnoreCase));
+        return clues.Candidates.FirstOrDefault(c => string.Equals(c.Identity, identity, StringComparison.OrdinalIgnoreCase) &&
+                                                    GridDefinition.WeightOf(c, clues.Options) > 0);
     }
 
     /// <summary>

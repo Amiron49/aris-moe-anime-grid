@@ -1,4 +1,5 @@
 using Aris.Moe.Anime.Grid.Core.Anime;
+using Aris.Moe.Anime.Grid.Core.Daily;
 using Aris.Moe.Anime.Grid.Core.Grid;
 using Aris.Moe.Anime.Grid.Core.Grid.Restriction;
 using Format = Aris.Moe.Anime.Grid.Core.Anime.Format;
@@ -299,6 +300,29 @@ public class GridDefinitionGenerationRulesTests
             var grid = GridDefinition.Generate(pool, options);
             await Assert.That(grid.Restrictions.OfType<Studio>()).IsEmpty();
         }
+    }
+
+    [Test]
+    public async Task Generate_DefaultSettings_NeverPickProducer()
+    {
+        var pool = RichPool();
+        for (var i = 0; i < pool.Length; i++)
+            pool[i].Producers = [i % 2 == 0 ? "aniplex" : "kadokawa"];
+
+        var producers = 0;
+        for (var seed = 0; seed < 30; seed++)
+        {
+            var options = Options(seed);
+            options.TypeWeights = new Dictionary<string, double>(new RestrictionOptions().TypeWeights) { ["Producer"] = 20 };
+            producers += GridDefinition.Generate(pool, options).Restrictions.OfType<Producer>().Count();
+
+            options = Options(seed);
+            options.TypeWeights = new RestrictionOptions().TypeWeights;
+            await Assert.That(GridDefinition.Generate(pool, options).Restrictions.OfType<Producer>()).IsEmpty();
+        }
+
+        // The pool does offer producer clues; only the default weight keeps them out.
+        await Assert.That(producers).IsGreaterThan(0);
     }
 
     [Test]

@@ -20,12 +20,13 @@ public class RestrictionOptions
     /// Relative weight per restriction type. Configured keys override the defaults.
     /// </summary>
     /// <remarks>A type's weight is shared by all its candidates, so "Tag 6" makes the tag type as a whole twice as likely
-    /// as "Format 3", however many tags there are.</remarks>
+    /// as "Format 3", however many tags there are. A weight of 0 turns a type off for new grids; grids that already have one still load and grade.
+    /// Producer is off by default.</remarks>
     public Dictionary<string, double> TypeWeights { get; set; } = new()
     {
         ["Tag"] = 6, ["Format"] = 3, ["BasedOn"] = 3, ["ReleaseDecade"] = 3, ["ReleasedBefore"] = 1, ["Top"] = 3,
         ["EpisodeCount"] = 2, ["Popular"] = 2, ["TitleTrait"] = 1.5, ["Unpopular"] = 1, ["TitleStartsWith"] = 1,
-        ["Studio"] = 1, ["Score"] = 1, ["Producer"] = 0.5
+        ["Studio"] = 1, ["Score"] = 1, ["Producer"] = 0
     };
 
     /// <summary>
